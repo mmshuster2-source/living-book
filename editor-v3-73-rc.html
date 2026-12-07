@@ -3226,13 +3226,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
  <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
-  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button><button type="button" class="btn" id="sergeyChangeFolder" hidden>Другая папка…</button>
+  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">В бэклог</button>
-  <button type="button" class="btn" id="sergeyRefresh">Проверить ответы</button><button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
+  <button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
  
- <label>Показать <select id="sergeyFilter"><option value="open">В работе</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option><option value="all">Все</option></select></label>
+ <label>Показать <select id="sergeyFilter"><option value="all">Все</option><option value="new">Новые</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option></select></label>
  <label><input id="sergeyLocalOnly" type="checkbox"> Только текущий абзац</label>
  <div class="actions" id="sergeyBatchActions" hidden>
   <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
@@ -3250,7 +3250,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
  const replies = new Map();
  let directory;
 
- let rememberedDirectory;
+ let rememberedDirectory;let chooseNewFolder=false;
  let folderReady=false;
  function folderSettings(mode,action) {
   return new Promise((resolve,reject)=>{
@@ -3270,9 +3270,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   const reconnect=$('sergeyFolder');
   reconnect.textContent=directory ? 'Папка · '+directory.name :
    rememberedDirectory ? 'Подключить снова · '+rememberedDirectory.name : 'Подключить папку';
-  reconnect.disabled=busy || !folderReady;
-  $('sergeyChangeFolder').hidden=!rememberedDirectory && !directory;
-  $('sergeyChangeFolder').disabled=busy;
+  reconnect.disabled=busy || !folderReady; reconnect.title='Выбрать папку обмена';
  }
  async function setupFolder() {
   try {
@@ -3301,7 +3299,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   try {
    if (selected) {
     if (await selected.requestPermission({mode:'readwrite'})!=='granted') {
-     throw Error('Браузер не дал доступ. Нажми «Другая папка…» и выбери корневую папку обмена.');
+     throw Error('Браузер не дал доступ. Нажми кнопку папки ещё раз и выбери корневую папку обмена.');
     }
    } else selected=await window.showDirectoryPicker({id:'living-book-sergey',mode:'readwrite'});
    if (['requests','replies','attachments'].includes(selected.name.toLowerCase())) {
@@ -3310,19 +3308,20 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
    await selected.getDirectoryHandle('requests',{create:true});
    await selected.getDirectoryHandle('replies',{create:true});
   } catch (error) {
+   if (selected===rememberedDirectory && selected) chooseNewFolder=true;
    if (error.name==='AbortError') {status.textContent=folderStatus();return;}
    if (error.name==='NotAllowedError' || error.name==='SecurityError') {
     throw Error('Браузер заблокировал выбор папки. Открой редактор в обычном Chrome или Edge и разреши доступ к symbiote-state.');
    }
    if (error.name==='NotFoundError') {
     if (selected===directory) directory=null;
-    throw Error('Папка перемещена или недоступна. Нажми «Другая папка…» и выбери её новое расположение.');
+    throw Error('Папка перемещена или недоступна. Нажми кнопку папки ещё раз и выбери её новое расположение.');
    }
    throw error;
   }
   if (directory!==selected) replies.clear();
   directory=selected;
-  rememberedDirectory=selected;
+  rememberedDirectory=selected;chooseNewFolder=false;
   try {
    await folderSettings('readwrite',store=>store.put(selected,'directory'));
    status.textContent=folderStatus();
@@ -3466,8 +3465,9 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   if (state==='all') return true;
   if (state==='backlog') return Boolean(item.backlog);
   if (state==='done') return Boolean(item.decision || note.state==='resolved');
+  if (state==='answered') return replied;
   if (item.backlog || item.decision || note.state==='resolved') return false;
-  return state==='answered' ? replied : true;
+  return !replied;
  }
  async function sendBacklogBatch(planning) {
   if (!directory) throw Error('Сначала подключи папку обмена.');
@@ -3482,7 +3482,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
     note.sergey.backlog=false;
    }
   });
-  filter.value='open';
+  filter.value='all';
   for (const id of batch.ids) picked.delete(id);
   for (const id of batch.ids) await transmit(annotations().find(note=>note.id===id));
   status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. В чате напиши «См. Сергей».';
@@ -3511,7 +3511,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   $('sergeyAnchor').textContent = paragraph
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
    : 'Поручение ко всей статье.';
-  $('sergeyRefresh').disabled = !directory || busy;
   const attachment = attachments.get(attachmentKey());
   $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || (!draft.value.trim() && !attachment);
   $('sergeyBatchActions').hidden=filter.value!=='backlog' && filter.value!=='all';
@@ -3543,7 +3542,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
     const comparison = document.createElement('details');
     comparison.open = index === 0 || filter.value==='answered' || note===group[0];
     history.appendChild(comparison);
-    const state = record.decision || (reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
+    const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
     addText(comparison, 'summary', state+' · '+note.text);
    if (record.request.attachment) addText(comparison, 'p', 'Скриншот · '+record.request.attachment.name);
     if (current) action(comparison, 'К абзацу', () => {
@@ -3567,7 +3566,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
     if (!reply) continue;
     if (reply.message) addText(comparison, 'p', reply.message);
     if (typeof reply.replacement !== 'string' || !note.target) {
-     if (!record.decision) action(comparison, 'Отработано', () => saveChange(doc => {
+     if (!record.decision && note.state!=='resolved') action(comparison, 'ОК', () => saveChange(doc => {
       const item = doc.annotations.find(entry => entry.id === note.id);
       item.sergey.decision = 'Отработано';
       item.state = 'resolved';
@@ -3603,7 +3602,8 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
      }
     }
     if (!record.decision) {
-     action(comparison, 'Принять', () => decide('Принято', true), changed);
+     action(comparison, 'Применить правку', () => decide('Принято', true), changed);
+     action(comparison, 'ОК', () => decide('Отработано', false));
      action(comparison, 'Внесено вручную', () => decide('Внесено вручную', false), !current);
      action(comparison, 'Отклонить', () => decide('Отклонено', false));
     }
@@ -3619,7 +3619,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   view.dataset.articleId=articleId;
   ({target,quote}=fragment);
   $('sergeyLocalOnly').checked=local;
-  filter.value='open';
+  filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
   status.textContent=folderStatus();
   draw();
@@ -3697,11 +3697,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   drafts.set(articleId+'|'+target, draft.value);
   $('sergeySend').disabled = $('sergeyBacklog').disabled = (!draft.value.trim() && !attachments.has(attachmentKey())) || busy;
  };
- $('sergeyFolder').onclick = () => {
-  if (directory) {status.textContent=folderStatus();return;}
-  perform(()=>connectSergeyFolder(false));
- };
- $('sergeyChangeFolder').onclick = () => perform(()=>connectSergeyFolder(true));
+ $('sergeyFolder').onclick=()=>perform(()=>connectSergeyFolder(Boolean(directory || chooseNewFolder)));
  setupFolder();
 
  async function composeRequest(toBacklog) {
@@ -3727,39 +3723,53 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
    filter.value='backlog';
    status.textContent='Добавлено в бэклог.';
   } else {
-   filter.value='open';
+   filter.value='all';
    await transmit(note);
   }
  }
  $('sergeySend').onclick=()=>perform(()=>composeRequest(false));
  $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
- $('sergeyRefresh').onclick = () => perform(async () => {
-  const folder = await directory.getDirectoryHandle('replies');
-  let found = 0;
-  const invalid = [];
-  for (const note of annotations()) {
-   try {
-    const handle = await folder.getFileHandle(note.id+'.json');
-    const reply = JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/,''));
-    if (reply.id !== note.id || (typeof reply.message !== 'string' && typeof reply.replacement !== 'string')) {
-     invalid.push(note.id);
-     continue;
+
+ let readingReplies=false;
+ async function refreshSergeyReplies() {
+  if (!view.open || !directory || readingReplies || busy || (document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
+  const connected=directory;
+  const article=currentArticleId;
+  const notes=annotations().filter(note=>note.sergey.sent);
+  if (!notes.length) return;
+  readingReplies=true;
+  let changed=false, received=0;
+  try {
+   const folder=await connected.getDirectoryHandle('replies');
+   for (const note of notes) {
+    const previous=replies.get(note.id);
+    try {
+     const handle=await folder.getFileHandle(note.id+'.json');
+     const reply=JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/,''));
+     if (directory!==connected || currentArticleId!==article) return;
+     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string')) continue;
+     if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
+     replies.set(note.id,reply);
+     changed=true;
+     if (!previous) received++;
+    } catch (error) {
+     if (error.name!=='NotFoundError' && !(error instanceof SyntaxError)) throw error;
     }
-    replies.set(note.id, reply);
-    found++;
-   } catch (error) {
-    if (error.name === 'NotFoundError') continue;
-    if (error instanceof SyntaxError) {invalid.push(note.id);continue;}
-    throw error;
    }
-  }
-  if (found) {
-   const hasOpenReplies=annotations().some(note=>noteMatches(note,'answered',false));
-   filter.value=hasOpenReplies?'answered':'done';
-   $('sergeyLocalOnly').checked=false;
-  }
-  status.textContent = 'Ответов найдено · '+found+(invalid.length ? '. Проверь JSON · '+invalid.join(', ') : '');
- });
+   if (changed && view.open && !busy) {
+    if (received && filter.value==='new') filter.value='answered';
+    if (received) status.textContent='Новых ответов · '+received;
+    draw();
+   }
+  } catch (error) {
+   if (directory===connected && ['NotAllowedError','SecurityError','NotFoundError'].includes(error.name)) {
+    directory=null;
+    status.textContent='Доступ к папке прерван. Нажми её имя, чтобы подключиться снова.';
+    draw();
+   }
+  } finally {readingReplies=false;}
+ }
+ setInterval(refreshSergeyReplies,1800);
 })();
 </script>
 </body></html>
