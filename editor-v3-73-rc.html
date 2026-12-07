@@ -664,7 +664,7 @@ const blocks=data.blocks.filter(b=>b.paragraphIds.some(id=>data.paragraphs.some(
 const tile=b=>{tiles++;const n=data.annotations.filter(a=>a.state==='open'&&!a.deleted&&b.paragraphIds.includes(a.target)).length;return '<div class="tile-wrap status-'+statusClass(b)+'"><label class="tile-check" title="Отметить для переноса"><input type="checkbox" data-move-tile="'+esc(b.id)+'" '+(moveSelected.has(b.id)?'checked':'')+'></label><button class="passport-tile '+(active===b.id?'chosen':'')+'" data-tile="'+esc(b.id)+'" type="button"><span class="tile-name">'+esc(b.shortName||b.name||b.id)+'</span>'+(passportEssence?'<span class="tile-summary">'+esc(b.summary||'Смысловое ядро пока не записано')+'</span><span class="tile-foot">'+(n?'Замечаний: '+n:'')+'</span>':'')+(showCompositionLabels&&b.compositionLabel?'<span class="composition-label">'+esc(b.compositionLabel)+'</span>':'')+'</button><select class="tile-status" data-status-block="'+esc(b.id)+'" aria-label="Статус блока"><option value="черновик" '+(displayBlockStatus(b)==='Черновик'?'selected':'')+'>Черновик</option><option value="готово" '+(displayBlockStatus(b)==='Готово'?'selected':'')+'>Готово</option><option value="лакуна" '+(displayBlockStatus(b)==='Лакуна'?'selected':'')+'>Лакуна</option></select></div>'};
 for(const sec of data.sections){const members=blocks.filter(b=>b.section===sec.id).sort((a,b)=>{const idx=x=>Math.min(...x.paragraphIds.map(id=>data.paragraphs.findIndex(p=>p.id===id)).filter(i=>i>=0),Infinity);return idx(a)-idx(b)});if(sec.status==='болванка'&&!showPlaceholders)continue;if(passportHeadings){html+='</div><div class="passport-section-label '+(sec.parentId?'nested':'')+'">'+esc(sec.title)+'</div><div class="passport-grid">'}for(const b of members){if(!b.paragraphIds.length&&!showPlaceholders)continue;html+=tile(b)}}
 html+='</div>';board.innerHTML=html;$('passportTileCount').textContent=tiles+' плиток';board.querySelectorAll('[data-status-block]').forEach(el=>el.onchange=()=>setBlockStatus(el.dataset.statusBlock,el.value));board.querySelectorAll('[data-move-tile]').forEach(el=>el.onchange=()=>{el.checked?moveSelected.add(el.dataset.moveTile):moveSelected.delete(el.dataset.moveTile);$('moveTiles').textContent='Перенести ('+moveSelected.size+')'});board.querySelectorAll('[data-tile]').forEach(el=>el.onclick=()=>{active=el.dataset.tile;activePlaceholder=null;selectedSection=data.blocks.find(x=>x.id===active)?.section||null;renderTree();renderPassport();board.querySelectorAll('.passport-tile').forEach(x=>x.classList.toggle('chosen',x.dataset.tile===active))})}
-$('textToPassport').onclick=()=>{if(!active)return alert('Сначала выбери блок в тексте.');setPassportView(true);$('passportBoard').querySelector('[data-tile="'+CSS.escape(active)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'})};$('compositionLabels').onchange=e=>{showCompositionLabels=e.target.checked;renderPassportBoard()};$('editCompositionLabel').onclick=editCompositionLabel;$('moveTiles').onclick=movePassportBlocks;$('clearMoveSelection').onclick=()=>{moveSelected.clear();renderPassportBoard()};$('selectAllTiles').onclick=()=>{document.querySelectorAll('[data-move-tile]').forEach(x=>moveSelected.add(x.dataset.moveTile));renderPassportBoard()};$('passportToText').onclick=jumpPassportToText;$('viewText').onclick=()=>setPassportView(false);$('viewPassport').onclick=()=>setPassportView(true);$('passportHeadings').onchange=e=>{passportHeadings=e.target.checked;renderPassportBoard()};$('passportEssence').onchange=e=>{passportEssence=e.target.checked;renderPassportBoard()};$('passportScreen').onclick=()=>{passportScreen=!passportScreen;renderPassportBoard()};
+$('textToPassport').onclick=()=>{if(!active)return alert('Сначала выбери блок в тексте.');setPassportView(true);$('passportBoard').querySelector('[data-tile="'+CSS.escape(active)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'})};$('compositionLabels').onchange=e=>{showCompositionLabels=e.target.checked;renderPassportBoard()};$('editCompositionLabel').onclick=editCompositionLabel;$('moveTiles').onclick=movePassportBlocks;$('clearMoveSelection').onclick=()=>{moveSelected.clear();renderPassportBoard()};$('selectAllTiles').onclick=()=>{document.querySelectorAll('[data-move-tile]').forEach(x=>moveSelected.add(x.dataset.moveTile));renderPassportBoard()};$('passportToText').onclick=jumpPassportToText;$('viewText').onclick=()=>{setPassportView(false);window.scrollTo({top:0});requestAnimationFrame(resizeCanvasFields);};$('viewPassport').onclick=()=>setPassportView(true);$('passportHeadings').onchange=e=>{passportHeadings=e.target.checked;renderPassportBoard()};$('passportEssence').onchange=e=>{passportEssence=e.target.checked;renderPassportBoard()};$('passportScreen').onclick=()=>{passportScreen=!passportScreen;renderPassportBoard()};
 
 /* V3.22: tree reordering is done on a draft, then committed atomically. */
 modelOps.reorderSection=function(doc,id,delta){
@@ -1047,157 +1047,167 @@ function initColumnResize(){
 initColumnResize();
 
 
+
 var showParagraphDetails = false;
 $('paragraphDetails').onclick = () => {
  showParagraphDetails = !showParagraphDetails;
  $('paragraphDetails').setAttribute('aria-pressed', String(showParagraphDetails));
  for (const info of $('article').querySelectorAll('.processor-paragraph-details')) info.hidden = !showParagraphDetails;
 };
-function editCanvasParagraph(row, paragraph, block, insert) {
- const existing = row.querySelector('.processor-paragraph-editor');
- if (existing) {existing.querySelector('textarea').focus();return;}
- const form = document.createElement('form');
- form.className = 'processor-paragraph-editor';
- const field = document.createElement('textarea');
- field.value = insert ? '' : paragraph.text;
- field.setAttribute('aria-label', insert ? 'Новый абзац' : 'Текст абзаца');
- field.rows = Math.max(2, field.value.split('\n').length);
- const saveButton = document.createElement('button');
- saveButton.className = 'btn primary';
- saveButton.textContent = 'Сохранить';
- const cancel = document.createElement('button');
- cancel.type = 'button';
- cancel.className = 'btn';
- cancel.textContent = 'Отмена';
- const dismiss = () => {form.remove();row.querySelector('.processor-paragraph-text')?.removeAttribute('hidden');returnToReview();};
- cancel.onclick = dismiss;
- field.onkeydown = event => {
-  if (event.key === 'Escape') {event.preventDefault();dismiss();}
-  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {event.preventDefault();form.requestSubmit();}
- };
- form.append(field,saveButton,cancel);
- form.onsubmit = event => {
-  event.preventDefault();
-  const text = field.value.trim();
-  if (!text) {field.setCustomValidity('Введи текст абзаца.');field.reportValidity();return;}
-  const id = insert ? 'p-'+crypto.randomUUID() : paragraph.id;
-  if (!editorCommands.execute(doc => {
-   const index = doc.paragraphs.findIndex(item => item.id === paragraph.id);
-   if (index < 0 || doc.paragraphs[index].text !== paragraph.text) throw Error('Абзац изменился. Открой правку заново.');
-   if (!insert) {doc.paragraphs[index].text = text;return;}
-   doc.paragraphs.splice(index+1,0,{id,section:paragraph.section,text});
-   const owner=doc.blocks.find(item=>item.id===block?.id);
-   if (owner) owner.paragraphIds.splice(owner.paragraphIds.indexOf(paragraph.id)+1,0,id);
-  },'none')) return;
-  focusedParagraph = id;
-  render();
-  $(id)?.scrollIntoView({block:'nearest'}); returnToReview();
- };
- field.oninput = () => field.setCustomValidity('');
- if (!insert) row.querySelector('.processor-paragraph-text').hidden = true;
- row.appendChild(form);
- field.focus();
+function focusCanvasParagraph(paragraph,block) {
+ if (focusedParagraph===paragraph.id && active===(block?.id || null)) return;
+ focusedParagraph=paragraph.id;
+ active=block?.id || null;
+ selectedSection=paragraph.section;
+ activePlaceholder=null;
+ renderTree();
+ renderPassport();
+ enhancePassport();
+ renderReviews();
+ renderExpertiseSummary();
 }
-
+function resizeCanvasField(field) {
+ if (!field.getClientRects().length) return;
+ field.style.height='0px';
+ field.style.height=field.scrollHeight+'px';
+}
+function resizeCanvasFields() {
+ for (const field of $('article').querySelectorAll('.processor-canvas-field')) resizeCanvasField(field);
+}
+window.addEventListener('resize',resizeCanvasFields);
+function makeCanvasField(paragraph,block) {
+ const field=document.createElement('textarea');
+ field.className='processor-canvas-field';
+ field.value=paragraph.text;
+ field.rows=1;
+ field.setAttribute('aria-label','Текст абзаца');
+ field.placeholder='Новый абзац';
+ let savedText=paragraph.text;
+ const resize=()=>resizeCanvasField(field);
+ field.addEventListener('input',resize);
+ field.addEventListener('focus',()=>{focusCanvasParagraph(paragraph,block);resize();});
+ const commit=()=>{
+  if (field.value===savedText) return true;
+  const value=field.value;
+  const ok=editorCommands.execute(doc=>{
+   const current=doc.paragraphs.find(item=>item.id===paragraph.id);
+   if (!current || current.text!==savedText) throw Error('Абзац изменился. Сохрани свой вариант отдельно и обнови страницу.');
+   current.text=value;
+  },'none');
+  if (ok) savedText=value;
+  return ok;
+ };
+ field.addEventListener('blur',commit);
+ field.addEventListener('keydown',event=>{
+  if (event.key==='Escape') {field.value=savedText;resize();}
+  if (event.key==='Enter' && (event.ctrlKey || event.metaKey)) {
+   event.preventDefault();
+   if (commit()) returnToReview();
+  }
+ });
+ requestAnimationFrame(()=>{if(field.isConnected)resize();});
+ return field;
+}
+function insertCanvasParagraph(paragraph,block) {
+ const id='p-'+crypto.randomUUID();
+ if (!editorCommands.execute(doc=>{
+  const at=doc.paragraphs.findIndex(item=>item.id===paragraph.id);
+  if (at<0) throw Error('Абзац не найден.');
+  doc.paragraphs.splice(at+1,0,{id,section:paragraph.section,text:''});
+  const owner=doc.blocks.find(item=>item.id===block?.id);
+  if (owner) owner.paragraphIds.splice(owner.paragraphIds.indexOf(paragraph.id)+1,0,id);
+ },'none')) return;
+ focusedParagraph=id;
+ render();
+ $(id)?.querySelector('textarea')?.focus();
+}
+function moveCanvasParagraph(paragraph,peer,block) {
+ if (!editorCommands.execute(doc=>{
+  const from=doc.paragraphs.findIndex(item=>item.id===paragraph.id);
+  const to=doc.paragraphs.findIndex(item=>item.id===peer.id);
+  if (from<0 || to<0) throw Error('Абзац не найден.');
+  [doc.paragraphs[from],doc.paragraphs[to]]=[doc.paragraphs[to],doc.paragraphs[from]];
+  const owner=doc.blocks.find(item=>item.id===block?.id);
+  if (owner) {
+   const a=owner.paragraphIds.indexOf(paragraph.id),b=owner.paragraphIds.indexOf(peer.id);
+   [owner.paragraphIds[a],owner.paragraphIds[b]]=[owner.paragraphIds[b],owner.paragraphIds[a]];
+  }
+ },'none')) return;
+ focusedParagraph=paragraph.id;
+ render();
+ $(paragraph.id)?.querySelector('textarea')?.focus();
+}
 function decorateAuthorParagraphs() {
  if (readerMode) return;
- for (const paragraph of $('article').querySelectorAll(':scope > p[id], :scope > .lb-table-container[id]')) {
-  const block = data.blocks.find(item => item.paragraphIds.includes(paragraph.id));
-  const row = document.createElement('div');
-  row.className = 'processor-paragraph';
-  const left = document.createElement('div');
-  left.className = 'processor-paragraph-tools';
-  const right = document.createElement('div');
-  right.className = 'processor-paragraph-tools';
-  const makeButton = (parent, title, label, run) => {
-   const button = document.createElement('button');
-   button.type = 'button';
-   button.className = 'processor-margin-button';
-   button.title = title;
-   button.setAttribute('aria-label', title);
-   button.textContent = label;
-   button.onclick = run;
-   parent.appendChild(button);
-   return button;
-  };
-
-  const text = data.paragraphs.find(item => item.id === paragraph.id);
-  const editable = paragraph.matches('p') && block?.type !== 'image' && !editingText && !editingBoundaries;
-  const details = document.createElement('div');
-  details.className = 'processor-paragraph-details';
-  details.hidden = !showParagraphDetails;
-  if (editable) {
-   paragraph.classList.add('processor-paragraph-text');
-   paragraph.tabIndex = 0;
-   paragraph.title = 'Щёлкни по тексту, чтобы править абзац';
-   const edit = event => {
-    if (event.target.closest('a') || !getSelection().isCollapsed) return;
-    if (!block && !event.altKey && event.type === 'click') return;
-    event.stopImmediatePropagation();
-    focusedParagraph = paragraph.id;
-    if (block) {
-     active=block.id;
-     selectedSection=block.section;
-     activePlaceholder=null;
-     renderTree();renderPassport();renderReviews();renderExpertiseSummary();
+ for (const element of $('article').querySelectorAll(':scope > p[id], :scope > .lb-table-container[id]')) {
+  const paragraph=data.paragraphs.find(item=>item.id===element.id);
+  const block=data.blocks.find(item=>item.paragraphIds.includes(element.id));
+  const row=document.createElement('div');
+  row.className='processor-paragraph';
+  const left=document.createElement('div'), right=document.createElement('div');
+  left.className='processor-paragraph-tools processor-tools-left';
+  right.className='processor-paragraph-tools processor-tools-right';
+  function button(host,label,symbol,run) {
+   const control=document.createElement('button');
+   control.type='button';
+   control.className='processor-margin-button';
+   control.title=label;
+   control.setAttribute('aria-label',label);
+   control.textContent=symbol;
+   control.onclick=run;
+   host.appendChild(control);
+   return control;
+  }
+  const editingAllowed=!editingText && !editingBoundaries;
+  if (editingAllowed) {
+   if (element.matches('p') && block?.type!=='image') {
+    element.classList.add('processor-paragraph-text');
+    element.replaceChildren(makeCanvasField(paragraph,block));
+    button(left,'Добавить абзац после этого','+',()=>insertCanvasParagraph(paragraph,block));
+    const peers=block
+     ? block.paragraphIds.map(id=>data.paragraphs.find(item=>item.id===id)).filter(Boolean)
+     : data.paragraphs.filter(item=>item.section===paragraph.section && !data.blocks.some(owner=>owner.paragraphIds.includes(item.id)));
+    const i=peers.findIndex(item=>item.id===paragraph.id);
+    button(left,'Поднять абзац','↑',()=>moveCanvasParagraph(paragraph,peers[i-1],block)).disabled=!peers[i-1];
+    button(left,'Опустить абзац','↓',()=>moveCanvasParagraph(paragraph,peers[i+1],block)).disabled=!peers[i+1];
+    const details=document.createElement('div');
+    details.className='processor-paragraph-details';
+    details.hidden=!showParagraphDetails;
+    if (paragraph.title) {
+     const title=document.createElement('span');
+     title.textContent=paragraph.title;
+     details.appendChild(title);
     }
-    editCanvasParagraph(row,text,block,false);
-   };
-   paragraph.addEventListener('click', edit, true);
-   paragraph.onkeydown = event => {
-    if (event.key === 'Enter') {event.preventDefault();edit(event);}
-   };
-   makeButton(left, 'Добавить абзац после этого', '+', () => editCanvasParagraph(row,text,block,true));
-   if (text.title) {
-    const title = document.createElement('span');
-    title.textContent = text.title;
-    details.appendChild(title);
+    button(details,'Удалить абзац','×',()=>deleteParagraph(paragraph.id));
+    row.appendChild(details);
    }
-   if (block) {
-    const direction = delta => {
-     const entries = block.paragraphIds.map(id=>({id,text:data.paragraphs.find(item=>item.id===id).text}));
-     const from=entries.findIndex(item=>item.id===paragraph.id);
-     const to=from+delta;
-     if (to<0 || to>=entries.length) return;
-     [entries[from],entries[to]]=[entries[to],entries[from]];
-     editorCommands.saveBlockText(block.id,entries);
-    };
-    makeButton(details,'Поднять абзац','↑',()=>direction(-1)).disabled=block.paragraphIds[0]===paragraph.id;
-    makeButton(details,'Опустить абзац','↓',()=>direction(1)).disabled=block.paragraphIds.at(-1)===paragraph.id;
-   }
-   makeButton(details,'Удалить абзац','×',()=>deleteParagraph(paragraph.id));
+   button(right,'Поручение Сергею','С',()=>{
+    focusCanvasParagraph(paragraph,block);
+    $('openSergey').click();
+   });
   }
-  if (editingText || editingBoundaries) {
-   left.hidden = true;
-   right.hidden = true;
-  }
-  makeButton(right, 'Поручение Сергею', 'С', () => {
-   focusedParagraph = paragraph.id;
-   $('openSergey').click();
-  });
-  const marker = paragraph.nextElementSibling?.matches('.omit-marker') ? paragraph.nextElementSibling : null;
-  const notes = (marker || paragraph).nextElementSibling;
-  paragraph.before(row);
-  row.append(left, paragraph, right, details);
+  const marker=element.nextElementSibling?.matches('.omit-marker') ? element.nextElementSibling : null;
+  const notes=(marker || element).nextElementSibling;
+  element.before(row);
+  row.prepend(left,element,right);
   if (notes?.matches('.paragraph-review-links')) right.appendChild(notes);
   if (marker) {
-   const badge = document.createElement('span');
-   badge.className = 'processor-draft-marker';
-   badge.title = marker.textContent;
-   badge.setAttribute('aria-label', marker.textContent);
-   badge.textContent = '•';
+   const badge=document.createElement('span');
+   badge.className='processor-draft-marker';
+   badge.title=marker.textContent;
+   badge.setAttribute('aria-label',marker.textContent);
+   badge.textContent='•';
    right.appendChild(badge);
    marker.remove();
   }
  }
 }
-
 function renderArticle(){const n=selected.size;const status=$('selectStatus');$('create').textContent=editingBoundaries?'Сохранить границы блока':'Создать блок из выделенного';status.textContent=editingBoundaries?'Границы '+active+': '+n:n?'Выбрано: '+n:'Выбрано: 0';$('create').disabled=!n;$('clear').disabled=!n;let out='<h1>'+esc(data.title)+'</h1>';for(const sec of data.sections){out+='<'+(sec.parentId?'h3':'h2')+' id="'+esc(sec.id)+'" class="'+(sec.parentId?'subsection-heading':'')+'">'+esc(sec.title)+'</'+(sec.parentId?'h3':'h2')+'>';for(const p of data.paragraphs.filter(p=>p.section===sec.id)){if(readerMode&&!publishParagraph(p))continue;if(!layerVisible(p))continue;const firstBlock=data.blocks.find(b=>b.paragraphIds[0]===p.id||(readerMode&&b.paragraphIds.filter(id=>{const q=data.paragraphs.find(q=>q.id===id);return q&&publishParagraph(q)})[0]===p.id));if(firstBlock&&(firstBlock.type==='table'||firstBlock.showHeading!==false)&&(!readerMode||!firstBlock.subblock))out+='<h3 class="block-heading" data-block-heading="'+esc(firstBlock.id)+'"'+(firstBlock.showHeading===false?' hidden':'')+'>'+esc(firstBlock.name||firstBlock.id)+' <span class="block-status status-'+statusClass(firstBlock)+'">'+displayBlockStatus(firstBlock)+'</span></h3>';const inside=data.blocks.some(b=>b.paragraphIds.includes(p.id));const rev=data.annotations.some(a=>a.target===p.id&&a.state==='open'&&!a.deleted);const imageBlock=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const tableBlock=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));out+='<'+(tableBlock?'div':'p')+' id="'+esc(p.id)+'" class="'+(selected.has(p.id)?'marked ':'')+(inside?'inblock ':'')+(rev?'reviewed':'')+(focusedParagraph===p.id?' focused-paragraph':'')+(tableBlock?' lb-table-container'+(active===tableBlock.id?' is-active-table':''):'')+(imageBlock?' lb-image-paragraph lb-placement-'+esc(imageBlock.image?.placement||'center')+' lb-size-'+esc(imageBlock.image?.size||'medium'):'')+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'?' unpublished-paragraph':'')+'" '+(editingText&&data.blocks.find(b=>b.id===active)?.paragraphIds.includes(p.id)?'contenteditable="true" spellcheck="true"':'')+' title="'+(editingText?'Редактирование текста':'Нажмите, чтобы отметить или снять отметку с абзаца')+'">'+(tableBlock?renderBlockTable(tableBlock):imageBlock?'<span class="lb-image"><img loading="lazy" src="'+esc(imageBlock.image?.src||'')+'" alt="'+esc(imageBlock.image?.alt||'')+'" style="max-width:100%;width:100%;height:auto"><span class="lb-image-caption">'+esc(imageBlock.image?.caption||'')+'</span></span>':p.text?formatParagraph(p.text) :'<span class="empty-paragraph-hint">[Пустой абзац — выбери блок и нажми «Текст…»]</span>')+'</'+(tableBlock?'div':'p')+'>'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'&&!readerMode?'<div class="omit-marker">'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))==='болванка'?'Лакуна':'Черновик')+' · не публикуется</div>':'');const aNotes=data.annotations.filter(a=>a.target===p.id&&a.state==='open'&&!a.deleted);if(aNotes.length){const critical=aNotes.filter(a=>a.priority==='P0').length;out+='<div class="paragraph-review-links">'+(critical?'<button class="paragraph-review-jump" data-review-kind="critical" data-review-paragraph="'+esc(p.id)+'">⚠ '+critical+'</button>':'')+'<button class="paragraph-review-jump" data-review-kind="regular" data-review-paragraph="'+esc(p.id)+'">◇ '+aNotes.length+'</button></div>'}if(showPlaceholders){for(const q of data.placeholders.filter(x=>x.placement==='inline'&&x.anchorParagraphId===p.id)){out+='<div class="placeholder-inline">◇ Болванка: '+esc(q.title)+' <span class="small">Приоритет '+(q.priority||'—')+'</span></div>'}}}}$('article').innerHTML=out;decorateAuthorParagraphs();document.querySelectorAll('[data-review-paragraph]').forEach(el=>el.onclick=()=>{
  const pid=el.dataset.reviewParagraph,critical=el.dataset.reviewKind==='critical';
  const notes=data.annotations.filter(a=>a.target===pid&&a.state==='open'&&!a.deleted);
  const note=(critical?notes.find(a=>a.priority==='P0'):notes.find(a=>a.priority!=='P0'))||notes[0];
  if(note)focusReviewNote(note.id);
-});for(const el of document.querySelectorAll('.article p,.article .lb-table-container'))el.onclick=()=>{if(readerMode||editingText||(!getSelection()?.isCollapsed&&el.contains(getSelection()?.anchorNode)))return;focusedParagraph=el.id;selectedSection=data.paragraphs.find(p=>p.id===el.id)?.section||selectedSection;const owner=data.blocks.find(b=>b.paragraphIds.includes(el.id));if(owner&&!editingBoundaries){active=owner.id;selectedSection=owner.section;activePlaceholder=null;selected.clear();renderTree();renderPassport();renderExpertiseSummary();renderReviews();renderArticle();return}if(!owner&&!editingBoundaries){active=null;activePlaceholder=null}selected.has(el.id)?selected.delete(el.id):selected.add(el.id);renderPassport();renderExpertiseSummary();renderReviews();renderTree();renderArticle()}}
+});for(const el of document.querySelectorAll('.article p,.article .lb-table-container'))el.onclick=event=>{if(event.target.closest('.processor-canvas-field')||readerMode||editingText||(!getSelection()?.isCollapsed&&el.contains(getSelection()?.anchorNode)))return;focusedParagraph=el.id;selectedSection=data.paragraphs.find(p=>p.id===el.id)?.section||selectedSection;const owner=data.blocks.find(b=>b.paragraphIds.includes(el.id));if(owner&&!editingBoundaries){active=owner.id;selectedSection=owner.section;activePlaceholder=null;selected.clear();renderTree();renderPassport();renderExpertiseSummary();renderReviews();renderArticle();return}if(!owner&&!editingBoundaries){active=null;activePlaceholder=null}selected.has(el.id)?selected.delete(el.id):selected.add(el.id);renderPassport();renderExpertiseSummary();renderReviews();renderTree();renderArticle()}}
 /* Transactional paragraph deletion: document is untouched if persistence fails.
    Integrity links must be resolved before destroying a referenced fragment. */
 modelOps.deleteArticleParagraph=function(doc,id){
@@ -2605,24 +2615,17 @@ function passportSection(key,title,items){
    The command catalogue and model operations are independent of the
    passport's current markup. */
 
+
 function openBlockTextEditor(blockId) {
  const block=data.blocks.find(item=>item.id===blockId);
  if (!block) return alert('Блок не найден');
  if (editingText || editingBoundaries) return alert('Сначала заверши текущую правку.');
- const paragraphId=block.paragraphIds.includes(focusedParagraph) ? focusedParagraph : block.paragraphIds[0];
- const paragraph=data.paragraphs.find(item=>item.id===paragraphId);
- if (!paragraph) return alert('В блоке нет абзаца.');
- active=block.id;
- focusedParagraph=paragraph.id;
- selectedSection=block.section;
- activePlaceholder=null;
+ const target=block.paragraphIds.includes(focusedParagraph) ? focusedParagraph : block.paragraphIds[0];
  setPassportView(false);
- render();
- const element=$(paragraph.id);
- const row=element?.closest('.processor-paragraph');
- if (!row) return alert('Открой слой, в котором находится этот абзац.');
- editCanvasParagraph(row,paragraph,block,false);
- row.scrollIntoView({block:'nearest'});
+ const field=$(target)?.querySelector('.processor-canvas-field');
+ if (!field) return alert('Открой слой, где находится текстовый абзац.');
+ field.focus();
+ field.scrollIntoView({block:'center'});
 }
 function pickBlockSection(blockId){
  const b=data.blocks.find(x=>x.id===blockId);
@@ -3144,6 +3147,23 @@ body:not(.reader-mode) #article {
 .processor-paragraph-details > span {margin-right:.5rem}
 .processor-paragraph-editor textarea {display:block;width:100%;margin:.35rem 0;font:normal 1.08rem/1.65 Georgia,serif}
 .processor-paragraph-editor .btn {margin:0 .35rem .45rem 0}
+
+body:not(.reader-mode) > header {position:static}
+body:not(.reader-mode) main > .passport-toolbar {top:0;z-index:8;background:var(--bg)}
+body:not(.reader-mode) #article {padding-top:1.15rem}
+.processor-paragraph > .processor-paragraph-text {grid-column:2;grid-row:1;padding:0!important}
+.processor-paragraph > .processor-tools-left {grid-column:1;grid-row:1}
+.processor-paragraph > .processor-tools-right {grid-column:3;grid-row:1}
+.processor-paragraph {grid-template-columns:3.9rem minmax(0,1fr) 3.9rem;column-gap:.6rem}
+.processor-canvas-field {
+ display:block;resize:none;overflow:hidden;box-sizing:border-box;width:100%;min-height:2.65em;
+ padding:.47em 0;margin:0;border:0;border-radius:0;background:transparent;
+ color:inherit;font:inherit;line-height:1.65;box-shadow:none;
+}
+.processor-canvas-field:focus-visible {outline:1px solid #87a391;outline-offset:2px}
+body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:4.5rem}
+.processor-paragraph-details {grid-column:2}
+
 .processor-draft-marker {color:#825927;font-size:.8rem}
 body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
 #sergeyDialog {position:fixed;margin:0;left:max(8px,calc(100vw - min(92vw,680px) - 16px));right:auto;top:68px;width:min(92vw,680px);z-index:30;resize:vertical;box-shadow:0 12px 45px #243d3038}
@@ -3246,6 +3266,11 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
 
 
  function selectedFragment() {
+  const field=document.activeElement;
+  if (field?.matches('.processor-canvas-field')) {
+   const paragraph=field.closest('p[id]');
+   return {target:paragraph?.id,quote:field.value.slice(field.selectionStart,field.selectionEnd).trim()};
+  }
   const selection = window.getSelection();
   const findParagraph = node => {
    const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
