@@ -1069,7 +1069,7 @@ function editCanvasParagraph(row, paragraph, block, insert) {
  cancel.type = 'button';
  cancel.className = 'btn';
  cancel.textContent = 'Отмена';
- const dismiss = () => {form.remove();row.querySelector('.processor-paragraph-text')?.removeAttribute('hidden');};
+ const dismiss = () => {form.remove();row.querySelector('.processor-paragraph-text')?.removeAttribute('hidden');returnToReview();};
  cancel.onclick = dismiss;
  field.onkeydown = event => {
   if (event.key === 'Escape') {event.preventDefault();dismiss();}
@@ -1091,7 +1091,7 @@ function editCanvasParagraph(row, paragraph, block, insert) {
   },'none')) return;
   focusedParagraph = id;
   render();
-  $(id)?.scrollIntoView({block:'nearest'});
+  $(id)?.scrollIntoView({block:'nearest'}); returnToReview();
  };
  field.oninput = () => field.setCustomValidity('');
  if (!insert) row.querySelector('.processor-paragraph-text').hidden = true;
@@ -1563,7 +1563,7 @@ function renderReviews(){const panel=$('revisionPanel'),aside=panel?.querySelect
   active=a.target;focusedParagraph=null;render();
   $('passport').querySelector('[data-field="'+a.passportField+'"]')?.focus();
   return;
- }if(!p)return alert('Абзац замечания отсутствует');const b=data.blocks.find(x=>x.paragraphIds.includes(p.id));if(!b)return alert('Абзац пока не входит в блок');if($('textDialog').open)return;reviewReturnId=a.id;active=b.id;focusedParagraph=p.id;renderPassport();$('editText').click();requestAnimationFrame(()=>{const field=document.querySelector('#dialogFields [data-paragraph-row="'+p.id+'"] textarea');field?.focus();field?.scrollIntoView({block:'center'})})});document.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>{const note=data.annotations.find(a=>a.target===el.dataset.jump&&a.passportField);
+ }if(!p)return alert('Абзац замечания отсутствует');const b=data.blocks.find(x=>x.paragraphIds.includes(p.id));if(!b)return alert('Абзац пока не входит в блок');if($('textDialog').open)return;reviewReturnId=a.id;active=b.id;focusedParagraph=p.id;renderPassport();openBlockTextEditor(b.id)});document.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>{const note=data.annotations.find(a=>a.target===el.dataset.jump&&a.passportField);
  if(note&&data.blocks.some(x=>x.id===note.target)){
   active=note.target;focusedParagraph=null;render();
   $('passport').querySelector('[data-field="'+note.passportField+'"]')?.focus();
@@ -2604,15 +2604,25 @@ function passportSection(key,title,items){
 /* V3.4: panel invokes named UI commands, not other DOM buttons.
    The command catalogue and model operations are independent of the
    passport's current markup. */
-function openBlockTextEditor(blockId){
- const b=data.blocks.find(x=>x.id===blockId);
- if(!b)return alert('Блок не найден');
- const ps=b.paragraphIds.map(id=>data.paragraphs.find(p=>p.id===id)).filter(Boolean);
- active=b.id;
- $('dialogTitle').textContent='Редактирование · '+(b.name||b.id);
- $('dialogFields').innerHTML=ps.map((p,i)=>'<div data-paragraph-row="'+esc(p.id)+'"><label>Абзац '+(i+1)+' · '+esc(p.id)+'</label><div class="actions"><button class="btn" data-direction="-1" title="Вверх">↑</button><button class="btn" data-direction="1" title="Вниз">↓</button><button class="btn" data-remove-paragraph title="Удалить">×</button></div><textarea>'+esc(p.text)+'</textarea></div>').join('');
- $('dialogStatus').textContent='Изменения вступят в силу после сохранения';
- $('textDialog').showModal();wireParagraphEditor();
+
+function openBlockTextEditor(blockId) {
+ const block=data.blocks.find(item=>item.id===blockId);
+ if (!block) return alert('Блок не найден');
+ if (editingText || editingBoundaries) return alert('Сначала заверши текущую правку.');
+ const paragraphId=block.paragraphIds.includes(focusedParagraph) ? focusedParagraph : block.paragraphIds[0];
+ const paragraph=data.paragraphs.find(item=>item.id===paragraphId);
+ if (!paragraph) return alert('В блоке нет абзаца.');
+ active=block.id;
+ focusedParagraph=paragraph.id;
+ selectedSection=block.section;
+ activePlaceholder=null;
+ setPassportView(false);
+ render();
+ const element=$(paragraph.id);
+ const row=element?.closest('.processor-paragraph');
+ if (!row) return alert('Открой слой, в котором находится этот абзац.');
+ editCanvasParagraph(row,paragraph,block,false);
+ row.scrollIntoView({block:'nearest'});
 }
 function pickBlockSection(blockId){
  const b=data.blocks.find(x=>x.id===blockId);
@@ -3147,7 +3157,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
 <dialog id="sergeyDialog" class="lb-compare-dialog">
  <div class="lb-compare-head"><strong>Сергей</strong><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
  <p id="sergeyAnchor"></p>
- <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><span id="sergeyAttachmentName"></span> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
+ <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><button type="button" class="btn" id="sergeyPasteImage">Вставить скриншот</button><span id="sergeyAttachmentName"></span><img id="sergeyAttachmentPreview" alt="Прикреплённый скриншот" width="180" hidden> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
  <div class="actions">
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button>
@@ -3171,7 +3181,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  let busy = false;
  const attachmentInput = $('sergeyAttachment');
  const attachmentLabel = $('sergeyAttachmentName');
- const attachments = new Map();
+ const attachments = new Map();let previewFile,previewUrl;
  const attachmentKey = () => articleId+'|'+target;
  function attach(file) {
   if (!file || !['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) {
@@ -3182,7 +3192,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
    status.textContent = 'Изображение больше 10 МБ.';
    return;
   }
-  attachments.set(attachmentKey(),file);
+  attachments.set(attachmentKey(),file);status.textContent = 'Скриншот прикреплён.';
   draw();
  }
  attachmentInput.onchange = () => {
@@ -3190,13 +3200,39 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   attachmentInput.value = '';
  };
  $('sergeyRemoveAttachment').onclick=()=>{attachments.delete(attachmentKey());draw();};
- view.addEventListener('paste', event => {
-  if (busy) return;
-  const file = Array.from(event.clipboardData?.files || []).find(item=>item.type.startsWith('image/'));
-  if (!file) return;
+
+ function pasteImage(event) {
+  if (!view.open || busy) return;
+  const clipboard = event.clipboardData;
+  const types = Array.from(clipboard?.types || []);
+  const file = Array.from(clipboard?.files || []).find(item=>item.type.startsWith('image/')) ||
+   Array.from(clipboard?.items || []).find(item=>item.kind==='file' && item.type.startsWith('image/'))?.getAsFile();
+  if (!file) {
+   if (view.contains(event.target) && (types.includes('Files') || !types.includes('text/plain'))) {
+    status.textContent = 'Браузер не передал изображение. Нажми «Вставить скриншот» или выбери файл.';
+   }
+   return;
+  }
   event.preventDefault();
   attach(file);
- });
+ }
+ document.addEventListener('paste',pasteImage,true);
+ $('sergeyPasteImage').onclick = async () => {
+  try {
+   if (!navigator.clipboard?.read) throw Error('Доступ к изображениям из буфера недоступен.');
+   const items=await navigator.clipboard.read();
+   for (const item of items) {
+    const type=item.types.find(value=>['image/png','image/jpeg','image/webp','image/gif'].includes(value));
+    if (!type) continue;
+    const image=await item.getType(type);
+    attach(new File([image],'Скриншот.'+type.split('/')[1],{type}));
+    return;
+   }
+   status.textContent = 'В буфере нет изображения. Скопируй скриншот или выбери файл.';
+  } catch {
+   status.textContent = 'Браузер не дал прочитать буфер. Вставь в поле поручения или выбери файл.';
+  }
+ };
  async function writeScreenshot(id,file) {
   const directoryHandle=await directory.getDirectoryHandle('attachments',{create:true});
   const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'}[file.type];
@@ -3293,7 +3329,16 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   $('sergeySend').disabled = !paragraph || (!draft.value.trim() && !attachments.has(attachmentKey())) || busy;
   $('sergeyRefresh').disabled = !directory || busy;
   const attachment = attachments.get(attachmentKey());
-  attachmentLabel.textContent = attachment ? attachment.name : '';
+  attachmentLabel.textContent = attachment ? (attachment.name || 'Скриншот') : '';
+  const preview = $('sergeyAttachmentPreview');
+  if (previewFile !== attachment) {
+   if (previewUrl) URL.revokeObjectURL(previewUrl);
+   previewFile = attachment;
+   previewUrl = attachment ? URL.createObjectURL(attachment) : '';
+   if (previewUrl) preview.src = previewUrl;
+   else preview.removeAttribute('src');
+  }
+  preview.hidden = !attachment;
   $('sergeyRemoveAttachment').hidden = !attachment;
   history.replaceChildren();
   const notes = annotations().slice().reverse();
@@ -3376,6 +3421,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   status.textContent = directory ? 'Папка · '+directory.name : '';
   draw();
   if (!view.open) view.show();
+  draft.focus();
  };
 
  let dragging;
