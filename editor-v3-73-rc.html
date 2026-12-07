@@ -813,7 +813,7 @@ function createElementValues(type,status,name){
   if(result.paragraph){focusedParagraph=result.paragraph;selected=new Set([result.paragraph])}
   else{focusedParagraph=null;selected.clear()}
   render();
-  if(type==='блок'&&status==='черновик')$('editText')?.click();
+  if(type==='блок'&&status==='черновик')openBlockTextEditor(result.block);
  };
  if(type==='иллюстрация'){
   if(!sec)return alert('Сначала выбери раздел');
@@ -1163,13 +1163,17 @@ function decorateAuthorParagraphs() {
    if (element.matches('p') && block?.type!=='image') {
     element.classList.add('processor-paragraph-text');
     element.replaceChildren(makeCanvasField(paragraph,block));
-    button(left,'Добавить абзац после этого','+',()=>insertCanvasParagraph(paragraph,block));
+    const actions=document.createElement('div'),moves=document.createElement('div');
+    actions.className=moves.className='processor-margin-pair';
+    left.append(actions,moves);
+    button(actions,'Добавить абзац после этого','+',()=>insertCanvasParagraph(paragraph,block));
+    button(actions,'Удалить абзац','×',()=>deleteParagraph(paragraph.id));
     const peers=block
      ? block.paragraphIds.map(id=>data.paragraphs.find(item=>item.id===id)).filter(Boolean)
      : data.paragraphs.filter(item=>item.section===paragraph.section && !data.blocks.some(owner=>owner.paragraphIds.includes(item.id)));
     const i=peers.findIndex(item=>item.id===paragraph.id);
-    button(left,'Поднять абзац','↑',()=>moveCanvasParagraph(paragraph,peers[i-1],block)).disabled=!peers[i-1];
-    button(left,'Опустить абзац','↓',()=>moveCanvasParagraph(paragraph,peers[i+1],block)).disabled=!peers[i+1];
+    button(moves,'Поднять абзац','↑',()=>moveCanvasParagraph(paragraph,peers[i-1],block)).disabled=!peers[i-1];
+    button(moves,'Опустить абзац','↓',()=>moveCanvasParagraph(paragraph,peers[i+1],block)).disabled=!peers[i+1];
     const details=document.createElement('div');
     details.className='processor-paragraph-details';
     details.hidden=!showParagraphDetails;
@@ -1178,7 +1182,6 @@ function decorateAuthorParagraphs() {
      title.textContent=paragraph.title;
      details.appendChild(title);
     }
-    button(details,'Удалить абзац','×',()=>deleteParagraph(paragraph.id));
     row.appendChild(details);
    }
    button(right,'Поручение Сергею','С',()=>{
@@ -3170,11 +3173,32 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
 #sergeyDialog .lb-compare-head {position:sticky;top:0;touch-action:none;user-select:none;cursor:move;background:var(--bg);z-index:1}
 #sergeyGpt {border-radius:999px;font-weight:700}
 
+
+body:not(.reader-mode) #article {
+ --processor-rail:clamp(2.8rem,6vw,4.25rem);
+ --processor-gap:.65rem;
+ --processor-margin:calc(var(--processor-rail) + var(--processor-gap));
+ background:linear-gradient(to right,transparent var(--processor-margin),white var(--processor-margin),white calc(100% - var(--processor-margin)),transparent calc(100% - var(--processor-margin)));
+}
+.processor-paragraph {grid-template-columns:var(--processor-rail) minmax(0,1fr) var(--processor-rail);column-gap:var(--processor-gap)}
+body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-margin)}
+.processor-tools-left {display:grid;justify-content:end;gap:.12rem}
+.processor-margin-pair {display:flex;flex-wrap:nowrap;gap:0}
+.processor-margin-pair .processor-margin-button {min-width:1.2rem;padding:.1rem .23rem}
+.processor-paragraph:not(:hover):not(:focus-within) .processor-margin-button {opacity:.44}
+.processor-paragraph .processor-margin-button:disabled {opacity:.24}
+#sergeyDialog {max-width:calc(100vw - 16px)}
+#sergeyWidthGrip {
+ position:sticky;top:1.4rem;float:left;margin-left:-13px;margin-right:4px;
+ border-radius:4px;padding:.25rem .08rem;cursor:ew-resize;touch-action:none;
+ color:var(--muted);background:var(--bg);border:1px solid var(--line);z-index:3;
+}
+
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
 </style>
-<dialog id="sergeyDialog" class="lb-compare-dialog">
+<dialog id="sergeyDialog" class="lb-compare-dialog"><button type="button" id="sergeyWidthGrip" title="Потяни левый край, чтобы изменить ширину" aria-label="Изменить ширину окна Сергея клавишами влево и вправо">⋮</button>
  <div class="lb-compare-head"><strong>Сергей</strong><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
  <p id="sergeyAnchor"></p>
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><button type="button" class="btn" id="sergeyPasteImage">Вставить скриншот</button><span id="sergeyAttachmentName"></span><img id="sergeyAttachmentPreview" alt="Прикреплённый скриншот" width="180" hidden> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
@@ -3590,6 +3614,33 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   if (!view.open) view.show();
   draft.focus();
  };
+
+
+ const widthGrip=$('sergeyWidthGrip');
+ let widthDrag;
+ function resizeSergey(nextWidth,right) {
+  const limit=Math.max(1,Math.min(innerWidth-16,right-8));
+  const minimum=Math.min(340,limit);
+  const width=Math.max(minimum,Math.min(nextWidth,limit));
+  view.style.width=width+'px';
+  view.style.left=Math.max(8,right-width)+'px';
+ }
+ widthGrip.addEventListener('pointerdown',event=>{
+  if (event.button!==0) return;
+  widthDrag={id:event.pointerId,right:view.getBoundingClientRect().right};
+  widthGrip.setPointerCapture(event.pointerId);
+  event.preventDefault();
+ });
+ widthGrip.addEventListener('pointermove',event=>{
+  if(widthDrag?.id===event.pointerId)resizeSergey(widthDrag.right-event.clientX,widthDrag.right);
+ });
+ widthGrip.addEventListener('lostpointercapture',()=>{widthDrag=null;});
+ widthGrip.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();
+  const box=view.getBoundingClientRect();
+  resizeSergey(box.width+(event.key==='ArrowLeft'?24:-24),box.right);
+ });
 
  let dragging;
  const header = view.querySelector('.lb-compare-head');
