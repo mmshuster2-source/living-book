@@ -1186,7 +1186,9 @@ function decorateAuthorParagraphs() {
    }
    button(right,'Поручение Сергею','С',()=>{
     focusCanvasParagraph(paragraph,block);
-    $('openSergey').click();
+    const field=element.querySelector('.processor-canvas-field');
+    const quote=field ? field.value.slice(field.selectionStart,field.selectionEnd).trim() : '';
+    $('article').dispatchEvent(new CustomEvent('sergey-open',{detail:{target:paragraph.id,quote}}));
    });
   }
   const marker=element.nextElementSibling?.matches('.omit-marker') ? element.nextElementSibling : null;
@@ -3194,14 +3196,35 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
  color:var(--muted);background:var(--bg);border:1px solid var(--line);z-index:3;
 }
 
+
+body:not(.reader-mode) #article {max-width:none;background:#fff}
+.processor-paragraph {position:relative;display:block}
+.processor-paragraph > .processor-tools-left,
+.processor-paragraph > .processor-tools-right {position:absolute;top:0;width:var(--processor-rail);z-index:1}
+.processor-paragraph > .processor-tools-left {right:calc(100% + .25rem)}
+.processor-paragraph > .processor-tools-right {left:calc(100% + .25rem)}
+body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
+@media(max-width:700px) {
+ body:not(.reader-mode) main {padding-inline:3.1rem}
+ body:not(.reader-mode) #article {--processor-rail:2.65rem}
+}
+#sergeyWidthGrip {
+ position:static;float:none;margin:0;flex:none;
+ padding:.25rem .5rem;cursor:ew-resize;touch-action:none;
+ color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:5px;
+}
+#sergeyDialog .lb-compare-head strong {margin-right:auto}
+#sergeyAttachmentPreview:not([hidden]) {display:block;max-width:100%;height:auto;margin:.5rem 0;cursor:default}
+
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
 </style>
-<dialog id="sergeyDialog" class="lb-compare-dialog"><button type="button" id="sergeyWidthGrip" title="Потяни левый край, чтобы изменить ширину" aria-label="Изменить ширину окна Сергея клавишами влево и вправо">⋮</button>
- <div class="lb-compare-head"><strong>Сергей</strong><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
+<dialog id="sergeyDialog" class="lb-compare-dialog">
+ <div class="lb-compare-head"><strong>Сергей</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Сергея">↔</button><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
  <p id="sergeyAnchor"></p>
- <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><button type="button" class="btn" id="sergeyPasteImage">Вставить скриншот</button><span id="sergeyAttachmentName"></span><img id="sergeyAttachmentPreview" alt="Прикреплённый скриншот" width="180" hidden> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
+ <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
+ <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button><button type="button" class="btn" id="sergeyChangeFolder" hidden>Другая папка…</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">В бэклог</button>
@@ -3312,8 +3335,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
  let target;
  let quote = '';
  let busy = false;
- const attachmentInput = $('sergeyAttachment');
- const attachmentLabel = $('sergeyAttachmentName');
  const attachments = new Map();let previewFile,previewUrl;
  const attachmentKey = () => articleId+'|'+target;
  function attach(file) {
@@ -3328,12 +3349,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
   attachments.set(attachmentKey(),file);status.textContent = 'Скриншот прикреплён.';
   draw();
  }
- attachmentInput.onchange = () => {
-  attach(attachmentInput.files[0]);
-  attachmentInput.value = '';
- };
- $('sergeyRemoveAttachment').onclick=()=>{attachments.delete(attachmentKey());draw();};
-
  function pasteImage(event) {
   if (!view.open || busy) return;
   const clipboard = event.clipboardData;
@@ -3342,7 +3357,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
    Array.from(clipboard?.items || []).find(item=>item.kind==='file' && item.type.startsWith('image/'))?.getAsFile();
   if (!file) {
    if (view.contains(event.target) && (types.includes('Files') || !types.includes('text/plain'))) {
-    status.textContent = 'Браузер не передал изображение. Нажми «Вставить скриншот» или выбери файл.';
+    status.textContent = 'Браузер не передал изображение. Скопируй изображение и вставь его в поле поручения.';
    }
    return;
   }
@@ -3350,22 +3365,18 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
   attach(file);
  }
  document.addEventListener('paste',pasteImage,true);
- $('sergeyPasteImage').onclick = async () => {
-  try {
-   if (!navigator.clipboard?.read) throw Error('Доступ к изображениям из буфера недоступен.');
-   const items=await navigator.clipboard.read();
-   for (const item of items) {
-    const type=item.types.find(value=>['image/png','image/jpeg','image/webp','image/gif'].includes(value));
-    if (!type) continue;
-    const image=await item.getType(type);
-    attach(new File([image],'Скриншот.'+type.split('/')[1],{type}));
-    return;
-   }
-   status.textContent = 'В буфере нет изображения. Скопируй скриншот или выбери файл.';
-  } catch {
-   status.textContent = 'Браузер не дал прочитать буфер. Вставь в поле поручения или выбери файл.';
-  }
- };
+ view.addEventListener('keydown',event=>{
+  const preview=$('sergeyAttachmentPreview');
+  const hasAttachment=attachments.has(attachmentKey());
+  const undo=(event.ctrlKey||event.metaKey) && event.key.toLowerCase()==='z';
+  if (!hasAttachment || busy || !((event.target===preview && (event.key==='Delete'||undo)) ||
+      (event.target===draft && undo && !draft.value))) return;
+  event.preventDefault();
+  attachments.delete(attachmentKey());
+  status.textContent='Скриншот убран.';
+  draft.focus();
+  draw();
+ });
  async function writeScreenshot(id,file) {
   const directoryHandle=await directory.getDirectoryHandle('attachments',{create:true});
   const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'}[file.type];
@@ -3456,7 +3467,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
   if (state==='backlog') return Boolean(item.backlog);
   if (state==='done') return Boolean(item.decision || note.state==='resolved');
   if (item.backlog || item.decision || note.state==='resolved') return false;
-  return state==='answered' ? replied : !replied;
+  return state==='answered' ? replied : true;
  }
  async function sendBacklogBatch(planning) {
   if (!directory) throw Error('Сначала подключи папку обмена.');
@@ -3500,14 +3511,12 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
   $('sergeyAnchor').textContent = paragraph
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
    : 'Поручение ко всей статье.';
-  $('sergeySend').disabled = !paragraph || (!draft.value.trim() && !attachments.has(attachmentKey())) || busy;
   $('sergeyRefresh').disabled = !directory || busy;
   const attachment = attachments.get(attachmentKey());
   $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || (!draft.value.trim() && !attachment);
   $('sergeyBatchActions').hidden=filter.value!=='backlog' && filter.value!=='all';
   $('sergeyBatchSend').disabled=busy || !annotations().some(note=>note.sergey.backlog && picked.has(note.id));
   $('sergeyBatchPlan').disabled=busy || !annotations().some(note=>note.sergey.backlog);
-  attachmentLabel.textContent = attachment ? (attachment.name || 'Скриншот') : '';
   const preview = $('sergeyAttachmentPreview');
   if (previewFile !== attachment) {
    if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -3517,12 +3526,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
    else preview.removeAttribute('src');
   }
   preview.hidden = !attachment;
-  $('sergeyRemoveAttachment').hidden = !attachment;
   updateFolderControls();
   history.replaceChildren();
   const notes = annotations().filter(note=>noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
   if (!notes.length) addText(history,'p','В этом списке пока нет поручений.');
-  const groups = [notes.filter(note => note.target === target), notes.filter(note => note.target !== target)];
+  const groups = $('sergeyLocalOnly').checked
+   ? [notes,[]]
+   : [[],notes];
   for (const [index, group] of groups.entries()) {
    if (!group.length) continue;
    addText(history, 'h3', index === 0 ? 'К этому абзацу' : 'По рукописи');
@@ -3531,7 +3541,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
     const reply = replies.get(note.id);
     const current = data.paragraphs.find(item => item.id === note.target);
     const comparison = document.createElement('details');
-    comparison.open = index === 0;
+    comparison.open = index === 0 || filter.value==='answered' || note===group[0];
     history.appendChild(comparison);
     const state = record.decision || (reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
     addText(comparison, 'summary', state+' · '+note.text);
@@ -3601,21 +3611,23 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
   }
  }
 
- $('openSergey').onmousedown = event => event.preventDefault();
- $('openSergey').onclick = () => {
+
+ function openSergey(fragment,local) {
   if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
-  articleId = currentArticleId;
-  view.dataset.articleId = articleId;
-  ({target, quote} = selectedFragment());
-  draft.value = drafts.get(articleId+'|'+target) || '';
-  status.textContent = folderStatus();
+  articleId=currentArticleId;
+  view.dataset.articleId=articleId;
+  ({target,quote}=fragment);
+  $('sergeyLocalOnly').checked=local;
+  filter.value='open';
+  draft.value=drafts.get(attachmentKey()) || '';
+  status.textContent=folderStatus();
   draw();
   if (!view.open) view.show();
   draft.focus();
- };
-
-
+ }
+ $('openSergey').onclick = () => openSergey({target:null,quote:''},false);
+ $('article').addEventListener('sergey-open',event=>openSergey(event.detail,true));
  const widthGrip=$('sergeyWidthGrip');
  let widthDrag;
  function resizeSergey(nextWidth,right) {
@@ -3627,12 +3639,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
  }
  widthGrip.addEventListener('pointerdown',event=>{
   if (event.button!==0) return;
-  widthDrag={id:event.pointerId,right:view.getBoundingClientRect().right};
+  const box=view.getBoundingClientRect();
+  widthDrag={id:event.pointerId,right:box.right,width:box.width,x:event.clientX};
   widthGrip.setPointerCapture(event.pointerId);
   event.preventDefault();
  });
  widthGrip.addEventListener('pointermove',event=>{
-  if(widthDrag?.id===event.pointerId)resizeSergey(widthDrag.right-event.clientX,widthDrag.right);
+  if(widthDrag?.id===event.pointerId)resizeSergey(widthDrag.width + widthDrag.x - event.clientX,widthDrag.right);
  });
  widthGrip.addEventListener('lostpointercapture',()=>{widthDrag=null;});
  widthGrip.addEventListener('keydown',event=>{
@@ -3739,6 +3752,11 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
     if (error instanceof SyntaxError) {invalid.push(note.id);continue;}
     throw error;
    }
+  }
+  if (found) {
+   const hasOpenReplies=annotations().some(note=>noteMatches(note,'answered',false));
+   filter.value=hasOpenReplies?'answered':'done';
+   $('sergeyLocalOnly').checked=false;
   }
   status.textContent = 'Ответов найдено · '+found+(invalid.length ? '. Проверь JSON · '+invalid.join(', ') : '');
  });
