@@ -589,7 +589,7 @@ function statusClass(b){return displayBlockStatus(b)==='Лакуна'?'lacuna':d
 function setBlockStatus(id,value){return editorCommands.blockStatus(id,value)}
 function paragraphStatus(p){if(['черновик','готово','болванка'].includes(p.status))return p.status;if(p.omitFromPublication)return 'черновик';const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));return b?.status==='готово'?'готово':b?.status==='болванка'?'болванка':'черновик'}
 function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
-function render(){renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();}
+function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();}
 function jumpPassportToText(){const b=data.blocks.find(x=>x.id===active);if(!b||!b.paragraphIds.length)return alert('Выбери плитку блока с текстом.');const first=b.paragraphIds.map(id=>data.paragraphs.find(p=>p.id===id)).find(Boolean);if(!first)return alert('Абзацы блока отсутствуют в текущем тексте.');passportView=false;focusedParagraph=first.id;renderArticle();renderPassportBoard();const target=$(first.id);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});}}
 function setPassportView(value){if(value&&(editingText||editingBoundaries))return alert('Сначала закончи редактирование текста или границ блока.');passportView=value;renderPassportBoard()}
 /* Passport metadata: change only a draft and commit after successful save. */
@@ -1045,7 +1045,60 @@ function initColumnResize(){
  });
 }
 initColumnResize();
-function renderArticle(){const n=selected.size;const status=$('selectStatus');$('create').textContent=editingBoundaries?'Сохранить границы блока':'Создать блок из выделенного';status.textContent=editingBoundaries?'Границы '+active+': '+n:n?'Выбрано: '+n:'Выбрано: 0';$('create').disabled=!n;$('clear').disabled=!n;let out='<h1>'+esc(data.title)+'</h1>';for(const sec of data.sections){out+='<'+(sec.parentId?'h3':'h2')+' id="'+esc(sec.id)+'" class="'+(sec.parentId?'subsection-heading':'')+'">'+esc(sec.title)+'</'+(sec.parentId?'h3':'h2')+'>';for(const p of data.paragraphs.filter(p=>p.section===sec.id)){if(readerMode&&!publishParagraph(p))continue;if(!layerVisible(p))continue;const firstBlock=data.blocks.find(b=>b.paragraphIds[0]===p.id||(readerMode&&b.paragraphIds.filter(id=>{const q=data.paragraphs.find(q=>q.id===id);return q&&publishParagraph(q)})[0]===p.id));if(firstBlock&&(firstBlock.type==='table'||firstBlock.showHeading!==false)&&(!readerMode||!firstBlock.subblock))out+='<h3 class="block-heading" data-block-heading="'+esc(firstBlock.id)+'"'+(firstBlock.showHeading===false?' hidden':'')+'>'+esc(firstBlock.name||firstBlock.id)+' <span class="block-status status-'+statusClass(firstBlock)+'">'+displayBlockStatus(firstBlock)+'</span></h3>';const inside=data.blocks.some(b=>b.paragraphIds.includes(p.id));const rev=data.annotations.some(a=>a.target===p.id&&a.state==='open'&&!a.deleted);const imageBlock=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const tableBlock=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));out+='<'+(tableBlock?'div':'p')+' id="'+esc(p.id)+'" class="'+(selected.has(p.id)?'marked ':'')+(inside?'inblock ':'')+(rev?'reviewed':'')+(focusedParagraph===p.id?' focused-paragraph':'')+(tableBlock?' lb-table-container'+(active===tableBlock.id?' is-active-table':''):'')+(imageBlock?' lb-image-paragraph lb-placement-'+esc(imageBlock.image?.placement||'center')+' lb-size-'+esc(imageBlock.image?.size||'medium'):'')+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'?' unpublished-paragraph':'')+'" '+(editingText&&data.blocks.find(b=>b.id===active)?.paragraphIds.includes(p.id)?'contenteditable="true" spellcheck="true"':'')+' title="'+(editingText?'Редактирование текста':'Нажмите, чтобы отметить или снять отметку с абзаца')+'">'+(tableBlock?renderBlockTable(tableBlock):imageBlock?'<span class="lb-image"><img loading="lazy" src="'+esc(imageBlock.image?.src||'')+'" alt="'+esc(imageBlock.image?.alt||'')+'" style="max-width:100%;width:100%;height:auto"><span class="lb-image-caption">'+esc(imageBlock.image?.caption||'')+'</span></span>':p.text?formatParagraph(p.text) :'<span class="empty-paragraph-hint">[Пустой абзац — выбери блок и нажми «Текст…»]</span>')+'</'+(tableBlock?'div':'p')+'>'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'&&!readerMode?'<div class="omit-marker">'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))==='болванка'?'Лакуна':'Черновик')+' · не публикуется</div>':'');const aNotes=data.annotations.filter(a=>a.target===p.id&&a.state==='open'&&!a.deleted);if(aNotes.length){const critical=aNotes.filter(a=>a.priority==='P0').length;out+='<div class="paragraph-review-links">'+(critical?'<button class="paragraph-review-jump" data-review-kind="critical" data-review-paragraph="'+esc(p.id)+'">⚠ '+critical+'</button>':'')+'<button class="paragraph-review-jump" data-review-kind="regular" data-review-paragraph="'+esc(p.id)+'">◇ '+aNotes.length+'</button></div>'}if(showPlaceholders){for(const q of data.placeholders.filter(x=>x.placement==='inline'&&x.anchorParagraphId===p.id)){out+='<div class="placeholder-inline">◇ Болванка: '+esc(q.title)+' <span class="small">Приоритет '+(q.priority||'—')+'</span></div>'}}}}$('article').innerHTML=out;document.querySelectorAll('[data-review-paragraph]').forEach(el=>el.onclick=()=>{
+
+function decorateAuthorParagraphs() {
+ if (readerMode) return;
+ for (const paragraph of $('article').querySelectorAll(':scope > p[id], :scope > .lb-table-container[id]')) {
+  const block = data.blocks.find(item => item.paragraphIds.includes(paragraph.id));
+  const row = document.createElement('div');
+  row.className = 'processor-paragraph';
+  const left = document.createElement('div');
+  left.className = 'processor-paragraph-tools';
+  const right = document.createElement('div');
+  right.className = 'processor-paragraph-tools';
+  const makeButton = (parent, title, label, run) => {
+   const button = document.createElement('button');
+   button.type = 'button';
+   button.className = 'processor-margin-button';
+   button.title = title;
+   button.setAttribute('aria-label', title);
+   button.textContent = label;
+   button.onclick = run;
+   parent.appendChild(button);
+   return button;
+  };
+  if (block?.type !== 'image' && block?.type !== 'table' && block) {
+   makeButton(left, 'Редактировать текст блока', '✎', () => {
+    focusedParagraph = paragraph.id;
+    openBlockTextEditor(block.id);
+   });
+  }
+  if (editingText || editingBoundaries) {
+   left.hidden = true;
+   right.hidden = true;
+  }
+  makeButton(right, 'Поручение Сергею', '◇', () => {
+   focusedParagraph = paragraph.id;
+   $('openSergey').click();
+  });
+  const marker = paragraph.nextElementSibling?.matches('.omit-marker') ? paragraph.nextElementSibling : null;
+  const notes = (marker || paragraph).nextElementSibling;
+  paragraph.before(row);
+  row.append(left, paragraph, right);
+  if (notes?.matches('.paragraph-review-links')) right.appendChild(notes);
+  if (marker) {
+   const badge = document.createElement('span');
+   badge.className = 'processor-draft-marker';
+   badge.title = marker.textContent;
+   badge.setAttribute('aria-label', marker.textContent);
+   badge.textContent = '•';
+   right.appendChild(badge);
+   marker.remove();
+  }
+ }
+}
+
+function renderArticle(){const n=selected.size;const status=$('selectStatus');$('create').textContent=editingBoundaries?'Сохранить границы блока':'Создать блок из выделенного';status.textContent=editingBoundaries?'Границы '+active+': '+n:n?'Выбрано: '+n:'Выбрано: 0';$('create').disabled=!n;$('clear').disabled=!n;let out='<h1>'+esc(data.title)+'</h1>';for(const sec of data.sections){out+='<'+(sec.parentId?'h3':'h2')+' id="'+esc(sec.id)+'" class="'+(sec.parentId?'subsection-heading':'')+'">'+esc(sec.title)+'</'+(sec.parentId?'h3':'h2')+'>';for(const p of data.paragraphs.filter(p=>p.section===sec.id)){if(readerMode&&!publishParagraph(p))continue;if(!layerVisible(p))continue;const firstBlock=data.blocks.find(b=>b.paragraphIds[0]===p.id||(readerMode&&b.paragraphIds.filter(id=>{const q=data.paragraphs.find(q=>q.id===id);return q&&publishParagraph(q)})[0]===p.id));if(firstBlock&&(firstBlock.type==='table'||firstBlock.showHeading!==false)&&(!readerMode||!firstBlock.subblock))out+='<h3 class="block-heading" data-block-heading="'+esc(firstBlock.id)+'"'+(firstBlock.showHeading===false?' hidden':'')+'>'+esc(firstBlock.name||firstBlock.id)+' <span class="block-status status-'+statusClass(firstBlock)+'">'+displayBlockStatus(firstBlock)+'</span></h3>';const inside=data.blocks.some(b=>b.paragraphIds.includes(p.id));const rev=data.annotations.some(a=>a.target===p.id&&a.state==='open'&&!a.deleted);const imageBlock=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const tableBlock=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));out+='<'+(tableBlock?'div':'p')+' id="'+esc(p.id)+'" class="'+(selected.has(p.id)?'marked ':'')+(inside?'inblock ':'')+(rev?'reviewed':'')+(focusedParagraph===p.id?' focused-paragraph':'')+(tableBlock?' lb-table-container'+(active===tableBlock.id?' is-active-table':''):'')+(imageBlock?' lb-image-paragraph lb-placement-'+esc(imageBlock.image?.placement||'center')+' lb-size-'+esc(imageBlock.image?.size||'medium'):'')+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'?' unpublished-paragraph':'')+'" '+(editingText&&data.blocks.find(b=>b.id===active)?.paragraphIds.includes(p.id)?'contenteditable="true" spellcheck="true"':'')+' title="'+(editingText?'Редактирование текста':'Нажмите, чтобы отметить или снять отметку с абзаца')+'">'+(tableBlock?renderBlockTable(tableBlock):imageBlock?'<span class="lb-image"><img loading="lazy" src="'+esc(imageBlock.image?.src||'')+'" alt="'+esc(imageBlock.image?.alt||'')+'" style="max-width:100%;width:100%;height:auto"><span class="lb-image-caption">'+esc(imageBlock.image?.caption||'')+'</span></span>':p.text?formatParagraph(p.text) :'<span class="empty-paragraph-hint">[Пустой абзац — выбери блок и нажми «Текст…»]</span>')+'</'+(tableBlock?'div':'p')+'>'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'&&!readerMode?'<div class="omit-marker">'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))==='болванка'?'Лакуна':'Черновик')+' · не публикуется</div>':'');const aNotes=data.annotations.filter(a=>a.target===p.id&&a.state==='open'&&!a.deleted);if(aNotes.length){const critical=aNotes.filter(a=>a.priority==='P0').length;out+='<div class="paragraph-review-links">'+(critical?'<button class="paragraph-review-jump" data-review-kind="critical" data-review-paragraph="'+esc(p.id)+'">⚠ '+critical+'</button>':'')+'<button class="paragraph-review-jump" data-review-kind="regular" data-review-paragraph="'+esc(p.id)+'">◇ '+aNotes.length+'</button></div>'}if(showPlaceholders){for(const q of data.placeholders.filter(x=>x.placement==='inline'&&x.anchorParagraphId===p.id)){out+='<div class="placeholder-inline">◇ Болванка: '+esc(q.title)+' <span class="small">Приоритет '+(q.priority||'—')+'</span></div>'}}}}$('article').innerHTML=out;decorateAuthorParagraphs();document.querySelectorAll('[data-review-paragraph]').forEach(el=>el.onclick=()=>{
  const pid=el.dataset.reviewParagraph,critical=el.dataset.reviewKind==='critical';
  const notes=data.annotations.filter(a=>a.target===pid&&a.state==='open'&&!a.deleted);
  const note=(critical?notes.find(a=>a.priority==='P0'):notes.find(a=>a.priority!=='P0'))||notes[0];
@@ -1573,7 +1626,7 @@ function makeLocalReaderSnapshot(){
   contentLayerFilter=new Set(layerItems.map(([id])=>id));
   renderArticle();
   const node=$('article').cloneNode(true);
-  node.querySelectorAll('.paragraph-review-links,.placeholder-inline,.omit-marker,.empty-paragraph-hint,.block-status').forEach(el=>el.remove());
+  node.querySelectorAll('.processor-paragraph-tools,.paragraph-review-links,.placeholder-inline,.omit-marker,.empty-paragraph-hint,.block-status').forEach(el=>el.remove());
   node.querySelectorAll('p,.lb-table-container').forEach(p=>{
    p.classList.remove('marked','focused-paragraph','reviewed','inblock','unpublished-paragraph');
    p.removeAttribute('title');p.removeAttribute('contenteditable');
@@ -2941,6 +2994,52 @@ aside.right>details {height:auto!important;min-height:0!important;max-height:non
 aside.right>details[open]>.v337-panel-body {position:static!important;overflow:visible!important}
 #operationsPanel .v3-operations .btn {padding:4px 7px}
 #operationsPanel [data-operation="deleteParagraph"],#operationsPanel [data-operation="deleteFreeParagraph"] {text-decoration:line-through}
+
+body:not(.reader-mode) #article {
+ max-width:76ch;
+ margin-inline:auto;
+ padding:clamp(16px,3vw,42px) 0;
+ background:#fff;
+ border:0;
+ box-shadow:none;
+ color:#222e28;
+}
+.processor-paragraph {
+ display:grid;
+ grid-template-columns:2rem minmax(0,1fr) 2.9rem;
+ align-items:start;
+ column-gap:.55rem;
+}
+.processor-paragraph > p,
+.processor-paragraph > .lb-table-container {
+ min-width:0;
+ border:0!important;
+ border-top:1px solid #dce5df!important;
+ padding:.55em 0!important;
+ margin:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ scroll-margin-top:8rem;
+}
+.processor-paragraph > p:not(.focused-paragraph):not(.marked) {
+ background:transparent!important;
+}
+.processor-paragraph > p {font:normal 1.08rem/1.65 Georgia,serif;}
+.processor-paragraph-tools {display:flex;flex-wrap:wrap;align-items:center;gap:.2rem;padding-top:.42rem}
+.processor-paragraph-tools[hidden] {display:none}
+.processor-paragraph-tools .paragraph-review-links {position:static;margin:0;padding:0}
+.processor-margin-button {
+ border:1px solid transparent;background:transparent;color:#416459;border-radius:4px;
+ padding:.12rem .28rem;font:inherit;line-height:1.2;cursor:pointer;
+}
+.processor-paragraph:not(:hover):not(:focus-within) .processor-margin-button {opacity:.62}
+.processor-margin-button:hover,.processor-margin-button:focus-visible {border-color:#b5c9be;opacity:1}
+.processor-draft-marker {color:#825927;font-size:.8rem}
+body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
+#sergeyDialog {position:fixed;margin:0;left:max(8px,calc(100vw - min(92vw,680px) - 16px));right:auto;top:68px;width:min(92vw,680px);z-index:30;resize:vertical;box-shadow:0 12px 45px #243d3038}
+#sergeyDialog .lb-compare-head {position:sticky;top:0;touch-action:none;user-select:none;cursor:move;background:var(--bg);z-index:1}
+#sergeyGpt {border-radius:999px;font-weight:700}
+
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
@@ -2952,7 +3051,7 @@ aside.right>details[open]>.v337-panel-body {position:static!important;overflow:v
  <div class="actions">
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button>
-  <button type="button" class="btn" id="sergeyRefresh">Проверить ответы</button>
+  <button type="button" class="btn" id="sergeyRefresh">Проверить ответы</button><button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
  <div id="sergeyHistory"></div>
@@ -3044,7 +3143,7 @@ aside.right>details[open]>.v337-panel-body {position:static!important;overflow:v
    throw error;
   }
   saveChange(doc => {doc.annotations.find(item => item.id === note.id).sergey.sent = true;});
-  status.textContent = 'Поручение отправлено.';
+  status.textContent = 'Поручение отправлено. Кнопка GPT копирует команду «См. Сергей».';
  }
 
  function draw() {
@@ -3128,13 +3227,47 @@ aside.right>details[open]>.v337-panel-body {position:static!important;overflow:v
   if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId = currentArticleId;
+  view.dataset.articleId = articleId;
   ({target, quote} = selectedFragment());
   draft.value = drafts.get(articleId+'|'+target) || '';
   status.textContent = directory ? 'Папка · '+directory.name : '';
   draw();
-  view.showModal();
+  if (!view.open) view.show();
  };
- $('sergeyClose').onclick = () => view.close();
+
+ let dragging;
+ const header = view.querySelector('.lb-compare-head');
+ header.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('button')) return;
+  const box = view.getBoundingClientRect();
+  dragging = {id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top};
+  header.setPointerCapture(event.pointerId);
+  event.preventDefault();
+ });
+ header.addEventListener('pointermove', event => {
+  if (dragging?.id !== event.pointerId) return;
+  view.style.left = Math.max(0, Math.min(event.clientX-dragging.x, innerWidth-view.offsetWidth))+'px';
+  view.style.top = Math.max(0, Math.min(event.clientY-dragging.y, innerHeight-header.offsetHeight))+'px';
+ });
+ header.addEventListener('lostpointercapture', () => {dragging = null;});
+ $('sergeyGpt').onclick = async () => {
+  try {
+   await navigator.clipboard.writeText('См. Сергей');
+   status.textContent = 'Команда «См. Сергей» скопирована.';
+  } catch {
+   status.textContent = 'Вставь в чат команду «См. Сергей».';
+  }
+ };
+ $('article').addEventListener('click', () => {
+  if (!view.open || busy || currentArticleId !== articleId) return;
+  const fragment = selectedFragment();
+  if (target === fragment.target && quote === fragment.quote) return;
+  ({target, quote} = fragment);
+  draft.value = drafts.get(articleId+'|'+target) || '';
+  draw();
+ });
+
+ $('sergeyClose').onclick = () => {if (!busy) view.close();};
  view.addEventListener('cancel', event => {if (busy) event.preventDefault();});
  draft.oninput = () => {
   drafts.set(articleId+'|'+target, draft.value);
