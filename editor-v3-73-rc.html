@@ -3179,7 +3179,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  <p id="sergeyAnchor"></p>
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><button type="button" class="btn" id="sergeyPasteImage">Вставить скриншот</button><span id="sergeyAttachmentName"></span><img id="sergeyAttachmentPreview" alt="Прикреплённый скриншот" width="180" hidden> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
  <div class="actions">
-  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
+  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button><button type="button" class="btn" id="sergeyChangeFolder" hidden>Другая папка…</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button>
   <button type="button" class="btn" id="sergeyRefresh">Проверить ответы</button><button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
  </div>
@@ -3195,6 +3195,88 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  const drafts = new Map();
  const replies = new Map();
  let directory;
+
+ let rememberedDirectory;
+ let folderReady=false;
+ function folderSettings(mode,action) {
+  return new Promise((resolve,reject)=>{
+   const open=indexedDB.open('living-book-sergey',1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('settings');
+   open.onerror=()=>reject(open.error);
+   open.onsuccess=()=>{
+    const db=open.result;
+    const transaction=db.transaction('settings',mode);
+    const request=action(transaction.objectStore('settings'));
+    transaction.oncomplete=()=>{db.close();resolve(request.result);};
+    transaction.onabort=()=>{db.close();reject(transaction.error);};
+   };
+  });
+ }
+ function updateFolderControls() {
+  const reconnect=$('sergeyFolder');
+  reconnect.textContent=directory ? 'Папка · '+directory.name :
+   rememberedDirectory ? 'Подключить снова · '+rememberedDirectory.name : 'Подключить папку';
+  reconnect.disabled=busy || !folderReady;
+  $('sergeyChangeFolder').hidden=!rememberedDirectory && !directory;
+  $('sergeyChangeFolder').disabled=busy;
+ }
+ async function setupFolder() {
+  try {
+   rememberedDirectory=await folderSettings('readonly',store=>store.get('directory'));
+   if (!directory && rememberedDirectory &&
+     await rememberedDirectory.queryPermission({mode:'readwrite'})==='granted') {
+    await rememberedDirectory.getDirectoryHandle('requests');
+    await rememberedDirectory.getDirectoryHandle('replies');
+    directory=rememberedDirectory;
+   }
+  } catch {}
+  folderReady=true;
+  if (view.open && !busy) {
+   status.textContent=folderStatus();
+   draw();
+  } else updateFolderControls();
+ }
+ function folderStatus() {
+  if (directory) return 'Папка подключена · '+directory.name;
+  if (rememberedDirectory) return 'Подключи папку снова, чтобы Chrome подтвердил доступ.';
+  return 'Подключи папку обмена, чтобы отправлять поручения и читать ответы.';
+ }
+ async function connectSergeyFolder(chooseAgain) {
+  if (!window.showDirectoryPicker) throw Error('Этот браузер не даёт доступ к локальной папке. Открой редактор в обычном Chrome или Edge.');
+  let selected=chooseAgain ? null : rememberedDirectory;
+  try {
+   if (selected) {
+    if (await selected.requestPermission({mode:'readwrite'})!=='granted') {
+     throw Error('Браузер не дал доступ. Нажми «Другая папка…» и выбери корневую папку обмена.');
+    }
+   } else selected=await window.showDirectoryPicker({id:'living-book-sergey',mode:'readwrite'});
+   if (['requests','replies','attachments'].includes(selected.name.toLowerCase())) {
+    throw Error('Выбери папку symbiote-state целиком, на уровень выше.');
+   }
+   await selected.getDirectoryHandle('requests',{create:true});
+   await selected.getDirectoryHandle('replies',{create:true});
+  } catch (error) {
+   if (error.name==='AbortError') {status.textContent=folderStatus();return;}
+   if (error.name==='NotAllowedError' || error.name==='SecurityError') {
+    throw Error('Браузер заблокировал выбор папки. Открой редактор в обычном Chrome или Edge и разреши доступ к symbiote-state.');
+   }
+   if (error.name==='NotFoundError') {
+    if (selected===directory) directory=null;
+    throw Error('Папка перемещена или недоступна. Нажми «Другая папка…» и выбери её новое расположение.');
+   }
+   throw error;
+  }
+  if (directory!==selected) replies.clear();
+  directory=selected;
+  rememberedDirectory=selected;
+  try {
+   await folderSettings('readwrite',store=>store.put(selected,'directory'));
+   status.textContent=folderStatus();
+  } catch {
+   status.textContent='Папка подключена · '+directory.name+'. Браузер не сохранил подключение для следующего запуска.';
+  }
+ }
+
  let articleId;
  let target;
  let quote = '';
@@ -3365,6 +3447,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   }
   preview.hidden = !attachment;
   $('sergeyRemoveAttachment').hidden = !attachment;
+  updateFolderControls();
   history.replaceChildren();
   const notes = annotations().slice().reverse();
   const groups = [notes.filter(note => note.target === target), notes.filter(note => note.target !== target)];
@@ -3443,7 +3526,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   view.dataset.articleId = articleId;
   ({target, quote} = selectedFragment());
   draft.value = drafts.get(articleId+'|'+target) || '';
-  status.textContent = directory ? 'Папка · '+directory.name : '';
+  status.textContent = folderStatus();
   draw();
   if (!view.open) view.show();
   draft.focus();
@@ -3487,15 +3570,12 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   drafts.set(articleId+'|'+target, draft.value);
   $('sergeySend').disabled = (!draft.value.trim() && !attachments.has(attachmentKey())) || !target || busy;
  };
- $('sergeyFolder').onclick = () => perform(async () => {
-  if (!window.showDirectoryPicker) throw Error('Открой редактор в Chrome или Edge для доступа к папке обмена.');
-  const selected = await window.showDirectoryPicker({id:'living-book-sergey',mode:'readwrite'});
-  await selected.getDirectoryHandle('requests', {create:true});
-  await selected.getDirectoryHandle('replies', {create:true});
-  directory = selected;
-  replies.clear();
-  status.textContent = 'Папка · '+directory.name;
- });
+ $('sergeyFolder').onclick = () => {
+  if (directory) {status.textContent=folderStatus();return;}
+  perform(()=>connectSergeyFolder(false));
+ };
+ $('sergeyChangeFolder').onclick = () => perform(()=>connectSergeyFolder(true));
+ setupFolder();
  $('sergeySend').onclick = () => perform(async () => {
   if (!directory) throw Error('Сначала подключи папку обмена.');
   const paragraph = data.paragraphs.find(item => item.id === target);
