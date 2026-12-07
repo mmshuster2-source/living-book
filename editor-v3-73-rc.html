@@ -1067,14 +1067,25 @@ function focusCanvasParagraph(paragraph,block) {
  renderExpertiseSummary();
 }
 function resizeCanvasField(field) {
- if (!field.getClientRects().length) return;
+ if (CSS.supports('field-sizing','content') || !field.getClientRects().length) return;
  field.style.height='0px';
  field.style.height=field.scrollHeight+'px';
 }
 function resizeCanvasFields() {
  for (const field of $('article').querySelectorAll('.processor-canvas-field')) resizeCanvasField(field);
 }
-window.addEventListener('resize',resizeCanvasFields);
+if (!CSS.supports('field-sizing','content')) {
+ let canvasWidth;
+ const observer=new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width;
+  if (!width || width===canvasWidth) return;
+  canvasWidth=width;
+  requestAnimationFrame(resizeCanvasFields);
+ });
+ observer.observe($('article'));
+ document.fonts?.ready.then(resizeCanvasFields);
+ window.addEventListener('resize',resizeCanvasFields);
+}
 function makeCanvasField(paragraph,block) {
  const field=document.createElement('textarea');
  field.className='processor-canvas-field';
@@ -3338,6 +3349,9 @@ body:not(.reader-mode) #article {padding-top:1.15rem}
  display:block;resize:none;overflow:hidden;box-sizing:border-box;width:100%;min-height:2.65em;
  padding:.47em 0;margin:0;border:0;border-radius:0;background:transparent;
  color:inherit;font:inherit;line-height:1.65;box-shadow:none;
+}
+@supports (field-sizing:content) {
+ .processor-canvas-field {field-sizing:content;height:auto}
 }
 .processor-canvas-field:focus-visible {outline:1px solid #87a391;outline-offset:2px}
 body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:4.5rem}
