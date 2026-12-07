@@ -1164,7 +1164,7 @@ function decorateAuthorParagraphs() {
     element.classList.add('processor-paragraph-text');
     const field=makeCanvasField(paragraph,block);
     element.replaceChildren(field);
-    if (data.revision) {
+    if (data.processorRevision) {
      const reserve=button(right,'Вынести выделенное в резерв','↪',()=>reserveCanvasSelection(field,paragraph.id));
      reserve.onmousedown=event=>event.preventDefault();
     }
@@ -2190,7 +2190,7 @@ function openLibraryArticle(id){if(editingText||editingBoundaries||$('textDialog
 
 
 function createRevisionCopy(source,id,createdAt) {
- if (!validArticle(source) || source.revision) throw Error('Не удалось создать ревизию из этой записи.');
+ if (!validArticle(source) || source.processorRevision) throw Error('Не удалось создать ревизию из этой записи.');
  const copy=structuredClone(source);
  copy.id=id;
  copy.title=source.title+' · Ревизия';
@@ -2201,7 +2201,7 @@ function createRevisionCopy(source,id,createdAt) {
   const {sergey,...annotation}=note;
   return {...annotation,type:'Замечание из исходной записи'};
  });
- copy.revision={sourceId:source.id,createdAt,snapshot:structuredClone(source),reserve:[]};
+ copy.processorRevision={sourceId:source.id,createdAt,snapshot:structuredClone(source),reserve:[]};
  return copy;
 }
 function openLibraryRevision(id) {
@@ -2212,19 +2212,19 @@ function openLibraryRevision(id) {
  try {
   const source=JSON.parse(localStorage.getItem(storageKeyFor(id)) || 'null');
   if (!validArticle(source)) throw Error('Исходная запись недоступна.');
-  if (source.revision) return openLibraryArticle(id);
+  if (source.processorRevision) return openLibraryArticle(id);
   const copy=createRevisionCopy(source,articleId(),new Date().toISOString());
   return openLibraryArticle(insertLibraryArticle(copy));
  } catch(error) {alert('Не удалось открыть Ревизию. '+error.message);}
 }
 function cutRevisionSelection(doc,paragraphId,start,end,expected) {
  const paragraph=doc.paragraphs.find(item=>item.id===paragraphId);
- if (!doc.revision || !paragraph || paragraph.text!==expected) throw Error('Текст изменился. Выдели фрагмент заново.');
+ if (!doc.processorRevision || !paragraph || paragraph.text!==expected) throw Error('Текст изменился. Выдели фрагмент заново.');
  const text=expected.slice(start,end);
  if (!Number.isInteger(start) || !Number.isInteger(end) || start<0 || end>expected.length || end<=start || !text.trim()) {
   throw Error('Выдели фрагмент в абзаце.');
  }
- doc.revision.reserve.push({
+ doc.processorRevision.reserve.push({
   id:crypto.randomUUID(),paragraphId,sectionId:paragraph.section,
   blockId:doc.blocks.find(item=>item.paragraphIds.includes(paragraphId))?.id,
   start,text,createdAt:new Date().toISOString()
@@ -2245,11 +2245,11 @@ function reserveCanvasSelection(field,paragraphId) {
 function renderRevisionControls() {
  const button=$('revisionReserve');
  if (!button) return;
- button.hidden=!data.revision || readerMode || passportView;
- button.textContent='Резерв'+(data.revision?.reserve.length?' · '+data.revision.reserve.length:'');
+ button.hidden=!data.processorRevision || readerMode || passportView;
+ button.textContent='Резерв'+(data.processorRevision?.reserve.length?' · '+data.processorRevision.reserve.length:'');
 }
 function showRevisionReserve() {
- if (!data.revision) return;
+ if (!data.processorRevision) return;
  const dialog=document.createElement('dialog');
  dialog.className='lb-compare-dialog';
  const panel=document.createElement('div');
@@ -2265,13 +2265,13 @@ function showRevisionReserve() {
  button(panel,'Закрыть',()=>dialog.close());
  dialog.appendChild(panel);
  button(dialog,'Скачать снимок исходной записи',()=>{
-  const snapshot=data.revision.snapshot;
+  const snapshot=data.processorRevision.snapshot;
   downloadPublication('revision-source-'+snapshot.id+'.json',JSON.stringify(snapshot,null,2),'application/json');
  });
- if (!data.revision.reserve.length) {
+ if (!data.processorRevision.reserve.length) {
   const empty=document.createElement('p');empty.textContent='Резерв пока пуст.';dialog.appendChild(empty);
  }
- for (const entry of [...data.revision.reserve].reverse()) {
+ for (const entry of [...data.processorRevision.reserve].reverse()) {
   const card=document.createElement('section');
   const source=document.createElement('p');
   source.textContent=data.blocks.find(block=>block.id===entry.blockId)?.name ||
