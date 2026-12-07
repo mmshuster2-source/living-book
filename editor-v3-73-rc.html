@@ -3687,6 +3687,15 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   status.textContent = 'Поручение отправлено. Кнопка GPT копирует команду «См. Сергей».';
  }
 
+ function insertSergeyParagraph(doc,paragraph,anchor,value) {
+  const text=value.trim();
+  if (!text) throw Error('Новый абзац пуст.');
+  const owner=doc.blocks.find(block=>block.paragraphIds.includes(paragraph.id));
+  if ((owner?.id ?? null)!==(anchor.blockId ?? null)) throw Error('Абзац перемещён. Сверь место вставки.');
+  const id='p-'+crypto.randomUUID();
+  doc.paragraphs.splice(doc.paragraphs.indexOf(paragraph)+1,0,{id,section:paragraph.section,text});
+  if (owner) owner.paragraphIds.splice(owner.paragraphIds.indexOf(paragraph.id)+1,0,id);
+ }
  function draw() {
   const paragraph = data.paragraphs.find(item => item.id === target);
   $('sergeyAnchor').textContent = paragraph
@@ -3751,12 +3760,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
      item.state='resolved';
     }));
     if (reply.message) addText(comparison, 'p', reply.message);
-    if (typeof reply.replacement !== 'string' || !note.target) continue;
+    const insertion=typeof reply.insertAfter==='string' && Boolean(reply.insertAfter.trim());
+    if ((!insertion && typeof reply.replacement !== 'string') || !note.target) continue;
     addText(comparison, 'strong', 'Текущий текст');
     addText(comparison, 'pre', current?.text ?? 'Абзац отсутствует');
-    addText(comparison, 'strong', 'Предложение');
+    addText(comparison, 'strong', insertion?'Новый абзац после текущего':'Предложение');
     const proposed = addText(comparison, 'textarea', '');
-    proposed.value = reply.replacement;
+    proposed.value = insertion ? reply.insertAfter : reply.replacement;
     proposed.setAttribute('aria-label', 'Предложенный текст абзаца');
     const changed = current?.text !== record.request.anchor.text;
     if (changed && !record.decision) {
@@ -3771,7 +3781,8 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
       if (apply && (!paragraph || paragraph.text !== record.request.anchor.text)) {
        throw Error('Абзац изменился. Проверь текущий текст.');
       }
-      if (apply) paragraph.text = proposed.value;
+      if (apply && insertion) insertSergeyParagraph(doc,paragraph,record.request.anchor,proposed.value);
+      else if (apply) paragraph.text = proposed.value;
       item.sergey.decision = decision;
       item.state = 'resolved';
      });
@@ -3781,7 +3792,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
      }
     }
     if (!record.decision) {
-     action(comparison, 'Применить правку', () => decide('Принято', true), changed);
+     action(comparison, insertion?'Принять':'Применить правку', () => decide('Принято', true), changed);
      action(comparison, 'Внесено вручную', () => decide('Внесено вручную', false), !current);
      action(comparison, 'Отклонить', () => decide('Отклонено', false));
     }
@@ -3888,7 +3899,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
    schema:'living-book-sergey-v1',id,createdAt:Date.now(),message:draft.value.trim() || 'Скриншот',
    article:{id:articleId,title:data.title,sections:data.sections,paragraphs:data.paragraphs},
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
-   replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца'}:{})}
+   replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
   const attachment=attachments.get(attachmentKey());
   if (attachment) request.attachment=await writeScreenshot(id,attachment);
@@ -3926,7 +3937,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
      const handle=await folder.getFileHandle(note.id+'.json');
      const reply=JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/,''));
      if (directory!==connected || currentArticleId!==article) return;
-     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string')) continue;
+     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string')) continue;
      if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
      replies.set(note.id,reply);
      changed=true;
