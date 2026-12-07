@@ -2181,18 +2181,48 @@ const libraryDialog=document.createElement('dialog');libraryDialog.id='libraryDi
 libraryDialog.innerHTML='<div class="row"><h2>Библиотека статей</h2></div><p class="msg">Для переноса из другой копии редактора экспортируй там всю библиотеку и импортируй файл здесь.</p><div class="actions"><button class="btn primary" id="libNew">Новая статья</button><button class="btn" id="libImport">Импорт JSON</button><button class="btn" id="libBackup">Экспорт всей библиотеки</button><button class="btn" id="libRestore">Импорт всей библиотеки</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><span id="libRestoreStatus" role="status"></span><button class="btn" id="libLegacy">Перенести копию v1</button><button class="btn" id="libClose">К статье</button></div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
 document.body.appendChild(libraryDialog);
 function insertLibraryArticle(src){if(!validArticle(src))throw Error('Не подходит формат статьи');const items=libraryList();const id=(typeof src.id==='string'&&/^article-[\w-]+$/.test(src.id)&&!localStorage.getItem(storageKeyFor(src.id)))?src.id:articleId();const copy=structuredClone(src);copy.id=id;copy.summary=copy.summary||'';try{localStorage.setItem(storageKeyFor(id),JSON.stringify(copy));items.push({id,title:copy.title||'Без названия',shortTitle:copy.shortTitle||copy.title||'Без названия',summary:copy.summary,comment:copy.comment||'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});libraryStoreIndex(items);return id}catch(err){localStorage.removeItem(storageKeyFor(id));throw err}}
-function openLibraryArticle(id){if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;passportScreen=false;document.body.classList.remove('reader-mode','passport-screen');$('modeSwitch').textContent='Читатель';pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title}
+function openLibraryArticle(id){if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;passportScreen=false;document.body.classList.remove('reader-mode','passport-screen');$('modeSwitch').textContent='Читатель';pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
+
+function chooseLibraryProcess(id) {
+ const menu=document.createElement('dialog');
+ menu.className='lb-compare-dialog library-process-dialog';
+ menu.innerHTML='<form method="dialog"><strong>Открыть в подпроцессоре</strong><div class="actions">'+
+  '<button class="btn" value="source">Исход</button><button class="btn" type="button" disabled title="Режим в работе">Ревизия</button>'+
+  '<button class="btn" value="layout">Макет</button><button class="btn" type="button" disabled title="Режим в работе">Вёрстка</button>'+
+  '<button class="btn" value="assembly">Монтаж</button><button class="btn" value="cancel">Отмена</button></div></form>';
+ document.body.appendChild(menu);
+ menu.addEventListener('close',()=>{
+  const process=menu.returnValue;
+  menu.remove();
+  if (process==='assembly') {
+   libraryDialog.close();
+   renderAssembly();
+   $('assemblySource').value=id;
+   renderAssembly();
+   assemblyDialog.showModal();
+   return;
+  }
+  if (process==='source' || process==='layout') {
+   if (openLibraryArticle(id) && process==='layout') setPassportView(true);
+  }
+ },{once:true});
+ menu.showModal();
+}
+
 function renderLibrary(){
  const all=libraryList(),query=$('libSearch').value.toLocaleLowerCase('ru').trim(),view=$('libView').value,sort=$('libSort').value;
  const items=all.filter(x=>(x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
  if(sort!=='manual')items.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):(b.updatedAt||'').localeCompare(a.updatedAt||''));
  $('libCount').textContent='Статей: '+items.length+' из '+all.length;
- const actions=x=>'<div class="actions"><button class="btn" data-lib-open="'+esc(x.id)+'">Открыть</button><button class="btn" data-lib-passport="'+esc(x.id)+'">Паспорт</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера">Удалить</button></div>';
+ const actions=x=>'<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть в подпроцессоре" aria-label="Открыть в подпроцессоре">↗</button><button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';
  const title=x=>'<strong>'+esc(x.shortTitle||x.title)+'</strong> '+(x.shortTitle&&x.shortTitle!==x.title?'<div class="small">'+esc(x.title)+'</div>':'')+(x.id===currentArticleId?'<span class="pill">Открыта</span>':'');
  if(!items.length)$('libCards').innerHTML='<p class="msg">Статей по выбранному фильтру нет.</p>';
  else if(view==='table')$('libCards').innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th style="padding:10px">Статья</th><th style="padding:10px">Паспорт</th><th style="padding:10px">Изменена</th><th style="padding:10px">Действия</th></tr></thead><tbody>'+items.map(x=>'<tr style="border-bottom:1px solid var(--line)"><td style="padding:10px;vertical-align:top;min-width:150px">'+title(x)+'</td><td style="padding:10px;vertical-align:top">'+esc(x.summary||'Паспорт пока пуст')+'</td><td style="padding:10px;vertical-align:top;white-space:nowrap">'+esc(new Date(x.updatedAt).toLocaleDateString('ru-RU'))+'</td><td style="padding:10px;vertical-align:top">'+actions(x)+'</td></tr>').join('')+'</tbody></table></div>';
  else $('libCards').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">'+items.map(x=>'<div class="box" style="display:flex;flex-direction:column;margin:0;min-height:165px">'+title(x)+'<p class="msg" style="flex:1">'+esc(x.summary||'Паспорт пока пуст')+'</p>'+actions(x)+'</div>').join('')+'</div>';
- $('libCards').querySelectorAll('[data-lib-open]').forEach(el=>el.onclick=()=>openLibraryArticle(el.dataset.libOpen));
+ $('libCards').querySelectorAll('[data-lib-open]').forEach(el=>{
+  el.onclick=()=>chooseLibraryProcess(el.dataset.libOpen);
+  el.oncontextmenu=event=>{event.preventDefault();chooseLibraryProcess(el.dataset.libOpen);};
+ });
  $('libCards').querySelectorAll('[data-lib-passport]').forEach(el=>el.onclick=()=>openLibraryPassport(el.dataset.libPassport));
  $('libCards').querySelectorAll('[data-lib-up]').forEach(el=>el.onclick=()=>moveLibraryArticle(el.dataset.libUp,-1));
  $('libCards').querySelectorAll('[data-lib-down]').forEach(el=>el.onclick=()=>moveLibraryArticle(el.dataset.libDown,1));
@@ -3216,6 +3246,9 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
 #sergeyDialog .lb-compare-head strong {margin-right:auto}
 #sergeyAttachmentPreview:not([hidden]) {display:block;max-width:100%;height:auto;margin:.5rem 0;cursor:default}
 
+.library-row-actions {display:flex;flex-wrap:nowrap;gap:4px}
+.library-row-actions .btn {min-width:1.75rem;padding:.2rem .34rem}
+.library-process-dialog .actions {display:flex;flex-wrap:wrap;margin-top:.7rem;gap:.4rem}
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
@@ -3461,11 +3494,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
  function noteMatches(note,state,local) {
   const item=note.sergey;
   const replied=replies.has(note.id);
-  if (local && note.target!==target) return false;
+  const anchor=item.request?.anchor;
+  const paragraphId=anchor && 'paragraphId' in anchor ? anchor.paragraphId : note.target;
+  if (local && (!target || paragraphId!==target)) return false;
   if (state==='all') return true;
   if (state==='backlog') return Boolean(item.backlog);
   if (state==='done') return Boolean(item.decision || note.state==='resolved');
-  if (state==='answered') return replied;
+  if (state==='answered') return replied && !item.decision && note.state!=='resolved' && !item.backlog;
   if (item.backlog || item.decision || note.state==='resolved') return false;
   return !replied;
  }
@@ -3534,13 +3569,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
    : [[],notes];
   for (const [index, group] of groups.entries()) {
    if (!group.length) continue;
-   addText(history, 'h3', index === 0 ? 'К этому абзацу' : 'По рукописи');
+   addText(history, 'h3', index === 0 ? 'Абзац · '+(paragraph?.text.slice(0,70) || 'Без текста') : 'По рукописи');
    for (const note of group) {
     const record = note.sergey;
     const reply = replies.get(note.id);
     const current = data.paragraphs.find(item => item.id === note.target);
     const comparison = document.createElement('details');
-    comparison.open = index === 0 || filter.value==='answered' || note===group[0];
+    comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
     const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
     addText(comparison, 'summary', state+' · '+note.text);
@@ -3564,15 +3599,13 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
      comparison.open=true;
     } else if (!record.sent) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
     if (!reply) continue;
+    if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
+     const item=doc.annotations.find(entry=>entry.id===note.id);
+     item.sergey.decision='Отработано';
+     item.state='resolved';
+    }));
     if (reply.message) addText(comparison, 'p', reply.message);
-    if (typeof reply.replacement !== 'string' || !note.target) {
-     if (!record.decision && note.state!=='resolved') action(comparison, 'ОК', () => saveChange(doc => {
-      const item = doc.annotations.find(entry => entry.id === note.id);
-      item.sergey.decision = 'Отработано';
-      item.state = 'resolved';
-     }));
-     continue;
-    }
+    if (typeof reply.replacement !== 'string' || !note.target) continue;
     addText(comparison, 'strong', 'Текущий текст');
     addText(comparison, 'pre', current?.text ?? 'Абзац отсутствует');
     addText(comparison, 'strong', 'Предложение');
@@ -3603,7 +3636,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
     }
     if (!record.decision) {
      action(comparison, 'Применить правку', () => decide('Принято', true), changed);
-     action(comparison, 'ОК', () => decide('Отработано', false));
      action(comparison, 'Внесено вручную', () => decide('Внесено вручную', false), !current);
      action(comparison, 'Отклонить', () => decide('Отклонено', false));
     }
