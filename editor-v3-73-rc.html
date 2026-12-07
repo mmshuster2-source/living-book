@@ -3180,11 +3180,18 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label><label>Скриншот <input type="file" id="sergeyAttachment" accept="image/png,image/jpeg,image/webp,image/gif"></label><button type="button" class="btn" id="sergeyPasteImage">Вставить скриншот</button><span id="sergeyAttachmentName"></span><img id="sergeyAttachmentPreview" alt="Прикреплённый скриншот" width="180" hidden> <button type="button" class="btn" id="sergeyRemoveAttachment" hidden>Убрать скриншот</button>
  <div class="actions">
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button><button type="button" class="btn" id="sergeyChangeFolder" hidden>Другая папка…</button>
-  <button type="button" class="btn primary" id="sergeySend">Отправить</button>
+  <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">В бэклог</button>
   <button type="button" class="btn" id="sergeyRefresh">Проверить ответы</button><button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
- <div id="sergeyHistory"></div>
+ 
+ <label>Показать <select id="sergeyFilter"><option value="open">В работе</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option><option value="all">Все</option></select></label>
+ <label><input id="sergeyLocalOnly" type="checkbox"> Только текущий абзац</label>
+ <div class="actions" id="sergeyBatchActions" hidden>
+  <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
+  <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
+ </div>
+<div id="sergeyHistory"></div>
 </dialog>
 <script>
 (() => {
@@ -3412,6 +3419,42 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   }
  }
 
+
+ const picked=new Set();
+ const filter=$('sergeyFilter');
+ filter.onchange=draw;
+ $('sergeyLocalOnly').onchange=draw;
+ function noteMatches(note,state,local) {
+  const item=note.sergey;
+  const replied=replies.has(note.id);
+  if (local && note.target!==target) return false;
+  if (state==='all') return true;
+  if (state==='backlog') return Boolean(item.backlog);
+  if (state==='done') return Boolean(item.decision || note.state==='resolved');
+  if (item.backlog || item.decision || note.state==='resolved') return false;
+  return state==='answered' ? replied : !replied;
+ }
+ async function sendBacklogBatch(planning) {
+  if (!directory) throw Error('Сначала подключи папку обмена.');
+  const available=annotations().filter(note=>note.sergey.backlog && !note.sergey.sent && !note.sergey.request.batch);
+  const chosen=available.filter(note=>picked.has(note.id));
+  const notes=planning && !chosen.length ? available : chosen;
+  if (!notes.length) throw Error('В бэклоге нет поручений для отправки.');
+  const batch={id:crypto.randomUUID(),mode:planning?'plan':'execute-if-compatible',ids:notes.map(note=>note.id)};
+  saveChange(doc=>{
+   for (const note of doc.annotations.filter(item=>batch.ids.includes(item.id))) {
+    note.sergey.request.batch=batch;
+    note.sergey.backlog=false;
+   }
+  });
+  filter.value='open';
+  for (const id of batch.ids) picked.delete(id);
+  for (const id of batch.ids) await transmit(annotations().find(note=>note.id===id));
+  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. В чате напиши «См. Сергей».';
+ }
+ $('sergeyBatchSend').onclick=()=>perform(()=>sendBacklogBatch(false));
+ $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
+
  async function transmit(note) {
   if (!directory) throw Error('Сначала подключи папку обмена.');
   const requests = await directory.getDirectoryHandle('requests');
@@ -3432,10 +3475,14 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   const paragraph = data.paragraphs.find(item => item.id === target);
   $('sergeyAnchor').textContent = paragraph
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
-   : 'Выбери абзац, чтобы оставить поручение.';
+   : 'Поручение ко всей статье.';
   $('sergeySend').disabled = !paragraph || (!draft.value.trim() && !attachments.has(attachmentKey())) || busy;
   $('sergeyRefresh').disabled = !directory || busy;
   const attachment = attachments.get(attachmentKey());
+  $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || (!draft.value.trim() && !attachment);
+  $('sergeyBatchActions').hidden=filter.value!=='backlog' && filter.value!=='all';
+  $('sergeyBatchSend').disabled=busy || !annotations().some(note=>note.sergey.backlog && picked.has(note.id));
+  $('sergeyBatchPlan').disabled=busy || !annotations().some(note=>note.sergey.backlog);
   attachmentLabel.textContent = attachment ? (attachment.name || 'Скриншот') : '';
   const preview = $('sergeyAttachmentPreview');
   if (previewFile !== attachment) {
@@ -3449,7 +3496,8 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
   $('sergeyRemoveAttachment').hidden = !attachment;
   updateFolderControls();
   history.replaceChildren();
-  const notes = annotations().slice().reverse();
+  const notes = annotations().filter(note=>noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
+  if (!notes.length) addText(history,'p','В этом списке пока нет поручений.');
   const groups = [notes.filter(note => note.target === target), notes.filter(note => note.target !== target)];
   for (const [index, group] of groups.entries()) {
    if (!group.length) continue;
@@ -3461,7 +3509,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
     const comparison = document.createElement('details');
     comparison.open = index === 0;
     history.appendChild(comparison);
-    const state = record.decision || (reply ? 'Есть ответ' : record.sent ? 'Отправлено' : 'Ожидает отправки');
+    const state = record.decision || (reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
     addText(comparison, 'summary', state+' · '+note.text);
    if (record.request.attachment) addText(comparison, 'p', 'Скриншот · '+record.request.attachment.name);
     if (current) action(comparison, 'К абзацу', () => {
@@ -3470,10 +3518,21 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
      view.close();
      $(note.target)?.scrollIntoView({block:'center'});
     });
-    if (!record.sent) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
+    if (record.backlog) {
+     const label=addText(comparison,'label',' Включить в группу');
+     const checkbox=document.createElement('input');
+     checkbox.type='checkbox';
+     checkbox.checked=picked.has(note.id);
+     checkbox.onchange=()=>{
+      if(checkbox.checked) picked.add(note.id); else picked.delete(note.id);
+      $('sergeyBatchSend').disabled=!annotations().some(item=>item.sergey.backlog && picked.has(item.id));
+     };
+     label.prepend(checkbox);
+     comparison.open=true;
+    } else if (!record.sent) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
     if (!reply) continue;
     if (reply.message) addText(comparison, 'p', reply.message);
-    if (typeof reply.replacement !== 'string') {
+    if (typeof reply.replacement !== 'string' || !note.target) {
      if (!record.decision) action(comparison, 'Отработано', () => saveChange(doc => {
       const item = doc.annotations.find(entry => entry.id === note.id);
       item.sergey.decision = 'Отработано';
@@ -3565,10 +3624,14 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  });
 
  $('sergeyClose').onclick = () => {if (!busy) view.close();};
- view.addEventListener('cancel', event => {if (busy) event.preventDefault();});
+ document.addEventListener('keydown',event=>{
+  if (event.key!=='Escape' || !view.open || busy || document.querySelector('dialog:modal')) return;
+  event.preventDefault();
+  view.close();
+ });
  draft.oninput = () => {
   drafts.set(articleId+'|'+target, draft.value);
-  $('sergeySend').disabled = (!draft.value.trim() && !attachments.has(attachmentKey())) || !target || busy;
+  $('sergeySend').disabled = $('sergeyBacklog').disabled = (!draft.value.trim() && !attachments.has(attachmentKey())) || busy;
  };
  $('sergeyFolder').onclick = () => {
   if (directory) {status.textContent=folderStatus();return;}
@@ -3576,29 +3639,36 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
  };
  $('sergeyChangeFolder').onclick = () => perform(()=>connectSergeyFolder(true));
  setupFolder();
- $('sergeySend').onclick = () => perform(async () => {
-  if (!directory) throw Error('Сначала подключи папку обмена.');
-  const paragraph = data.paragraphs.find(item => item.id === target);
-  const block = data.blocks.find(item => item.paragraphIds.includes(target));
-  const id = crypto.randomUUID().replaceAll('-', '');
-  const request = {
-   schema:'living-book-sergey-v1', id, createdAt:Date.now(), message:draft.value.trim() || 'Скриншот',
+
+ async function composeRequest(toBacklog) {
+  if ((!toBacklog || attachments.has(attachmentKey())) && !directory) throw Error('Сначала подключи папку обмена.');
+  const paragraph=data.paragraphs.find(item=>item.id===target);
+  const block=data.blocks.find(item=>item.paragraphIds.includes(target));
+  const id=crypto.randomUUID().replaceAll('-','');
+  const request={
+   schema:'living-book-sergey-v1',id,createdAt:Date.now(),message:draft.value.trim() || 'Скриншот',
    article:{id:articleId,title:data.title,sections:data.sections,paragraphs:data.paragraphs},
-   anchor:{paragraphId:target,blockId:block?.id,quote,text:paragraph.text},
-   replyFormat:{id,message:'Ответ автору',replacement:'Необязательный полный текст абзаца'}
-  };
-  const note = {
-   id,target,type:'Сергей',author:'author',text:request.message,state:'open',
-   sergey:{request:structuredClone(request),sent:false}
+   anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
+   replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца'}:{})}
   };
   const attachment=attachments.get(attachmentKey());
-  if (attachment) note.sergey.request.attachment=await writeScreenshot(id,attachment);
-  saveChange(doc => doc.annotations.push(note));
+  if (attachment) request.attachment=await writeScreenshot(id,attachment);
+  const note={id,target:paragraph?.id ?? null,type:'Сергей',author:'author',text:request.message,state:'open',
+   sergey:{request,sent:false,backlog:toBacklog}};
+  saveChange(doc=>doc.annotations.push(note));
   attachments.delete(attachmentKey());
-  drafts.delete(articleId+'|'+target);
-  draft.value = '';
-  await transmit(note);
- });
+  drafts.delete(attachmentKey());
+  draft.value='';
+  if (toBacklog) {
+   filter.value='backlog';
+   status.textContent='Добавлено в бэклог.';
+  } else {
+   filter.value='open';
+   await transmit(note);
+  }
+ }
+ $('sergeySend').onclick=()=>perform(()=>composeRequest(false));
+ $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
  $('sergeyRefresh').onclick = () => perform(async () => {
   const folder = await directory.getDirectoryHandle('replies');
   let found = 0;
