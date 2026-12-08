@@ -228,7 +228,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra{margin:10px 0;padding:5px 0;border-top:1px solid var(--line);font:12px system-ui,Arial,sans-serif;color:var(--blue)}
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
-</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls"><button class="btn" id="libraryOpen">Библиотека</button><button class="btn" id="assemblyOpen">Монтажный стол</button><button class="btn" id="publicationOpen">Сборка публикации</button><button class="btn" id="issuesOpen">Выпуски</button><button class="btn" id="modeSwitch">Читатель</button><details class="author-only"><summary class="btn">Файлы и настройки</summary><div class="controls" style="position:absolute;right:12px;top:48px;background:white;border:1px solid var(--line);padding:12px;border-radius:8px;z-index:10"><button class="btn" id="import">Импорт JSON</button><button class="btn primary" id="export">Экспорт JSON</button><button class="btn" id="publicationJournalOpen">Журнал публикаций (старый)</button><button class="btn" id="exportMarkdown">Экспорт Markdown</button><input type="file" id="file" accept=".json,application/json" hidden></div></details></div></header>
+</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls"><button class="btn" id="libraryOpen">Библиотека</button><button class="btn" id="assemblyOpen">Монтажный стол</button><button class="btn" id="publicationOpen">Сборка публикации</button><button class="btn" id="issuesOpen">Выпуски</button><button class="btn" id="modeSwitch">Читатель</button><details class="author-only"><summary class="btn">Файлы и настройки</summary><div class="controls" style="position:absolute;right:12px;top:48px;background:white;border:1px solid var(--line);padding:12px;border-radius:8px;z-index:10"><button class="btn" id="import">Импорт JSON</button><button class="btn primary" id="export">Экспорт JSON</button><button class="btn" id="libBackup">Экспорт всей библиотеки</button><button class="btn" id="publicationJournalOpen">Журнал публикаций (старый)</button><button class="btn" id="exportMarkdown">Экспорт Markdown</button><input type="file" id="file" accept=".json,application/json" hidden></div></details></div></header>
 <div class="layout"><aside class="left"><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div></aside>
 <main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Сергей</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><button class="btn" id="textToPassport" hidden>К плитке →</button><button class="btn" id="passportToText" hidden>К блоку в тексте →</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовки разделов</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><button class="btn" id="passportScreen" hidden>Экран</button><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><button class="btn" id="selectAllTiles" hidden>Все плитки</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><button class="btn" id="clearMoveSelection" hidden>Сбросить выбор</button><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right"><section id="operationsPanel"><div class="v337-panel-body"><div id="operationsBody" class="v3-operations"></div><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><details id="revisionPanel" open><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
@@ -2218,8 +2218,8 @@ $('pubFbDownload').onclick=async()=>{
 };
 
 /* library v2.0 */
-const libraryDialog=document.createElement('dialog');libraryDialog.id='libraryDialog';libraryDialog.style.cssText='width:min(970px,95vw);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)';
-libraryDialog.innerHTML='<div class="row"><h2>Библиотека статей</h2></div><p class="msg">Для переноса из другой копии редактора экспортируй там всю библиотеку и импортируй файл здесь.</p><div class="actions"><button class="btn primary" id="libNew">Новая статья</button><button class="btn" id="libImport">Импорт JSON</button><button class="btn" id="libBackup">Экспорт всей библиотеки</button><button class="btn" id="libRestore">Импорт всей библиотеки</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><span id="libRestoreStatus" role="status"></span><button class="btn" id="libLegacy">Перенести копию v1</button><button class="btn" id="libClose">К статье</button></div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
+const libraryDialog=document.createElement('dialog');libraryDialog.id='libraryDialog';libraryDialog.style.cssText='width:min(970px,95vw);height:min(640px,82vh);min-width:min(380px,93vw);min-height:min(280px,75vh);max-width:96vw;max-height:92vh;resize:both;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)';
+libraryDialog.innerHTML='<div class="row"><h2>Библиотека</h2></div><div class="actions"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="base">Основа</option><option value="assembly">Сборка</option></select></label></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
 document.body.appendChild(libraryDialog);
 function insertLibraryArticle(src){if(!validArticle(src))throw Error('Не подходит формат статьи');const items=libraryList();const id=(typeof src.id==='string'&&/^article-[\w-]+$/.test(src.id)&&!localStorage.getItem(storageKeyFor(src.id)))?src.id:articleId();const copy=structuredClone(src);copy.id=id;copy.summary=copy.summary||'';try{localStorage.setItem(storageKeyFor(id),JSON.stringify(copy));items.push({id,title:copy.title||'Без названия',shortTitle:copy.shortTitle||copy.title||'Без названия',summary:copy.summary,comment:copy.comment||'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});libraryStoreIndex(items);return id}catch(err){localStorage.removeItem(storageKeyFor(id));throw err}}
 function openLibraryArticle(id){if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;selectingNewBlock=false;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;passportScreen=false;document.body.classList.remove('reader-mode','passport-screen');$('modeSwitch').textContent='Читатель';pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
@@ -2263,7 +2263,7 @@ function createLibraryRevision(id) {
  }
  try {
   const source=libraryStoredArticle(id);
-  if (!source || source.processorRevision) throw Error('Выбери Исход.');
+  if (!source || source.processorRevision) throw Error('Выбери Основу.');
   if (libraryRevisionsOf(id).length) {
    chooseLibraryProcess(id);
    return;
@@ -2361,7 +2361,7 @@ function chooseLibraryProcess(id) {
   : '<div class="actions"><button class="btn" value="create-revision">Создать ревизию</button></div>';
  menu.innerHTML='<form method="dialog"><strong>'+esc(article.title)+'</strong><div class="actions">'+
   (isRevision ? '<button class="btn primary" value="open">Открыть в Ревизии</button>'
-   : '<button class="btn primary" value="open">Открыть в Исходе</button><button class="btn" value="layout">Макет</button>'+
+   : '<button class="btn primary" value="open">Открыть в Основе</button><button class="btn" value="layout">Макет</button>'+
      '<button class="btn" value="assembly">Монтаж</button>')+
   '<button class="btn" value="cancel">Отмена</button></div>'+(isRevision?'':revisionActions)+'</form>';
  document.body.appendChild(menu);
@@ -2389,13 +2389,66 @@ function chooseLibraryProcess(id) {
  menu.showModal();
 }
 
+function libraryArticleType(article) {
+ return article?.libraryType==='assembly' ? 'assembly' : 'base';
+}
+function buildLibraryAssembly(source,id,name) {
+ if (!validArticle(source) || source.processorRevision || libraryArticleType(source)!=='base') {
+  throw Error('Выбери статью типа «Основа».');
+ }
+ if (!name.trim()) throw Error('Укажи название сборки.');
+ const copy=structuredClone(source);
+ copy.id=id;
+ copy.title=copy.shortTitle=name.trim();
+ copy.libraryType='assembly';
+ copy.assemblySource={articleId:source.id,title:source.title};
+ copy.publications=[];
+ copy.annotations=[];
+ copy.integrityNotes=[];
+ delete copy.expertPackage;
+ return copy;
+}
+function showNewLibraryAssembly() {
+ const sources=libraryList().flatMap(entry=>{
+  const article=libraryStoredArticle(entry.id);
+  return article && libraryArticleType(article)==='base' && !article.processorRevision ? [article] : [];
+ });
+ if (!sources.length) return alert('В Библиотеке пока нет статьи типа «Основа».');
+ const dialog=document.createElement('dialog');
+ dialog.className='lb-compare-dialog';
+ dialog.innerHTML='<form><strong>Новая сборка</strong><label class="field">Основа <select name="source">'+
+  sources.map(article=>'<option value="'+esc(article.id)+'">'+esc(article.title)+'</option>').join('')+
+  '</select></label><label class="field">Тип <select name="type"><option value="assembly">Сборка</option></select></label>'+
+  '<label class="field">Название <input name="title" required></label><div class="actions">'+
+  '<button type="submit" class="btn primary">Сохранить</button><button type="button" class="btn" data-cancel>Отмена</button></div></form>';
+ const form=dialog.querySelector('form');
+ form.querySelector('[data-cancel]').onclick=()=>dialog.close();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  try {
+   const source=libraryStoredArticle(form.elements.source.value);
+   const copy=buildLibraryAssembly(source,articleId(),form.elements.title.value);
+   insertLibraryArticle(copy);
+   dialog.close();
+   $('libType').value='assembly';
+   $('libSearch').value='';
+   renderLibrary();
+  } catch(error){alert(error.message);}
+ };
+ dialog.onclose=()=>dialog.remove();
+ document.body.appendChild(dialog);
+ dialog.showModal();
+}
+$('libNewAssembly').onclick=showNewLibraryAssembly;
+$('libType').onchange=renderLibrary;
 function renderLibrary(){
  const all=libraryList(),query=$('libSearch').value.toLocaleLowerCase('ru').trim(),view=$('libView').value,sort=$('libSort').value;
- const items=all.filter(x=>(x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
+ const type=$('libType').value;
+ const items=all.filter(x=>(!type||libraryArticleType(libraryStoredArticle(x.id))===type) && (x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
  if(sort!=='manual')items.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):(b.updatedAt||'').localeCompare(a.updatedAt||''));
  $('libCount').textContent='Статей: '+items.length+' из '+all.length;
- const actions=x=>'<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть в подпроцессоре" aria-label="Открыть в подпроцессоре">↗</button><button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';
- const title=x=>{const article=libraryStoredArticle(x.id);const identity=article?.processorRevision ? '<div class="small">'+esc(revisionLibraryLabel(article))+'</div>' : '';return '<strong>'+esc(x.shortTitle||x.title)+'</strong> '+(x.shortTitle&&x.shortTitle!==x.title?'<div class="small">'+esc(x.title)+'</div>':'')+identity+(x.id===currentArticleId?'<span class="pill">Открыта</span>':'');};
+ const actions=x=>'<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть в подпроцессоре" aria-label="Открыть в подпроцессоре">↗</button><button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';
+ const title=x=>{const article=libraryStoredArticle(x.id);const identity='<div class="small">'+(libraryArticleType(article)==='assembly'?'Сборка':'Основа')+(article?.processorRevision?' · '+esc(revisionLibraryLabel(article)):'')+'</div>';return '<strong>'+esc(x.shortTitle||x.title)+'</strong> '+(x.shortTitle&&x.shortTitle!==x.title?'<div class="small">'+esc(x.title)+'</div>':'')+identity+(x.id===currentArticleId?'<span class="pill">Открыта</span>':'');};
  if(!items.length)$('libCards').innerHTML='<p class="msg">Статей по выбранному фильтру нет.</p>';
  else if(view==='table')$('libCards').innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th style="padding:10px">Статья</th><th style="padding:10px">Паспорт</th><th style="padding:10px">Изменена</th><th style="padding:10px">Действия</th></tr></thead><tbody>'+items.map(x=>'<tr style="border-bottom:1px solid var(--line)"><td style="padding:10px;vertical-align:top;min-width:150px">'+title(x)+'</td><td style="padding:10px;vertical-align:top">'+esc(x.summary||'Паспорт пока пуст')+'</td><td style="padding:10px;vertical-align:top;white-space:nowrap">'+esc(new Date(x.updatedAt).toLocaleDateString('ru-RU'))+'</td><td style="padding:10px;vertical-align:top">'+actions(x)+'</td></tr>').join('')+'</tbody></table></div>';
  else $('libCards').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">'+items.map(x=>'<div class="box" style="display:flex;flex-direction:column;margin:0;min-height:165px">'+title(x)+'<p class="msg" style="flex:1">'+esc(x.summary||'Паспорт пока пуст')+'</p>'+actions(x)+'</div>').join('')+'</div>';
@@ -2491,9 +2544,8 @@ $('libraryOpen').onclick=()=>{renderLibrary();libraryDialog.showModal()};
 // Shortcut entry: show the author library without altering the active manuscript.
 if(new URLSearchParams(location.search).get('view')==='library'){$('libraryOpen').click()}
 
-$('libClose').onclick=()=>libraryDialog.close();
 $('libNew').onclick=()=>{const title=prompt('Название новой статьи','Новая статья');if(title===null)return;const o=structuredClone(seed);o.title=title.trim()||'Новая статья';o.summary='';o.sections=[];o.paragraphs=[];o.blocks=[];o.annotations=[];o.placeholders=[];o.publications=[];try{const id=insertLibraryArticle(o);openLibraryArticle(id)}catch(err){alert('Не удалось создать статью: '+err.message)}};
-$('libImport').onclick=()=>{$('file').click()};
+$('libImport').onclick=()=>$('libRestoreFile').click();
 
 function mergeLibraryBackup(backup) {
  if (backup?.schema !== 'living-book/library-backup.v1' || !Array.isArray(backup.articles)) throw Error('Нужен экспорт всей библиотеки.');
@@ -2537,7 +2589,6 @@ function mergeLibraryBackup(backup) {
  }
  return added;
 }
-$('libRestore').onclick=()=>$('libRestoreFile').click();
 $('libRestoreFile').onchange=async event=>{
  const file=event.target.files[0];
  event.target.value='';
@@ -2545,6 +2596,14 @@ $('libRestoreFile').onchange=async event=>{
  const status=$('libRestoreStatus');
  try {
   const backup=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  if (validArticle(backup)) {
+   const id=insertLibraryArticle(backup);
+   $('libType').value='';
+   $('libSearch').value='';
+   renderLibrary();
+   status.textContent='Импортирована отдельная запись · '+(libraryStoredArticle(id)?.title || backup.title);
+   return;
+  }
   const added=mergeLibraryBackup(backup);
   renderLibrary();
   status.textContent='Добавлено: '+added+'. Уже в библиотеке: '+(backup.articles.length-added)+'.';
@@ -2552,7 +2611,6 @@ $('libRestoreFile').onchange=async event=>{
 };
 
 $('libBackup').onclick=()=>{const items=libraryList();const articles=items.map(x=>({entry:x,article:JSON.parse(localStorage.getItem(storageKeyFor(x.id))||'null')}));downloadPublication('living-book-library-backup.json',JSON.stringify({schema:'living-book/library-backup.v1',exportedAt:new Date().toISOString(),articles},null,2),'application/json')};
-$('libLegacy').onclick=()=>{const raw=localStorage.getItem('living-book-editor-v1');if(!raw)return alert('В этом браузере нет сохранённой рукописи v1. Импортируй её JSON, если копия есть на диске.');let o;try{o=JSON.parse(raw);if(!validArticle(o))throw Error('Некорректный JSON')}catch(err){return alert(err.message)}if(!confirm('Создать независимую копию прежней рукописи? Исходное хранилище v1 останется без изменений.'))return;try{const id=insertLibraryArticle(o);openLibraryArticle(id)}catch(err){alert('Ошибка переноса: '+err.message)}};
 if(!currentArticleId){$('saveState').textContent='Выбери статью в библиотеке';}
 
 /* v2.2: non-destructive composition workbench */
@@ -3436,6 +3494,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
 .lb-compare-dialog section > textarea[readonly]{display:block;width:100%;min-height:4rem;resize:vertical}
 .processor-block-selection .processor-paragraph > :is(p,.lb-table-container) {cursor:pointer}
 .processor-block-selection .processor-paragraph > p.marked {background:#edf1e2!important;box-shadow:inset 3px 0 #729460!important}
+.library-type-filter {display:flex;align-items:center;gap:.4rem;margin:0}
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
