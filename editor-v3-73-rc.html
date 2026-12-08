@@ -229,8 +229,8 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
 </style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls"><button class="btn" id="libraryOpen">Библиотека</button><button class="btn" id="assemblyOpen">Монтажный стол</button><button class="btn" id="publicationOpen">Сборка публикации</button><button class="btn" id="issuesOpen">Выпуски</button><button class="btn" id="modeSwitch">Читатель</button><details class="author-only"><summary class="btn">Файлы и настройки</summary><div class="controls" style="position:absolute;right:12px;top:48px;background:white;border:1px solid var(--line);padding:12px;border-radius:8px;z-index:10"><button class="btn" id="import">Импорт JSON</button><button class="btn primary" id="export">Экспорт JSON</button><button class="btn" id="libBackup">Экспорт всей библиотеки</button><button class="btn" id="publicationJournalOpen">Журнал публикаций (старый)</button><button class="btn" id="exportMarkdown">Экспорт Markdown</button><input type="file" id="file" accept=".json,application/json" hidden></div></details></div></header>
-<div class="layout"><aside class="left"><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div></aside>
-<main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Сергей</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><button class="btn" id="textToPassport" hidden>К плитке →</button><button class="btn" id="passportToText" hidden>К блоку в тексте →</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовки разделов</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><button class="btn" id="passportScreen" hidden>Экран</button><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><button class="btn" id="selectAllTiles" hidden>Все плитки</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><button class="btn" id="clearMoveSelection" hidden>Сбросить выбор</button><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
+<div class="layout"><aside class="left"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Доноры</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div></aside>
+<main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><button class="btn" id="textToPassport" hidden>К плитке →</button><button class="btn" id="passportToText" hidden>К блоку в тексте →</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовки разделов</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Текст плиток</label><button class="btn" id="passportScreen" hidden>Экран</button><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><button class="btn" id="selectAllTiles" hidden>Все плитки</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><button class="btn" id="clearMoveSelection" hidden>Сбросить выбор</button><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right"><section id="operationsPanel"><div class="v337-panel-body"><div id="operationsBody" class="v3-operations"></div><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><details id="revisionPanel" open><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
 <dialog id="integrityNoteDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong>Новое замечание по целостности</strong><button id="integrityNoteClose" class="btn" type="button">Закрыть</button></div><p class="small">Адреса одного или нескольких блоков или абзацев через запятую.</p><label class="field">Связанные фрагменты<input id="integrityNoteTargets" placeholder="BK-001, p-…"></label><div id="integrityTargetsPreview" class="integrity-target-preview" aria-live="polite"></div><label class="field">Замечание<textarea id="integrityNoteText" rows="5"></textarea></label><div class="actions"><button id="integrityNoteSave" class="btn primary" type="button">Добавить</button><button id="integrityNoteCancel" class="btn" type="button">Отмена</button></div></dialog><dialog id="integrityCompareDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong id="integrityCompareTitle">Сопоставление</strong><button id="integrityCompareClose" class="btn" type="button">Закрыть</button></div><p id="integrityCompareQuestion" class="lb-compare-question"></p><div id="integrityCompareItems"></div></dialog><div id="integrityReturnBar" class="lb-compare-return" hidden><span id="integrityReturnLabel"></span><button class="btn primary" id="integrityReturnBtn" type="button">Вернуться к сравнению</button><button class="btn" id="integrityEndBtn" type="button">Закончить</button></div><dialog id="textDialog"><div class="dialog-head"><strong id="dialogTitle">Редактирование блока</strong><button class="btn" id="dialogClose">Закрыть</button></div><div class="dialog-content"><p class="msg">Внутри одного абзаца: Enter — перенос строки; начинай строки с «- » для списка или «1. » для нумерации; **текст** — жирный. Отдельный абзац создаётся кнопкой ниже.</p><div id="dialogFields"></div></div><div class="dialog-add"><button class="btn" id="dialogAddParagraph">+ Абзац</button></div><div class="dialog-foot"><span class="small" id="dialogStatus">Изменения вступят в силу после сохранения</span><div class="controls"><button class="btn" id="dialogCancel">Отмена</button><button class="btn primary" id="dialogSave">Сохранить</button></div></div></dialog><dialog id="destinationDialog"><strong>Блок назначения</strong><p class="small">Абзац будет добавлен в конец выбранного блока.</p><select id="destinationSelect"></select><div class="actions"><button class="btn primary" id="destinationOk">Перенести</button><button class="btn" id="destinationCancel">Отмена</button></div></dialog><script id="seed" type="application/json">{
   "schema": "living-book/article.v1",
@@ -589,8 +589,40 @@ function statusClass(b){return displayBlockStatus(b)==='Лакуна'?'lacuna':d
 function setBlockStatus(id,value){return editorCommands.blockStatus(id,value)}
 function paragraphStatus(p){if(['черновик','готово','болванка'].includes(p.status))return p.status;if(p.omitFromPublication)return 'черновик';const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));return b?.status==='готово'?'готово':b?.status==='болванка'?'болванка':'черновик'}
 function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
-function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRevisionControls();}
-function jumpPassportToText(){const b=data.blocks.find(x=>x.id===active);if(!b||!b.paragraphIds.length)return alert('Выбери плитку блока с текстом.');const first=b.paragraphIds.map(id=>data.paragraphs.find(p=>p.id===id)).find(Boolean);if(!first)return alert('Абзацы блока отсутствуют в текущем тексте.');passportView=false;focusedParagraph=first.id;renderArticle();renderPassportBoard();const target=$(first.id);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});}}
+function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRevisionControls();renderProcessorDonors();}
+let leftPanel='tree';
+function setLeftPanel(panel) {
+ leftPanel=panel;
+ const showDonors=panel==='donors';
+ $('leftTreeTab').setAttribute('aria-pressed',String(!showDonors));
+ $('leftDonorsTab').setAttribute('aria-pressed',String(showDonors));
+ $('tree').closest('aside').classList.toggle('processor-show-donors',showDonors);
+ $('processorDonors').hidden=!showDonors;
+ if (showDonors) renderProcessorDonors();
+}
+function renderProcessorDonors() {
+ if (leftPanel!=='donors') return;
+ const panel=$('processorDonors');
+ const cards=[];
+ const source=data.assemblySource;
+ const revision=data.processorRevision;
+ if (source?.title) cards.push(['Основа Сборки',source.title]);
+ if (revision?.snapshot?.title) cards.push(['Исходная запись Ревизии',revision.snapshot.title]);
+ if (revision?.reserve?.length) {
+  cards.push(['Резерв Ревизии',revision.reserve.length+' · отложено']);
+ }
+ panel.innerHTML=cards.map(([label,value])=>'<section class="box"><strong>'+esc(label)+'</strong><p>'+esc(value)+'</p></section>').join('');
+ if (revision?.reserve?.length) {
+  const button=document.createElement('button');
+  button.type='button';button.className='btn';button.textContent='Открыть резерв';
+  button.onclick=showRevisionReserve;
+  panel.appendChild(button);
+ }
+ if (!cards.length) panel.textContent='Доноров пока нет.';
+}
+$('leftTreeTab').onclick=()=>setLeftPanel('tree');
+$('leftDonorsTab').onclick=()=>setLeftPanel('donors');
+function jumpPassportToText(){const b=data.blocks.find(x=>x.id===active);if(!b||!b.paragraphIds.length)return alert('Выбери плитку блока с текстом.');const first=b.paragraphIds.map(id=>data.paragraphs.find(p=>p.id===id)).find(Boolean);if(!first)return alert('Абзацы блока отсутствуют в текущем тексте.');passportView=false;focusedParagraph=first.id;if(!layerVisible(first))contentLayerFilter.add(effectiveLayer(first));render();const target=$(first.id);if(target){target.scrollIntoView({behavior:'smooth',block:'center'});}}
 function setPassportView(value){if(value&&(editingText||editingBoundaries||selectingNewBlock))return alert('Сначала закончи редактирование текста или границ блока.');passportView=value;renderPassportBoard();renderRevisionControls()}
 /* Passport metadata: change only a draft and commit after successful save. */
 modelOps.setBlockMeta=function(doc,id,field,value){
@@ -911,7 +943,7 @@ function renderTree(){$('showSubblocks').checked=showSubblocks;$('tree').closest
  const id=el.dataset.block,block=data.blocks.find(b=>b.id===id);
  if(!block)return alert('Блок не найден в статье');
  active=id;focusedParagraph=null;selectedSection=block.section;activePlaceholder=null;
- selected.clear();editingBoundaries=false;
+ selected.clear();selectingNewBlock=false;editingBoundaries=false;
  // Tree navigation explicitly switches back to text if the montage view is open.
  if(passportView){passportView=false;passportScreen=false;document.body.classList.remove('passport-screen')}
  if(readerMode){readerMode=false;document.body.classList.remove('reader-mode');$('modeSwitch').textContent='Читатель'}
@@ -1200,7 +1232,7 @@ function decorateAuthorParagraphs() {
     }
     row.appendChild(details);
    }
-   button(right,'Поручение Сергею','С',()=>{
+   button(right,'Поручение Агенту','А',()=>{
     focusCanvasParagraph(paragraph,block);
     const field=element.querySelector('.processor-canvas-field');
     const quote=field ? field.value.slice(field.selectionStart,field.selectionEnd).trim() : '';
@@ -3539,19 +3571,27 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
 .author-note-dialog {width:min(620px,94vw)}
 .author-note-dialog blockquote {margin:.8rem 0;padding:.55rem .8rem;border-left:2px solid var(--line);white-space:pre-wrap;max-height:8rem;overflow:auto}
 .author-note-dialog .actions {justify-content:flex-end}
+.processor-left-tabs {display:flex;gap:.35rem;padding:0 0 .55rem;flex:none}
+.processor-left-tabs .btn {flex:1;padding:.3rem .45rem}
+.processor-left-tabs .btn[aria-pressed="true"] {color:#fff;background:var(--blue)}
+aside.left.processor-show-donors > :is(.lb-tree-fixed-head,#tree) {display:none!important}
+#processorDonors {flex:1;min-height:0;overflow:auto;padding:.2rem .2rem .7rem}
+#processorDonors[hidden] {display:none!important}
+#processorDonors .box {margin:.4rem 0;padding:.65rem .7rem}
+#processorDonors .box p {margin:.25rem 0 0;overflow-wrap:anywhere}
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
 </style>
 <dialog id="sergeyDialog" class="lb-compare-dialog">
- <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Сергей</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Сергея">↔</button><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
+ <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
  <p id="sergeyAnchor"></p>
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
  <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">В бэклог</button>
-  <button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Сергей»" aria-label="Скопировать команду «См. Сергей»">GPT</button>
+  <button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Агент»" aria-label="Скопировать команду «См. Агент»">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
  
@@ -3810,7 +3850,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   filter.value='all';
   for (const id of batch.ids) picked.delete(id);
   for (const id of batch.ids) await transmit(annotations().find(note=>note.id===id));
-  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. В чате напиши «См. Сергей».';
+  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. В чате напиши «См. Агент».';
  }
  $('sergeyBatchSend').onclick=()=>perform(()=>sendBacklogBatch(false));
  $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
@@ -3828,7 +3868,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
    throw error;
   }
   saveChange(doc => {doc.annotations.find(item => item.id === note.id).sergey.sent = true;});
-  status.textContent = 'Поручение отправлено. Кнопка GPT копирует команду «См. Сергей».';
+  status.textContent = 'Поручение отправлено. Кнопка GPT копирует команду «См. Агент».';
  }
 
  function insertSergeyParagraph(doc,paragraph,anchor,value) {
@@ -3950,7 +3990,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
   view.dataset.articleId=articleId;
-  $('sergeyDocumentTitle').textContent='Сергей · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
+  $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
   $('sergeyLocalOnly').checked=local;
   filter.value='all';
@@ -4006,10 +4046,10 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
  header.addEventListener('lostpointercapture', () => {dragging = null;});
  $('sergeyGpt').onclick = async () => {
   try {
-   await navigator.clipboard.writeText('См. Сергей');
-   status.textContent = 'Команда «См. Сергей» скопирована.';
+   await navigator.clipboard.writeText('См. Агент');
+   status.textContent = 'Команда «См. Агент» скопирована.';
   } catch {
-   status.textContent = 'Вставь в чат команду «См. Сергей».';
+   status.textContent = 'Вставь в чат команду «См. Агент».';
   }
  };
  $('article').addEventListener('click', () => {
