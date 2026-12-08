@@ -230,7 +230,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
 </style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls"><button class="btn" id="libraryOpen">Библиотека</button><button class="btn" id="assemblyOpen">Монтажный стол</button><button class="btn" id="publicationOpen">Сборка публикации</button><button class="btn" id="issuesOpen">Выпуски</button><button class="btn" id="modeSwitch">Читатель</button><details class="author-only"><summary class="btn">Файлы и настройки</summary><div class="controls" style="position:absolute;right:12px;top:48px;background:white;border:1px solid var(--line);padding:12px;border-radius:8px;z-index:10"><button class="btn" id="import">Импорт JSON</button><button class="btn primary" id="export">Экспорт JSON</button><button class="btn" id="libBackup">Экспорт всей библиотеки</button><button class="btn" id="publicationJournalOpen">Журнал публикаций (старый)</button><button class="btn" id="exportMarkdown">Экспорт Markdown</button><input type="file" id="file" accept=".json,application/json" hidden></div></details></div></header>
 <div class="layout"><aside class="left" id="maketStructure"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Доноры</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div></aside>
-<button type="button" id="maketStructureToggle" class="maket-edge-toggle" aria-controls="maketStructure" aria-expanded="false" hidden>Структура</button><button type="button" id="maketPassportToggle" class="maket-edge-toggle" aria-controls="maketPassport" aria-expanded="false" hidden>Паспорт</button><main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><button class="btn" type="button" id="canvasExportMarkdown" title="Скачать статью в Markdown">.md</button><button class="btn" id="textToPassport" hidden>К плитке →</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
+<main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><button class="btn" type="button" id="canvasExportMarkdown" title="Скачать статью в Markdown">.md</button><button class="btn" id="textToPassport" hidden>К плитке →</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right" id="maketPassport"><section id="operationsPanel"><div class="v337-panel-body"><div id="operationsBody" class="v3-operations"></div><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><details id="revisionPanel" open><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
 <dialog id="integrityNoteDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong>Новое замечание по целостности</strong><button id="integrityNoteClose" class="btn" type="button">Закрыть</button></div><p class="small">Адреса одного или нескольких блоков или абзацев через запятую.</p><label class="field">Связанные фрагменты<input id="integrityNoteTargets" placeholder="BK-001, p-…"></label><div id="integrityTargetsPreview" class="integrity-target-preview" aria-live="polite"></div><label class="field">Замечание<textarea id="integrityNoteText" rows="5"></textarea></label><div class="actions"><button id="integrityNoteSave" class="btn primary" type="button">Добавить</button><button id="integrityNoteCancel" class="btn" type="button">Отмена</button></div></dialog><dialog id="integrityCompareDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong id="integrityCompareTitle">Сопоставление</strong><button id="integrityCompareClose" class="btn" type="button">Закрыть</button></div><p id="integrityCompareQuestion" class="lb-compare-question"></p><div id="integrityCompareItems"></div></dialog><div id="integrityReturnBar" class="lb-compare-return" hidden><span id="integrityReturnLabel"></span><button class="btn primary" id="integrityReturnBtn" type="button">Вернуться к сравнению</button><button class="btn" id="integrityEndBtn" type="button">Закончить</button></div><dialog id="textDialog"><div class="dialog-head"><strong id="dialogTitle">Редактирование блока</strong><button class="btn" id="dialogClose">Закрыть</button></div><div class="dialog-content"><p class="msg">Внутри одного абзаца: Enter — перенос строки; начинай строки с «- » для списка или «1. » для нумерации; **текст** — жирный. Отдельный абзац создаётся кнопкой ниже.</p><div id="dialogFields"></div></div><div class="dialog-add"><button class="btn" id="dialogAddParagraph">+ Абзац</button></div><div class="dialog-foot"><span class="small" id="dialogStatus">Изменения вступят в силу после сохранения</span><div class="controls"><button class="btn" id="dialogCancel">Отмена</button><button class="btn primary" id="dialogSave">Сохранить</button></div></div></dialog><dialog id="destinationDialog"><strong>Блок назначения</strong><p class="small">Абзац будет добавлен в конец выбранного блока.</p><select id="destinationSelect"></select><div class="actions"><button class="btn primary" id="destinationOk">Перенести</button><button class="btn" id="destinationCancel">Отмена</button></div></dialog><script id="seed" type="application/json">{
   "schema": "living-book/article.v1",
@@ -710,27 +710,110 @@ function movePassportBlocks(){
  selectedSection=dest;
  render();
 }
-const maketPanels={Structure:false,Passport:false};
-function syncMaketPanels(on) {
- document.body.classList.toggle('processor-maket',on);
- for (const name of ['Structure','Passport']) {
-  const button=$('maket'+name+'Toggle');
-  const open=on && maketPanels[name];
-  button.hidden=!on;
-  button.setAttribute('aria-expanded',String(open));
-  button.textContent=open?'Закрыть ×':name==='Structure'?'Структура':'Паспорт';
-  document.body.classList.toggle('maket-'+name.toLowerCase()+'-open',open);
- }
+function selectMaketBlock(id) {
+ const block=data.blocks.find(item=>item.id===id);
+ if (!block) return null;
+ active=id;
+ activePlaceholder=null;
+ selectedSection=block.section;
+ return block;
 }
-for (const name of ['Structure','Passport']) $('maket'+name+'Toggle').onclick=()=>{
- maketPanels[name]=!maketPanels[name];
- syncMaketPanels(passportView&&!readerMode);
-};
-function renderPassportBoard(){const board=$('passportBoard');if(!board)return;const on=passportView&&!readerMode;syncMaketPanels(on);$('paragraphDetails').hidden=on;$('canvasExportMarkdown').hidden=on;$('passportEssenceLabel').hidden=!on;['compositionLabelsControl','editCompositionLabel','moveDestination','moveTiles'].forEach(id=>$(id).hidden=!on);board.classList.toggle('titles-only',!passportEssence);board.hidden=!on;$('article').hidden=on;document.querySelector('.selection-toolbar').hidden=on;$('textToPassport').hidden=on||readerMode;$('passportHeadingsLabel').hidden=!on;$('viewText').classList.toggle('primary',!on);$('viewPassport').classList.toggle('primary',on);if(!on)return;const dest=$('moveDestination');const prior=dest.value;dest.innerHTML='<option value="">Место</option>'+data.sections.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.parentId?'↳ ':'')+x.title)+'</option>').join('');dest.value=data.sections.some(x=>x.id===prior)?prior:'';$('moveTiles').textContent='Перенести ('+moveSelected.size+')';
+function setMaketExcluded(id) {
+ const block=data.blocks.find(item=>item.id===id);
+ if (!block) return;
+ if (!block.maketExcluded && !confirm('Отметить блок «'+(block.name||block.id)+'» как исключённый из композиции? Текст и замечания сохранятся.')) return;
+ editorCommands.execute(doc=>{
+  const item=doc.blocks.find(candidate=>candidate.id===id);
+  if (item.maketExcluded) delete item.maketExcluded;
+  else item.maketExcluded=true;
+ });
+}
+function createMaketBlockAfter(doc,id,stamp) {
+ const block=doc.blocks.find(item=>item.id===id);
+ if (!block) throw Error('Блок не найден.');
+ const last=doc.paragraphs.findLastIndex(item=>block.paragraphIds.includes(item.id));
+ if (last<0) throw Error('У плитки нет абзаца для вставки после неё.');
+ const result=modelOps.createElement(doc,'блок','черновик','Новый блок',block.section,stamp);
+ const added=doc.blocks.find(item=>item.id===result.block);
+ const i=doc.paragraphs.findIndex(item=>item.id===added.paragraphIds[0]);
+ const [paragraph]=doc.paragraphs.splice(i,1);
+ doc.paragraphs.splice(last+1,0,paragraph);
+ return added.id;
+}
+function addMaketBlock(id) {
+ let created;
+ if (!editorCommands.execute(doc=>{
+  created=createMaketBlockAfter(doc,id,Date.now()+'-'+Math.floor(Math.random()*10000));
+ },'none')) return;
+ selectMaketBlock(created);
+ render();
+ $('passportBoard').querySelector('[data-tile="'+CSS.escape(created)+'"]')?.scrollIntoView({block:'nearest'});
+ editMaketTile(created);
+}
+function editMaketTile(id) {
+ const block=data.blocks.find(item=>item.id===id);
+ if (!block) return;
+ const articleId=currentArticleId;
+ const paragraphs=['image','table'].includes(block.type) ? [] :
+  block.paragraphIds.map(pid=>data.paragraphs.find(item=>item.id===pid)).filter(Boolean);
+ const dialog=document.createElement('dialog');
+ dialog.className='lb-compare-dialog maket-tile-editor';
+ dialog.innerHTML='<form><div class="lb-compare-head"><strong>Редактирование плитки</strong></div>'+
+  '<label class="field">Полное название · в тексте<input name="full" required></label>'+
+  '<label class="field">Краткое название · в Макете и Дереве<input name="short"></label>'+
+  '<label class="field">Суть плитки<textarea name="summary" rows="3"></textarea></label>'+
+  '<div data-tile-paragraphs></div><div class="actions"><button type="submit" class="btn primary">Сохранить</button>'+
+  '<button type="button" class="btn" data-cancel>Отмена</button></div></form>';
+ const form=dialog.querySelector('form');
+ form.elements.full.value=block.name || '';
+ form.elements.short.value=block.shortName || '';
+ form.elements.summary.value=block.summary || '';
+ const fields=paragraphs.map((paragraph,index)=>{
+  const label=document.createElement('label');label.className='field';label.textContent='Абзац '+(index+1);
+  const field=document.createElement('textarea');field.value=paragraph.text;field.rows=3;
+  label.appendChild(field);form.querySelector('[data-tile-paragraphs]').appendChild(label);
+  return field;
+ });
+ form.querySelector('[data-cancel]').onclick=()=>dialog.close();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const name=form.elements.full.value.trim();
+  if (!name) return alert('Укажи полное название.');
+  if (currentArticleId!==articleId) return alert('Открой исходную запись.');
+  if (!editorCommands.execute(doc=>{
+   const current=doc.blocks.find(item=>item.id===id);
+   if (!current) throw Error('Блок недоступен.');
+   modelOps.setPassport(doc,id,'name',name);
+   current.shortName=form.elements.short.value.trim();
+   if ((current.summary || '')!==form.elements.summary.value.trim()) modelOps.setPassport(doc,id,'summary',form.elements.summary.value.trim());
+   paragraphs.forEach((paragraph,index)=>{
+    const target=doc.paragraphs.find(item=>item.id===paragraph.id);
+    if (!target || !current.paragraphIds.includes(paragraph.id)) throw Error('Состав блока изменился.');
+    target.text=fields[index].value;
+   });
+  })) return;
+  dialog.close();
+ };
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.appendChild(dialog);
+ dialog.showModal();
+}
+function renderPassportBoard(){const board=$('passportBoard');if(!board)return;const on=passportView&&!readerMode;document.body.classList.toggle('processor-maket',on);$('paragraphDetails').hidden=on;$('canvasExportMarkdown').hidden=on;$('passportEssenceLabel').hidden=!on;['compositionLabelsControl','editCompositionLabel','moveDestination','moveTiles'].forEach(id=>$(id).hidden=!on);board.classList.toggle('titles-only',!passportEssence);board.hidden=!on;$('article').hidden=on;document.querySelector('.selection-toolbar').hidden=on;$('textToPassport').hidden=on||readerMode;$('passportHeadingsLabel').hidden=!on;$('viewText').classList.toggle('primary',!on);$('viewPassport').classList.toggle('primary',on);if(!on)return;const dest=$('moveDestination');const prior=dest.value;dest.innerHTML='<option value="">Место</option>'+data.sections.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.parentId?'↳ ':'')+x.title)+'</option>').join('');dest.value=data.sections.some(x=>x.id===prior)?prior:'';$('moveTiles').textContent='Перенести ('+moveSelected.size+')';
 const blocks=data.blocks.filter(b=>b.paragraphIds.some(id=>data.paragraphs.some(p=>p.id===id))||b.creationStatus==='болванка'||b.status==='болванка');let tiles=0,html='<h1 class="board-title">'+esc(data.title)+'</h1><div class="passport-grid">';
-const tile=b=>{tiles++;const n=data.annotations.filter(a=>a.state==='open'&&!a.deleted&&b.paragraphIds.includes(a.target)).length;return '<div class="tile-wrap status-'+statusClass(b)+'"><label class="tile-check" title="Отметить для переноса"><input type="checkbox" data-move-tile="'+esc(b.id)+'" '+(moveSelected.has(b.id)?'checked':'')+'></label><button class="passport-tile '+(active===b.id?'chosen':'')+'" data-tile="'+esc(b.id)+'" type="button"><span class="tile-name">'+esc(b.shortName||b.name||b.id)+'</span>'+(passportEssence?'<span class="tile-summary">'+esc(b.summary||'Смысловое ядро пока не записано')+'</span><span class="tile-foot">'+(n?'Замечаний: '+n:'')+'</span>':'')+(showCompositionLabels&&b.compositionLabel?'<span class="composition-label">'+esc(b.compositionLabel)+'</span>':'')+'</button><button class="btn maket-tile-text" type="button" data-tile-text="'+esc(b.id)+'" title="К блоку в тексте" aria-label="К блоку в тексте" '+(b.paragraphIds.length?'':'disabled')+'>↗</button><select class="tile-status" data-status-block="'+esc(b.id)+'" aria-label="Статус блока"><option value="черновик" '+(displayBlockStatus(b)==='Черновик'?'selected':'')+'>Черновик</option><option value="готово" '+(displayBlockStatus(b)==='Готово'?'selected':'')+'>Готово</option><option value="лакуна" '+(displayBlockStatus(b)==='Лакуна'?'selected':'')+'>Лакуна</option></select></div>'};
-for(const sec of data.sections){const members=blocks.filter(b=>b.section===sec.id).sort((a,b)=>{const idx=x=>Math.min(...x.paragraphIds.map(id=>data.paragraphs.findIndex(p=>p.id===id)).filter(i=>i>=0),Infinity);return idx(a)-idx(b)});if(sec.status==='болванка'&&!showPlaceholders)continue;if(passportHeadings){html+='</div><div class="passport-section-label '+(sec.parentId?'nested':'')+'">'+esc(sec.title)+'</div><div class="passport-grid">'}for(const b of members){if(!b.paragraphIds.length&&!showPlaceholders)continue;html+=tile(b)}}
-html+='</div>';board.innerHTML=html;$('passportTileCount').textContent=tiles+' плиток';board.querySelectorAll('[data-status-block]').forEach(el=>el.onchange=()=>setBlockStatus(el.dataset.statusBlock,el.value));board.querySelectorAll('[data-move-tile]').forEach(el=>el.onchange=()=>{el.checked?moveSelected.add(el.dataset.moveTile):moveSelected.delete(el.dataset.moveTile);$('moveTiles').textContent='Перенести ('+moveSelected.size+')'});board.querySelectorAll('[data-tile-text]').forEach(el=>el.onclick=()=>{
+const tile=(b,i,peers)=>{tiles++;return '<div class="tile-wrap status-'+statusClass(b)+(b.maketExcluded?' maket-excluded':'')+'"><label class="tile-check" title="Отметить для переноса"><input type="checkbox" data-move-tile="'+esc(b.id)+'" '+(moveSelected.has(b.id)?'checked':'')+'></label><button class="passport-tile '+(active===b.id?'chosen':'')+'" data-tile="'+esc(b.id)+'" type="button"><span class="tile-name">'+esc(b.shortName||b.name||b.id)+'</span>'+(passportEssence?'<span class="tile-summary">'+esc(b.summary||'Смысловое ядро пока не записано')+'</span>':'')+(showCompositionLabels&&b.compositionLabel?'<span class="composition-label">'+esc(b.compositionLabel)+'</span>':'')+'</button><button class="btn maket-tile-text" type="button" data-tile-text="'+esc(b.id)+'" title="К блоку в тексте" aria-label="К блоку в тексте" '+(b.paragraphIds.length?'':'disabled')+'>↗</button><button class="btn maket-tile-edit" type="button" data-tile-op="edit" data-tile-id="'+esc(b.id)+'" title="Редактировать плитку" aria-label="Редактировать плитку">✎</button><div class="maket-tile-footer"><div class="maket-tile-ops">'+
+ [['left','←','Переместить блок влево',!peers[i-1]||!b.paragraphIds.length||!peers[i-1].paragraphIds.length],['right','→','Переместить блок вправо',!peers[i+1]||!b.paragraphIds.length||!peers[i+1].paragraphIds.length],['exclude',b.maketExcluded?'↶':'×',b.maketExcluded?'Вернуть в композицию':'Отметить исключённым',false],['new','n','Создать блок после этого',!b.paragraphIds.length]].map(([op,label,title,disabled])=>'<button class="btn" type="button" data-tile-op="'+op+'" data-tile-id="'+esc(b.id)+'" title="'+title+'" aria-label="'+title+'" '+(disabled?'disabled':'')+'>'+label+'</button>').join('')+
+ '</div>'+(b.maketExcluded?'<span class="small">Исключён</span>':'')+'<select class="tile-status" data-status-block="'+esc(b.id)+'" aria-label="Статус блока"><option value="черновик" '+(displayBlockStatus(b)==='Черновик'?'selected':'')+'>Черновик</option><option value="готово" '+(displayBlockStatus(b)==='Готово'?'selected':'')+'>Готово</option><option value="лакуна" '+(displayBlockStatus(b)==='Лакуна'?'selected':'')+'>Лакуна</option></select></div></div>'};
+for(const sec of data.sections){const members=blocks.filter(b=>b.section===sec.id).sort((a,b)=>{const idx=x=>Math.min(...x.paragraphIds.map(id=>data.paragraphs.findIndex(p=>p.id===id)).filter(i=>i>=0),Infinity);return idx(a)-idx(b)});if(sec.status==='болванка'&&!showPlaceholders)continue;if(passportHeadings){html+='</div><div class="passport-section-label '+(sec.parentId?'nested':'')+'">'+esc(sec.title)+'</div><div class="passport-grid">'}const visible=members.filter(b=>b.paragraphIds.length||showPlaceholders);visible.forEach((b,i)=>{html+=tile(b,i,visible)});}
+html+='</div>';board.innerHTML=html;$('passportTileCount').textContent=tiles+' плиток';board.querySelectorAll('[data-status-block]').forEach(el=>el.onchange=()=>setBlockStatus(el.dataset.statusBlock,el.value));board.querySelectorAll('[data-move-tile]').forEach(el=>el.onchange=()=>{el.checked?moveSelected.add(el.dataset.moveTile):moveSelected.delete(el.dataset.moveTile);$('moveTiles').textContent='Перенести ('+moveSelected.size+')'});board.querySelectorAll('[data-tile-op]').forEach(el=>el.onclick=()=>{
+ const id=el.dataset.tileId;
+ switch(el.dataset.tileOp){
+  case 'left':case 'right':
+   selectMaketBlock(id);reorderBlock(id,el.dataset.tileOp==='left'?-1:1);break;
+  case 'exclude':setMaketExcluded(id);break;
+  case 'new':addMaketBlock(id);break;
+  case 'edit':editMaketTile(id);break;
+ }
+});board.querySelectorAll('[data-tile-text]').forEach(el=>el.onclick=()=>{
  active=el.dataset.tileText;activePlaceholder=null;
  selectedSection=data.blocks.find(block=>block.id===active)?.section || null;
  jumpPassportToText();
@@ -3641,38 +3724,19 @@ body.processor-maket .passport-tile {background:#fff;border-color:#c6d2db;color:
 body.processor-maket .passport-tile.chosen {outline:2px solid #3e7294;outline-offset:1px}
 body.processor-maket .tile-summary {color:#344f65}
 body.processor-maket .layout > aside {display:none!important}
-body.processor-maket.maket-structure-open .layout > aside.left,
-body.processor-maket.maket-passport-open .layout > aside.right {
- display:flex!important;position:fixed!important;top:var(--maket-panel-top,62px)!important;
- bottom:0!important;height:auto!important;max-height:none!important;min-height:0!important;
- width:min(var(--maket-panel-width),calc(100vw - 38px));overflow:auto!important;z-index:11;
- background:#e0e8ee;padding:14px;box-shadow:0 2px 16px #243c4c2b;
-}
-body.processor-maket .layout > aside.left {left:0;--maket-panel-width:310px}
-body.processor-maket .layout > aside.right {right:0;--maket-panel-width:370px}
-body.processor-maket .maket-edge-toggle {
- position:fixed;top:65%;z-index:12;writing-mode:vertical-rl;
- min-width:28px;padding:10px 4px;background:#d8e5ee;color:#20394d;
- border:1px solid #9db2c3;border-radius:5px;font-size:.8rem;
-}
-#maketStructureToggle {left:0}
-#maketPassportToggle {right:0}
-body.maket-structure-open #maketStructureToggle {left:min(310px,calc(100vw - 38px))}
-body.maket-passport-open #maketPassportToggle {right:min(370px,calc(100vw - 38px))}
 @media(max-width:700px) {
  body.processor-maket .passport-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr))}
- body.processor-maket .layout > aside.left {--maket-panel-width: min(45vw,310px)}
- body.processor-maket .layout > aside.right {--maket-panel-width: min(45vw,370px)}
- body.maket-structure-open #maketStructureToggle,
- body.maket-passport-open #maketPassportToggle {top:auto;bottom:1rem}
- body.maket-structure-open #maketStructureToggle {left:min(45vw,310px)}
- body.maket-passport-open #maketPassportToggle {right:min(45vw,370px)}
 }
-
 body.processor-maket .tile-wrap {position:relative}
-body.processor-maket .passport-tile {padding-right:2rem}
+body.processor-maket .passport-tile {padding-right:4rem}
 body.processor-maket .maket-tile-text {position:absolute;right:.45rem;top:.4rem;padding:.12rem .35rem;line-height:1.2;z-index:1}
 #paragraphDetails[hidden] {display:none!important}
+body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem;padding:.12rem .35rem;line-height:1.2}
+.maket-tile-footer {display:flex;align-items:center;justify-content:space-between;gap:.25rem}
+.maket-tile-footer .tile-status {position:static;margin:0}
+.maket-tile-ops {display:flex;gap:.2rem}
+.maket-tile-ops .btn {padding:.12rem .3rem;min-width:1.5rem}
+.maket-excluded .passport-tile {opacity:.65}
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
