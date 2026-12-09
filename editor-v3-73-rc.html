@@ -3729,7 +3729,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #agentEpic[hidden],#agentTuning[hidden],#agentPanels[hidden] {display:none!important}
 #agentPanels {padding:.35rem 0}
 #agentWorkForm textarea {min-height:3.2em}
-.agent-work-layout {display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,2fr);gap:.75rem}
+.agent-work-layout {display:grid;grid-template-columns:minmax(5rem,2fr) minmax(0,7fr);gap:.75rem}
 .agent-work-list-row {display:flex;align-items:baseline;gap:.25rem}
 .agent-work-list-row button {text-align:left;border:0;background:none;color:inherit;cursor:pointer}
 .agent-work-list-row button[aria-pressed="true"] {font-weight:bold;text-decoration:underline}
@@ -3879,16 +3879,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     };
     row.append(check);
    }
-   const button=addText(row,'button',item.title);
+   const button=addText(row,'button',item.id==='general' ? stages[workStage] : item.title);
    button.type='button';
    button.setAttribute('aria-pressed',String(item===selected));
    button.onclick=()=>switchWork(workStage,item.id);
    workList.append(row);
-   if (item.body) {
-    const details=addText(workList,'details','');
-    addText(details,'summary','Содержание');
-    addText(details,'pre',item.body);
-   }
   }
   workForm.elements.title.value=selected.title;
   $('agentWorkTitle').hidden=['general','outside'].includes(selected.id);
