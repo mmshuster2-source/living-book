@@ -3735,6 +3735,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #agentWorkSource {white-space:pre-line;margin-bottom:.5rem}
 .agent-work-list-row button {text-align:left;border:0;background:none;color:inherit;cursor:pointer}
 .agent-work-list-row button[aria-pressed="true"] {font-weight:bold;text-decoration:underline}
+.agent-work-list-row .agent-work-title {flex:1;min-width:0;overflow-wrap:anywhere}
+.agent-work-list-row .agent-work-move {padding:0 .12em;color:var(--accent,#365c69)}
+.agent-work-list-row .agent-work-move:disabled {opacity:.35;cursor:default}
 #agentWorkList details {padding:.15em 0}
 #agentWorkList pre {margin-left:1em}
 .agent-epic-task {display:flex;gap:.5rem;align-items:center;margin:.35rem 0}
@@ -3750,13 +3753,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <label><input type="checkbox" id="agentWorkHideDone"> Скрыть выполненные</label>
   <div class="agent-work-layout">
    <div>
-    <label class="field" id="agentParentLabel">Задание<select id="agentWorkParent"></select></label>
     <div id="agentWorkList"></div>
     <button type="button" class="btn" id="agentWorkAdd">+ Задача</button>
    </div>
    <form id="agentWorkForm">
+    <label class="field" id="agentParentLabel">Название<select id="agentWorkParent"></select></label>
     <div id="agentWorkSource" hidden></div>
-    <label class="field" id="agentWorkTitle">Название<input name="title" required></label>
+    <label class="field" id="agentWorkTitle"><span id="agentTaskTitleLabel">Название</span><input name="title" required></label>
     <label class="field">Замысел<textarea name="objective" rows="2"></textarea></label>
     <label class="field">Содержание<textarea name="body" rows="4"></textarea></label>
     <div class="actions">
@@ -3971,6 +3974,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workList.replaceChildren();
   const tasks=work[workStage].filter(item=>!utilityIds.includes(item.id) &&
    (!parentSelection[workStage] || item.source===parentSelection[workStage]));
+  const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$("agentWorkHideDone").checked);
   const items=[work[workStage].find(item=>item.id==='general'),...tasks,
    ...utilityIds.slice(1).map(id=>work[workStage].find(item=>item.id===id))];
   for (const item of items) {
@@ -3991,12 +3995,37 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    }
    const button=addText(row,'button',item.id==='general' ? stages[workStage] : item.title);
    button.type='button';
+   button.className='agent-work-title';
    button.setAttribute('aria-pressed',String(item===selected));
    button.onclick=()=>switchWork(workStage,item.id);
+   if (!utilityIds.includes(item.id)) {
+    const siblings=visibleTasks.filter(entry=>entry.source===item.source);
+    const index=siblings.indexOf(item);
+    for (const [offset,symbol,description] of [[-1,'↑','Выше'],[1,'↓','Ниже']]) {
+     const other=siblings[index+offset];
+     const move=addText(row,'button',symbol);
+     move.type='button';
+     move.className='agent-work-move';
+     move.setAttribute('aria-label',description+' · '+item.title);
+     move.disabled=!other;
+     move.onclick=()=>{
+      if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
+      try {
+       commitWork(()=>{
+        const entries=work[workStage];
+        const from=entries.indexOf(item), to=entries.indexOf(other);
+        [entries[from],entries[to]]=[entries[to],entries[from]];
+       });
+       renderWork();
+      } catch(error) {status.textContent=error.message;}
+     };
+    }
+   }
    workList.append(row);
   }
   workForm.elements.title.value=selected.title;
   $('agentWorkTitle').hidden=utilityIds.includes(selected.id);
+  $('agentTaskTitleLabel').textContent=workStage ? 'Название пункта' : 'Название';
   workForm.elements.objective.value=selected.objective;
   workForm.elements.body.value=selected.body;
   workForm.elements.ready.checked=selected.ready;
@@ -4005,23 +4034,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const source=$('agentWorkSource');
   const prior=work[workStage-1]?.find(item=>item.id===selected.source);
   const parent=prior || parents.find(item=>item.id===parentSelection[workStage]);
-  source.hidden=!parent;
-  source.replaceChildren();
-  if (parent) {
-   const chain=[];
-   let ancestor=parent;
-   for (let stage=workStage-1;ancestor && stage>=0;stage--) {
-    chain.unshift({stage,item:ancestor});
-    ancestor=work[stage-1]?.find(item=>item.id===ancestor.source);
-   }
-   for (const {stage,item} of chain) {
-    const link=addText(source,'button',stages[stage]+' · '+item.title);
-    link.type='button';
-    link.className='btn';
-    link.onclick=()=>switchWork(stage,item.id);
-   }
-   if (parent.body) addText(source,'p',parent.body);
-  }
+  source.hidden=!parent?.body;
+  source.textContent=parent?.body || '';
  }
  function draftWorkChanged() {
   if (!upperWork || !work) return false;
