@@ -3774,6 +3774,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Агент»" aria-label="Скопировать команду «См. Агент»">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
+ <button type="button" class="btn" id="sergeyFindReply" hidden>К новым ответам</button>
  
  <label>Показать <select id="sergeyFilter"><option value="all">Все</option><option value="new">Новые</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option></select></label>
  <label><input id="sergeyLocalOnly" type="checkbox"> Только текущий абзац</label>
@@ -3797,6 +3798,16 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const workList=$('agentWorkList');
  const workKey='living-book-agent-work-v1';
  const backlogSections=[
+ ["qa","Приёмка и целостность","Принимать редактор по браузерным сценариям с возможностью восстановления.","Перед стабилизацией пройти создание и редактирование блока и паспорта, перенос абзаца и блока, разделы, пустые блоки, сохранение, импорт и восстановление. Проверить порядок свободных абзацев, устойчивость их ID и замечаний, предупреждения при разрушительных операциях. Старые галочки RC считать историей реализации; отмечать приёмку по актуальной версии."],
+ ["author-work","Авторское полотно","Согласовать управление структурой, статусами и вниманием автора.","Сверить старые задачи дерева, компактных панелей, фокуса плиток, содержательного оглавления, разметки и перестановок с текущими Текстом и Макетом. На примере статьи проверить фильтры слоёв и признаки абзацев, наследование статуса и готовность блока без включения черновых фрагментов. Исторические элементы интерфейса обсуждать по их назначению."],
+ ["review-history","История ревизий","Вести несколько проходов и видеть точный охват проверки.","Различать локальные замечания, входящие без адреса и нарушения целостности на стыках. Хранить источник, версию и охват каждого прохода. Проверить независимую ревизию и адресную перепроверку замечаний, дедупликацию при импорте и сохранность решений автора. Развести первичное заполнение паспорта и предложения к заполненному; уточнять правила ревизии по качеству критики."],
+ ["media","Таблицы и рисунки","Сохранить паспорт, данные и читаемость иллюстраций в редакторе и Читателе.","Пройти браузерную приёмку дерева, выбора и рамки, скрытого названия, первой строки таблицы и сохранения после перезагрузки. Проверить широкую таблицу в её области прокрутки и решить, когда объединять сохранение названия и паспорта таблицы или иллюстрации."],
+ ["versions","Версии и зависимости","Сохранить прежние выпуски и показать последствия изменений исходного материала.","Проверить версии блоков в сборках, историю замены и затронутые выпуски. Для удаления использованных выпусков согласовать реестр связей, предупреждение и резервный экспорт. Развести авторскую сборку, опубликованный снимок и применение блока; проверить полезность списка готовых блоков и рекомендаций."],
+ ["reader","Каталог и чтение","Дать читателю устойчивый вход и удобное переключение выпусков и глубины.","Проверить полный и последний выпуск, прямую ссылку, оглавление, навигацию, доп. слои, отметки чтения и возврат из предпросмотра. Развести авторский порядок и отбор с читательской сортировкой, скрытием и восстановлением. Сопоставить локальный и публичный рендер; отдельно проверить каталог, комплект JSON/HTML/картинки и FB-переход."],
+ ["creation","Создание и соавторство","Сохранить свободу черновика и происхождение внешнего материала.","Проверить создание из дерева и от структуры, свободные заметки и авторские вопросы. До гостевого импорта согласовать роль автора, права, источник и порядок приёмки, затем проверить на одном внешнем материале."],
+ ["knowledge","Коллекции и карта","Испытать повторное использование знания в нескольких композициях.","Исследовать, достаточно ли представлений или нужны коллекции как изменяемый отбор; роль и глубину раскрытия определять в конкретной сборке. Проверить корпусный композиционный анализ, граф происхождения, историю использования, уровни абстракции, теги и доказательность аналитики. Карты, внешние форматы, интерактивные модели и читательские подборки остаются исследованиями."],
+ ["engineering","Передача и поддержка","Сделать приёмку и передачу воспроизводимыми.","Сверить карту файлов, устойчивые публичные ссылки и контрольные снимки; сохранять маршрут проверки публикации и восстановления. Вопросы отдельного хранилища и авторизованной автоматической публикации рассматривать после подтверждения потребности."],
+ ["source","Источник и статус","Связать рабочие карточки с полным журналом решений.","Источник — BACKLOG.md в mmshuster2-source/living-book. В карточки сведены повторяющиеся задачи и вопросы. Датированные записи о реализованном и старые RC остаются историей; открытая приёмка сгруппирована, а отложенные идеи сохранены как темы обсуждения. Автоматическое назначение слоёв Агентом снято с ближнего плана."],
  [
   "agent",
   "Агент",
@@ -3896,11 +3907,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   return addBacklogSections(entries);
  }
  function addBacklogSections(entries) {
-  if (entries[0].some(item=>item.id.startsWith('backlog-section-'))) return entries;
-  for (const [key,title,objective,body] of backlogSections) {
+  const ids=new Set(entries[0].map(item=>item.id));
+  const additions=backlogSections.filter(([key])=>!ids.has('backlog-section-'+key));
+  for (const [key,title,objective,body] of additions) {
    entries[0].push({id:'backlog-section-'+key,title,objective,body,source:null,done:false,ready:false});
   }
-  localStorage.setItem(workKey,JSON.stringify(entries));
+  if (additions.length) localStorage.setItem(workKey,JSON.stringify(entries));
   return entries;
  }
  function selectedWork() {
@@ -4031,6 +4043,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  const drafts = new Map();
  const replies = new Map();
+ const unreadReplies = new Set();
  let directory;
 
  let rememberedDirectory;let chooseNewFolder=false;
@@ -4300,6 +4313,30 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   doc.paragraphs.splice(doc.paragraphs.indexOf(paragraph)+1,0,{id,section:paragraph.section,text});
   if (owner) owner.paragraphIds.splice(owner.paragraphIds.indexOf(paragraph.id)+1,0,id);
  }
+ function inAgentSelection(note) {
+  if (!upperWork) return true;
+  const scope=note.sergey.request?.work;
+  return scope ? scope.stage===workStage && scope.id===selectedWork().id :
+   workStage===3 && selectedWork().id==='general';
+ }
+ function updateReplyShortcut() {
+  const count=annotations().filter(note=>unreadReplies.has(note.id)).length;
+  const button=$('sergeyFindReply');
+  button.hidden=!count || !upperWork;
+  button.textContent=count ? 'К новым ответам · '+count : 'К новым ответам';
+  $('openSergey').textContent=count ? 'Агент · '+count : 'Агент';
+ }
+ $('sergeyFindReply').onclick=()=>{
+  const note=annotations().find(entry=>unreadReplies.has(entry.id));
+  if (!note || !upperWork) return;
+  if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
+  const scope=note.sergey.request?.work;
+  const stage=scope?.stage ?? 3;
+  const item=work[stage]?.find(entry=>entry.id===scope?.id);
+  filter.value='all';
+  switchWork(stage,item?.id ?? 'general');
+  [...history.querySelectorAll('details')].find(entry=>entry.dataset.agentNote===note.id)?.scrollIntoView({block:'nearest'});
+ };
  function draw() {
   const paragraph = data.paragraphs.find(item => item.id === target);
   $('sergeyAnchor').textContent = paragraph
@@ -4322,13 +4359,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   updateFolderControls();
   history.replaceChildren();
   const allNotes=annotations();
-  const notes = allNotes.filter(note=>{
-   if (!noteMatches(note,filter.value,$('sergeyLocalOnly').checked)) return false;
-   if (!upperWork) return true;
-   const scope=note.sergey.request?.work;
-   return scope ? scope.stage===workStage && scope.id===selectedWork().id :
-    workStage===3 && selectedWork().id==='general';
-  }).reverse();
+  const notes = allNotes.filter(note=>inAgentSelection(note) && noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
+  if (view.open) for (const note of notes) unreadReplies.delete(note.id);
+  updateReplyShortcut();
   if (!notes.length) addText(history,'p','В этом списке пока нет поручений.');
   const groups = $('sergeyLocalOnly').checked
    ? [notes,[]]
@@ -4341,6 +4374,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     const reply = replies.get(note.id);
     const current = data.paragraphs.find(item => item.id === note.target);
     const comparison = document.createElement('details');
+    comparison.dataset.agentNote=note.id;
     comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
     const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
@@ -4581,13 +4615,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  let readingReplies=false;
  async function refreshSergeyReplies() {
-  if (!view.open || !directory || readingReplies || busy || (document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
+  if (!directory || readingReplies || busy || (view.open && document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
   const connected=directory;
   const article=currentArticleId;
   const notes=annotations().filter(note=>note.sergey.sent);
   if (!notes.length) return;
   readingReplies=true;
-  let changed=false, received=0;
+  let changed=false;
   try {
    const folder=await connected.getDirectoryHandle('replies');
    for (const note of notes) {
@@ -4600,15 +4634,16 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
      replies.set(note.id,reply);
      changed=true;
-     if (!previous) received++;
+     if (!previous && !note.sergey.decision && note.state!=='resolved') unreadReplies.add(note.id);
     } catch (error) {
      if (error.name!=='NotFoundError' && !(error instanceof SyntaxError)) throw error;
     }
    }
-   if (changed && view.open && !busy) {
-    if (received && filter.value==='new') filter.value='answered';
-    if (received) status.textContent='Новых ответов · '+received;
-    draw();
+   if (changed && !busy) {
+    if (view.open) {
+     if (filter.value==='new' && notes.some(note=>unreadReplies.has(note.id) && inAgentSelection(note))) filter.value='answered';
+     draw();
+    } else updateReplyShortcut();
    }
   } catch (error) {
    if (directory===connected && ['NotAllowedError','SecurityError','NotFoundError'].includes(error.name)) {
