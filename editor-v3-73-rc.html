@@ -3738,6 +3738,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 .agent-work-list-row .agent-work-title {flex:1;min-width:0;overflow-wrap:anywhere}
 .agent-work-list-row .agent-work-move {padding:0 .12em;color:var(--accent,#365c69)}
 .agent-work-list-row .agent-work-move:disabled {opacity:.35;cursor:default}
+.agent-work-hide {display:block;margin-top:.65rem}
 #agentWorkList details {padding:.15em 0}
 #agentWorkList pre {margin-left:1em}
 .agent-epic-task {display:flex;gap:.5rem;align-items:center;margin:.35rem 0}
@@ -3750,11 +3751,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button></div>
  <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
  <section id="agentEpic" aria-label="План работы">
-  <label><input type="checkbox" id="agentWorkHideDone"> Скрыть выполненные</label>
   <div class="agent-work-layout">
    <div>
     <div id="agentWorkList"></div>
     <button type="button" class="btn" id="agentWorkAdd">+ Задача</button>
+    <label class="agent-work-hide"><input type="checkbox" id="agentWorkHideDone"> Скрыть выполненные</label>
    </div>
    <form id="agentWorkForm">
     <label class="field" id="agentParentLabel">Название<select id="agentWorkParent"></select></label>
@@ -3785,6 +3786,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  
  <label>Показать <select id="sergeyFilter"><option value="all">Все</option><option value="new">Новые</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option></select></label>
  <label><input id="sergeyLocalOnly" type="checkbox"> Только текущий абзац</label>
+ <label id="sergeyLatestLabel" hidden><input id="sergeyLatest" type="checkbox"> Последние</label>
  <div class="actions" id="sergeyBatchActions" hidden>
   <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
   <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
@@ -4129,6 +4131,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const drafts = new Map();
  const replies = new Map();
  const unreadReplies = new Set();
+ const replyTimes = new Map();
  let directory;
 
  let rememberedDirectory;let chooseNewFolder=false;
@@ -4338,6 +4341,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const picked=new Set();
  const filter=$('sergeyFilter');
  filter.onchange=draw;
+ $('sergeyLatest').onchange=draw;
  $('sergeyLocalOnly').onchange=draw;
  function noteMatches(note,state,local) {
   const item=note.sergey;
@@ -4423,6 +4427,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const scope=note.sergey.request?.work;
   const stage=scope?.stage ?? 3;
   const item=work[stage]?.find(entry=>entry.id===scope?.id);
+  $('sergeyLatest').checked=false;
   filter.value='all';
   if (scope?.parentId && item?.id==='general') parentSelection[stage]=scope.parentId;
   switchWork(stage,item?.id ?? 'general');
@@ -4430,6 +4435,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  };
  function draw() {
   const paragraph = data.paragraphs.find(item => item.id === target);
+  $('sergeyAnchor').hidden=upperWork;
   $('sergeyAnchor').textContent = paragraph
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
    : 'Поручение ко всей статье.';
@@ -4450,7 +4456,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   updateFolderControls();
   history.replaceChildren();
   const allNotes=annotations();
-  const notes = allNotes.filter(note=>inAgentSelection(note) && noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
+  const latest=upperWork && $('sergeyLatest').checked;
+  const notes=allNotes.filter(note=>(latest || inAgentSelection(note)) &&
+   noteMatches(note,filter.value,!latest && $('sergeyLocalOnly').checked)).reverse();
+  if (latest) {
+   const activity=note=>Math.max(replyTimes.get(note.id) || 0,note.sergey.request?.createdAt || 0);
+   notes.sort((a,b)=>activity(b)-activity(a));
+   notes.splice(10);
+  }
   if (view.open) for (const note of notes) unreadReplies.delete(note.id);
   updateReplyShortcut();
   if (!notes.length) addText(history,'p','В этом списке пока нет поручений.');
@@ -4469,7 +4482,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
     const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
-    addText(comparison, 'summary', state+' · '+note.text);
+    const scope=record.request?.work;
+    const origin=latest && scope ? stages[scope.stage]+' / '+(work[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
+    addText(comparison, 'summary', [origin,state,note.text].filter(Boolean).join(' · '));
    if (record.request.attachment) addText(comparison, 'p', 'Скриншот · '+record.request.attachment.name);
     if (current) action(comparison, 'К абзацу', () => {
      setPassportView(false);
@@ -4591,6 +4606,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    }
   }
   $('sergeyLocalOnly').checked=local;
+  $('sergeyLatestLabel').hidden=!upperWork;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
   status.textContent=workError || folderStatus();
@@ -4729,11 +4745,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     const previous=replies.get(note.id);
     try {
      const handle=await folder.getFileHandle(note.id+'.json');
-     const reply=JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/,''));
+     const file=await handle.getFile();
+     const reply=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
      if (directory!==connected || currentArticleId!==article) return;
      if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string' && typeof reply.epicSprint!=='string' && typeof reply.workContent!=='string')) continue;
      if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
      replies.set(note.id,reply);
+     replyTimes.set(note.id,file.lastModified);
      changed=true;
      if (!previous && !note.sergey.decision && note.state!=='resolved') unreadReplies.add(note.id);
     } catch (error) {
@@ -4742,7 +4760,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    }
    if (changed && !busy) {
     if (view.open) {
-     if (filter.value==='new' && notes.some(note=>unreadReplies.has(note.id) && inAgentSelection(note))) filter.value='answered';
+     if (filter.value==='new' && notes.some(note=>unreadReplies.has(note.id) && (inAgentSelection(note) || (upperWork && $('sergeyLatest').checked)))) filter.value='answered';
      draw();
     } else updateReplyShortcut();
    }
