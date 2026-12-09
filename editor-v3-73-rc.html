@@ -3726,13 +3726,28 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 .maket-excluded .passport-tile {opacity:.65}
 .maket-hide-background .maket-tile-footer,
 #maketBackgroundLabel[hidden],#maketLayer[hidden] {display:none!important}
+#agentEpic[hidden] {display:none!important}
+#agentEpic summary {font-weight:650}
+#agentEpicForm textarea {min-height:3.2em}
+.agent-epic-task {display:flex;gap:.5rem;align-items:center;margin:.35rem 0}
+.agent-epic-task input:not([type]) {flex:1;min-width:0;padding:.35rem}
 #sergeyDialog textarea {width:100%;min-height:5em}
 #sergeyDialog pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:.45em 0}
 #sergeyDialog details {border-top:1px solid var(--line);padding:.6em 0}
 </style>
 <dialog id="sergeyDialog" class="lb-compare-dialog">
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
- <p id="sergeyAnchor"></p>
+ <details id="agentEpic"><summary>Эпик и текущее задание</summary>
+ <form id="agentEpicForm">
+ <label class="field">Эпик<input name="title" required></label>
+ <label class="field">Замысел<textarea name="objective" rows="2"></textarea></label>
+ <label class="field">Текущий спринт<select name="active"><option value="0">Общий Агент</option><option value="1">Агент в редакторе плитки</option></select></label>
+ <label class="field" id="agentEpicSprintLabel">Задание<textarea name="sprint" rows="4"></textarea></label>
+ <div class="actions"><button type="submit" class="btn primary">Сохранить эпик</button>
+ <button type="button" class="btn" id="agentEpicAsk">Обсудить спринт</button></div></form>
+ <div class="actions"><label class="check"><input type="checkbox" id="agentEpicHideDone" checked> Скрыть выполненные</label><span id="agentEpicProgress" class="small"></span></div>
+ <div id="agentEpicTasks"></div><button type="button" class="btn" id="agentEpicAdd">+ Пункт</button>
+ </details> <p id="sergeyAnchor"></p>
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
  <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
@@ -3756,6 +3771,107 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const status = $('sergeyStatus');
  const draft = $('sergeyDraft');
  const history = $('sergeyHistory');
+ const epicKey='living-book-agent-epic';
+ const epicBox=$('agentEpic');
+ const epicForm=$('agentEpicForm');
+ const initialEpic={
+  title:'Развивать Процессор без потери замысла',
+  objective:'Вести разработку и Руководство вместе. Верхний Агент держит текущее задание, а поручения из режима получают контекст выбранного места.',
+  active:0,
+  sprints:[
+   'Спринт 1 — общий Агент. Проверить из Текста и Макета: открыть эпик, изменить его, отметить пункт, скрыть выполненное и принять предложенное обновление текущего задания.',
+   'Спринт 2 — Агент в редакторе плитки. Обсудить и проверить панель «Поручение»: «Найти подходящие блоки», выбор Книги или отмеченных статей, фильтры «Основа» и «Готово», ручное уточнение. Результат — кандидаты с источниками и местом вставки.'
+  ],
+  items:[
+   {id:'canvas',text:'Общее полотно и Макет',done:true},
+   {id:'interface',text:'Интерфейс Агента, боковых панелей и общей верхней панели',done:false},
+   {id:'outtake',text:'Выноска и возврат: абзац, Фраза без паспорта, блок. Слой меняется у выноски.',done:false},
+   {id:'reverse',text:'Реверс: из Сборки в доноры Основы с сохранением источника и решения автора.',done:false},
+   {id:'montage',text:'Монтаж через Агента: источники, места вставки, чек-лист и сборный Макет при перестройке.',done:false},
+   {id:'checks',text:'Проверки текста и паспортов: дубли, ракурсы, повторы и опыт со сборным паспортом.',done:false}
+  ]
+ };
+ function readAgentEpic() {
+  const raw=localStorage.getItem(epicKey);
+  if (!raw) return structuredClone(initialEpic);
+  const saved=JSON.parse(raw);
+  if (!Array.isArray(saved.sprints) || saved.sprints.length!==2 || !Array.isArray(saved.items)) throw Error('Данные эпика повреждены.');
+  return saved;
+ }
+ function updateAgentEpic(change) {
+  const epic=readAgentEpic();
+  change(epic);
+  localStorage.setItem(epicKey,JSON.stringify(epic));
+  return epic;
+ }
+ let epicDraft;
+ let epicBaseline;
+ function showAgentEpic() {
+  epicDraft=readAgentEpic();
+  epicBaseline=JSON.stringify(epicDraft);
+  epicForm.elements.title.value=epicDraft.title;
+  epicForm.elements.objective.value=epicDraft.objective;
+  epicForm.elements.active.value=String(epicDraft.active);
+  epicForm.elements.sprint.value=epicDraft.sprints[epicDraft.active];
+  renderAgentEpicTasks();
+ }
+ function renderAgentEpicTasks() {
+  const list=$('agentEpicTasks');
+  list.replaceChildren();
+  $('agentEpicProgress').textContent=epicDraft.items.filter(item=>item.done).length+' из '+epicDraft.items.length;
+  for (const item of epicDraft.items) {
+   if (item.done && $('agentEpicHideDone').checked) continue;
+   const row=document.createElement('div');row.className='agent-epic-task';
+   const check=document.createElement('input');check.type='checkbox';check.checked=item.done;
+   check.setAttribute('aria-label','Отметить выполнение');
+   check.onchange=()=>{item.done=check.checked;renderAgentEpicTasks();};
+   const text=document.createElement('input');text.value=item.text;text.setAttribute('aria-label','Пункт эпика');
+   text.oninput=()=>{item.text=text.value;};
+   row.append(check,text);list.appendChild(row);
+  }
+ }
+ epicForm.elements.sprint.oninput=()=>{
+  epicDraft.sprints[Number(epicForm.elements.active.value)]=epicForm.elements.sprint.value;
+ };
+ epicForm.elements.active.onchange=()=>{
+  epicDraft.active=Number(epicForm.elements.active.value);
+  epicForm.elements.sprint.value=epicDraft.sprints[epicDraft.active];
+ };
+ epicForm.onsubmit=event=>{
+  event.preventDefault();
+  try {
+   if (JSON.stringify(readAgentEpic())!==epicBaseline) throw Error('Эпик изменился в другой вкладке. Скопируй свои правки перед повторным открытием.');
+   epicDraft.title=epicForm.elements.title.value.trim();
+   if (!epicDraft.title) throw Error('Укажи название эпика.');
+   epicDraft.objective=epicForm.elements.objective.value.trim();
+   epicDraft.items=epicDraft.items.filter(item=>item.text.trim());
+   localStorage.setItem(epicKey,JSON.stringify(epicDraft));
+   showAgentEpic();
+   status.textContent='Эпик сохранён.';
+  } catch(error) {status.textContent=error.message;}
+ };
+ $('agentEpicHideDone').onchange=renderAgentEpicTasks;
+ $('agentEpicAdd').onclick=()=>{
+  epicDraft.items.push({id:crypto.randomUUID(),text:'',done:false});renderAgentEpicTasks();
+  $('agentEpicTasks').lastElementChild?.lastElementChild?.focus();
+ };
+ let askAboutEpic=false;
+ $('agentEpicAsk').onclick=()=>{
+  if (!currentArticleId) {status.textContent='Открой статью, чтобы отправить поручение.';return;}
+  askAboutEpic=true;
+  draft.focus();
+  status.textContent='Дополни поручение и отправь. Агент получит сохранённый эпик и текущее задание.';
+ };
+ function applyEpicSprint(request,value) {
+  if (!request.epic || typeof value!=='string' || !value.trim()) throw Error('Нет предложения по спринту.');
+  updateAgentEpic(epic=>{
+   const index=request.epic.active;
+   if (epic.active!==index || epic.sprints[index]!==request.epic.sprints[index]) throw Error('Текущее задание уже изменилось. Сверь предложение с нынешним спринтом.');
+   epic.sprints[index]=value.trim();
+  });
+  showAgentEpic();
+ }
+
  const drafts = new Map();
  const replies = new Map();
  let directory;
@@ -4033,7 +4149,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
    : 'Поручение ко всей статье.';
   const attachment = attachments.get(attachmentKey());
-  $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || (!draft.value.trim() && !attachment);
+  $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || !currentArticleId || (!draft.value.trim() && !attachment);
   $('sergeyBatchActions').hidden=filter.value!=='backlog' && filter.value!=='all';
   $('sergeyBatchSend').disabled=busy || !annotations().some(note=>note.sergey.backlog && picked.has(note.id));
   $('sergeyBatchPlan').disabled=busy || !annotations().some(note=>note.sergey.backlog);
@@ -4091,6 +4207,18 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      item.state='resolved';
     }));
     if (reply.message) addText(comparison, 'p', reply.message);
+    if (typeof reply.epicSprint==='string' && record.request.epic) {
+     addText(comparison,'strong','Предложение для текущего спринта');
+     addText(comparison,'pre',reply.epicSprint);
+     if (!record.decision && note.state!=='resolved') action(comparison,'Принять задание спринта',()=>{
+      applyEpicSprint(record.request,reply.epicSprint);
+      saveChange(doc=>{
+       const item=doc.annotations.find(entry=>entry.id===note.id);
+       item.sergey.decision='Спринт обновлён';
+       item.state='resolved';
+      });
+     });
+    }
     const insertion=typeof reply.insertAfter==='string' && Boolean(reply.insertAfter.trim());
     if ((!insertion && typeof reply.replacement !== 'string') || !note.target) continue;
     addText(comparison, 'strong', 'Текущий текст');
@@ -4133,12 +4261,19 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
 
  function openSergey(fragment,local) {
-  if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
+  if (local && !currentArticleId) return alert('Сначала создай или открой рукопись.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
+  askAboutEpic=false;
+  epicBox.hidden=local;
+  epicBox.open=!local;
+  if (!local) {
+   try {showAgentEpic();}
+   catch(error) {status.textContent=error.message;epicBox.open=false;}
+  }
   $('sergeyLocalOnly').checked=local;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
@@ -4232,6 +4367,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
+  if (askAboutEpic) {
+   request.epic=readAgentEpic();
+   request.replyFormat.epicSprint='Предложенный текст текущего спринта';
+  }
   const attachment=attachments.get(attachmentKey());
   if (attachment) request.attachment=await writeScreenshot(id,attachment);
   const note={id,target:paragraph?.id ?? null,type:'Сергей',author:'author',text:request.message,state:'open',
@@ -4240,6 +4379,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   attachments.delete(attachmentKey());
   drafts.delete(attachmentKey());
   draft.value='';
+  askAboutEpic=false;
   if (toBacklog) {
    filter.value='backlog';
    status.textContent='Добавлено в бэклог.';
@@ -4268,7 +4408,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      const handle=await folder.getFileHandle(note.id+'.json');
      const reply=JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/,''));
      if (directory!==connected || currentArticleId!==article) return;
-     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string')) continue;
+     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string' && typeof reply.epicSprint!=='string')) continue;
      if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
      replies.set(note.id,reply);
      changed=true;
