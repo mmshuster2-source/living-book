@@ -3796,6 +3796,56 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const workForm=$('agentWorkForm');
  const workList=$('agentWorkList');
  const workKey='living-book-agent-work-v1';
+ const backlogSections=[
+ [
+  "agent",
+  "Агент",
+  "Держать итог работы рядом с обсуждением.",
+  "Проверить общий Агент из Текста и Макета, обработку ответов и принятие итогового содержания. В редакторе плитки испытать одно типовое поручение с ручным уточнением. Сопоставить доступный контекст и формат ответа в обоих местах вызова."
+ ],
+ [
+  "layout",
+  "Полотно и Макет",
+  "Сделать композицию читаемой, а переходы предсказуемыми.",
+  "Проверить переход к точному блоку и обратно. Уточнить назначение «⋯» и необязательного заголовка абзаца. На реальной Сборке решить, нужен ли фильтр «Слой» и что должны означать несколько выбранных слоёв."
+ ],
+ [
+  "donors",
+  "Доноры и выноски",
+  "Сохранять ход мысли при обратимом снятии материала.",
+  "Сначала проверить выноску абзаца и возврат с видимым стыком и источником, затем Фразу и блок. Слой и корзина меняются у выноски. Отложенное и исключённое показывать фильтрами Доноров."
+ ],
+ [
+  "reverse",
+  "Реверс",
+  "Возвращать найденное в Сборке в работу над Основой.",
+  "Предложить выноску из Сборки в Доноры Основы. Проверить принятие и отклонение, сохранность источника и отсутствие дублей."
+ ],
+ [
+  "montage",
+  "Монтаж",
+  "Подбирать материал по замыслу блока и оставлять решение автору.",
+  "Испытать поиск по Книге или отмеченным статьям с фильтрами «Основа» и «Готово». Показывать источник и место вставки. Начать с чек-листа; сборный Макет нужен при изменении композиции."
+ ],
+ [
+  "passes",
+  "Проходы и паспорта",
+  "Проверять связный текст небольшими проходами.",
+  "Испытать разбор дубля, нового ракурса и оправданного повтора на одном разделе. По завершении собрать обзор невошедшего. Проверить пользу сборного паспорта блока; паспорт абзаца оставить вопросом, Фраза остаётся без паспорта."
+ ],
+ [
+  "library",
+  "Библиотека",
+  "Сохранить авторские документы и их принадлежность при обновлениях.",
+  "Пройти сценарии со старыми статьями, Основой и Сборкой, импортом и резервной копией. Проверить редактирование открытой и неоткрытой статьи, порядок, повторное открытие и удаление пробной статьи с восстановлением."
+ ],
+ [
+  "publication",
+  "Выпуск и Читатель",
+  "Проверить путь от авторской сборки до доступного выпуска.",
+  "На следующей публикации испытать единый комплект JSON, HTML и изображения, добавление выпуска в каталог и переходы в Читателе. Проверить старые ссылки, переключение выпусков и показ всей статьи."
+ ]
+];
  const initialEpic={
   title:'Развивать Процессор без потери замысла',
   objective:'Вести разработку и Руководство вместе. Верхний Агент держит текущее задание, а поручения из режима получают контекст выбранного места.',
@@ -3826,7 +3876,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  function readWork() {
   const raw=localStorage.getItem(workKey);
-  if (raw) return JSON.parse(raw);
+  if (raw) return addBacklogSections(JSON.parse(raw));
   const old=readAgentEpic();
   const entries=stages.map(()=>[
    {...makeWorkItem('Общее обсуждение'),id:'general'},
@@ -3842,6 +3892,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    for (const [index,body] of (old.sprints || []).entries()) {
     entries[2].push(makeWorkItem(titles[index],body));
    }
+  }
+  return addBacklogSections(entries);
+ }
+ function addBacklogSections(entries) {
+  if (entries[0].some(item=>item.id.startsWith('backlog-section-'))) return entries;
+  for (const [key,title,objective,body] of backlogSections) {
+   entries[0].push({id:'backlog-section-'+key,title,objective,body,source:null,done:false,ready:false});
   }
   localStorage.setItem(workKey,JSON.stringify(entries));
   return entries;
@@ -3868,7 +3925,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if (item.done && item!==selected && $('agentWorkHideDone').checked) continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
-   if (!['general','outside'].includes(item.id)) {
+   {
     const check=document.createElement('input');
     check.type='checkbox';
     check.checked=item.done;
