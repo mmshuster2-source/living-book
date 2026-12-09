@@ -3726,8 +3726,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 .maket-excluded .passport-tile {opacity:.65}
 .maket-hide-background .maket-tile-footer,
 #maketBackgroundLabel[hidden],#maketLayer[hidden] {display:none!important}
-#agentEpic[hidden] {display:none!important}
-#agentEpic summary {font-weight:650}
+#agentEpic[hidden],#agentTuning[hidden],#agentPanels[hidden] {display:none!important}
+#agentPanels {position:sticky;top:0;z-index:1;padding:.35rem 0;background:var(--panel,#fff)}
 #agentEpicForm textarea {min-height:3.2em}
 .agent-epic-task {display:flex;gap:.5rem;align-items:center;margin:.35rem 0}
 .agent-epic-task input:not([type]) {flex:1;min-width:0;padding:.35rem}
@@ -3737,7 +3737,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 </style>
 <dialog id="sergeyDialog" class="lb-compare-dialog">
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button><button type="button" class="btn" id="sergeyClose">Закрыть</button></div>
- <details id="agentEpic"><summary>Эпик и текущее задание</summary>
+ <nav id="agentPanels" class="actions" aria-label="Панели Агента">
+  <button type="button" class="btn" id="agentShowEpic" aria-controls="agentEpic">Эпик</button>
+  <button type="button" class="btn" id="agentShowTuning" aria-controls="agentTuning">Наладка</button>
+ </nav>
+ <section id="agentEpic" aria-label="Эпик">
  <form id="agentEpicForm">
  <label class="field">Эпик<input name="title" required></label>
  <label class="field">Замысел<textarea name="objective" rows="2"></textarea></label>
@@ -3747,7 +3751,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  <button type="button" class="btn" id="agentEpicAsk">Обсудить спринт</button></div></form>
  <div class="actions"><label class="check"><input type="checkbox" id="agentEpicHideDone" checked> Скрыть выполненные</label><span id="agentEpicProgress" class="small"></span></div>
  <div id="agentEpicTasks"></div><button type="button" class="btn" id="agentEpicAdd">+ Пункт</button>
- </details> <p id="sergeyAnchor"></p>
+ </section>
+ <section id="agentTuning" aria-label="Наладка">
+ <p id="sergeyAnchor"></p>
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
  <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
@@ -3763,7 +3769,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
   <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
  </div>
+<h3>Переписка</h3>
 <div id="sergeyHistory"></div>
+ </section>
 </dialog>
 <script>
 (() => {
@@ -3774,6 +3782,19 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const epicKey='living-book-agent-epic';
  const epicBox=$('agentEpic');
  const epicForm=$('agentEpicForm');
+ const tuningBox=$('agentTuning');
+ let upperPanel='epic';
+ function showAgentPanel(panel) {
+  epicBox.hidden=panel!=='epic';
+  tuningBox.hidden=panel!=='tuning';
+  for (const [id,active] of [['agentShowEpic',panel==='epic'],['agentShowTuning',panel==='tuning']]) {
+   $(id).setAttribute('aria-pressed',String(active));
+   $(id).classList.toggle('primary',active);
+  }
+  view.scrollTop=0;
+ }
+ $('agentShowEpic').onclick=()=>showAgentPanel(upperPanel='epic');
+ $('agentShowTuning').onclick=()=>showAgentPanel(upperPanel='tuning');
  const initialEpic={
   title:'Развивать Процессор без потери замысла',
   objective:'Вести разработку и Руководство вместе. Верхний Агент держит текущее задание, а поручения из режима получают контекст выбранного места.',
@@ -3859,6 +3880,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('agentEpicAsk').onclick=()=>{
   if (!currentArticleId) {status.textContent='Открой статью, чтобы отправить поручение.';return;}
   askAboutEpic=true;
+  showAgentPanel(upperPanel='tuning');
   draft.focus();
   status.textContent='Дополни поручение и отправь. Агент получит сохранённый эпик и текущее задание.';
  };
@@ -4164,7 +4186,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   preview.hidden = !attachment;
   updateFolderControls();
   history.replaceChildren();
-  const notes = annotations().filter(note=>noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
+  const allNotes=annotations();
+  $('agentShowTuning').textContent=allNotes.length ? 'Наладка · '+allNotes.length : 'Наладка';
+  const notes = allNotes.filter(note=>noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
   if (!notes.length) addText(history,'p','В этом списке пока нет поручений.');
   const groups = $('sergeyLocalOnly').checked
    ? [notes,[]]
@@ -4268,19 +4292,21 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
   askAboutEpic=false;
-  epicBox.hidden=local;
-  epicBox.open=!local;
+  $('agentPanels').hidden=local;
+  let epicError='';
   if (!local) {
    try {showAgentEpic();}
-   catch(error) {status.textContent=error.message;epicBox.open=false;}
+   catch(error) {epicError=error.message;}
   }
+  showAgentPanel(local || epicError ? 'tuning' : upperPanel);
   $('sergeyLocalOnly').checked=local;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
-  status.textContent=folderStatus();
+  status.textContent=epicError || folderStatus();
   draw();
   if (!view.open) view.show();
-  draft.focus();
+  if (!tuningBox.hidden) draft.focus({preventScroll:true});
+  else $('agentShowEpic').focus({preventScroll:true});
  }
  $('openSergey').onclick = () => openSergey({target:null,quote:''},false);
  $('article').addEventListener('sergey-open',event=>openSergey(event.detail,true));
