@@ -716,11 +716,13 @@ function renderDonorProposal(host,donor,canCopy) {
  const title=document.createElement('summary');
  title.textContent=donor.title+' · '+donor.blocks.length+' бл.';
  card.append(title);
+ card.dataset.donorId=donor.id;
  const source=document.createElement('p');
  source.textContent='Источник · '+donor.source;
  card.append(source);
- for (const block of donor.blocks) {
+ for (const [index,block] of donor.blocks.entries()) {
   const section=document.createElement('details');
+  section.dataset.donorBlock=String(index);
   const heading=document.createElement('summary');
   heading.textContent=block.title;
   section.append(heading);
@@ -744,11 +746,116 @@ function renderDonorProposal(host,donor,canCopy) {
      button.textContent='Скопировано';
     } catch (_) {alert('Выдели текст блока и скопируй вручную.');}
    };
-   section.append(button);
+   const insert=document.createElement('button');
+   insert.className='btn';
+   insert.type='button';
+   insert.textContent='Вставить блок…';
+   insert.onclick=()=>showDonorInsertion(donor,index);
+   section.append(button,insert);
   }
   card.append(section);
  }
  host.append(card);
+}
+function donorPlacement(donor) {
+ const existing=data.sections.find(section=>!section.parentId && section.title===donor.title);
+ if (existing) return {sectionId:existing.id};
+ const note=data.annotations.find(item=>item.sergey?.localReply?.donor?.id===donor.id);
+ const afterTitle=note?.sergey.localReply.message?.match(/после раздела «([^»]+)»/)?.[1];
+ const after=data.sections.find(section=>!section.parentId && section.title===afterTitle);
+ if (after) return {newAfter:after.id};
+ return {sectionId:data.blocks.find(block=>block.id===active)?.section || selectedSection || data.sections.at(-1)?.id};
+}
+modelOps.insertDonorBlock=function(doc,donorId,index,{sectionId,newAfter,before,stamp}) {
+ const donor=doc.agentDonors?.find(item=>item.id===donorId);
+ const source=donor?.blocks[index];
+ if (!source) throw Error('Блок донора недоступен.');
+ if (newAfter!==undefined) {
+  const at=doc.sections.findIndex(item=>item.id===newAfter && !item.parentId);
+  if (newAfter && at<0) throw Error('Раздел-ориентир изменился. Выбери место заново.');
+  if (doc.sections.some(item=>!item.parentId && item.title===donor.title)) {
+   throw Error('Раздел уже существует. Выбери его в списке.');
+  }
+  sectionId='section-'+stamp;
+  let insertAt=newAfter ? at+1 : doc.sections.length;
+  while (newAfter && doc.sections[insertAt]?.parentId===newAfter) insertAt++;
+  doc.sections.splice(insertAt,0,{id:sectionId,title:donor.title,shortTitle:donor.title,status:'черновик'});
+ }
+ if (!doc.sections.some(item=>item.id===sectionId)) throw Error('Раздел назначения недоступен.');
+ const target=before && before!=='start' ? doc.blocks.find(item=>item.id===before && item.section===sectionId) : null;
+ if (before && before!=='start' && !target) throw Error('Блок-ориентир изменился.');
+ const first=doc.paragraphs.findIndex(item=>item.section===sectionId);
+ const last=doc.paragraphs.findLastIndex(item=>item.section===sectionId);
+ const paragraphIndex=target ? doc.paragraphs.findIndex(item=>item.id===target.paragraphIds[0] && item.section===sectionId) :
+  before==='start' && first>=0 ? first : last>=0 ? last+1 : doc.paragraphs.length;
+ if (paragraphIndex<0) throw Error('Абзац-ориентир недоступен.');
+ const firstBlock=doc.blocks.findIndex(item=>item.section===sectionId);
+ const lastBlock=doc.blocks.findLastIndex(item=>item.section===sectionId);
+ const blockIndex=target ? doc.blocks.indexOf(target) :
+  before==='start' && firstBlock>=0 ? firstBlock : lastBlock>=0 ? lastBlock+1 : doc.blocks.length;
+ const paragraphs=source.paragraphs.map((text,i)=>({id:'p-donor-'+stamp+'-'+i,section:sectionId,text}));
+ const id='BK-DONOR-'+stamp;
+ doc.paragraphs.splice(paragraphIndex,0,...paragraphs);
+ doc.blocks.splice(blockIndex,0,{
+  id,section:sectionId,paragraphIds:paragraphs.map(item=>item.id),
+  name:source.title,shortName:source.title,summary:source.summary || '',status:'черновик',showHeading:true,
+  donorSource:{id:donorId,index,title:donor.title,source:donor.source,provenance:source.provenance || ''}
+ });
+ return {id,sectionId,paragraphId:paragraphs[0].id};
+};
+function showDonorInsertion(donor,index) {
+ if (editingText || editingBoundaries || selectingNewBlock || $('textDialog').open) {
+  return alert('Заверши текущую правку перед вставкой.');
+ }
+ const documentId=currentArticleId;
+ const block=donor.blocks[index];
+ const suggestion=donorPlacement(donor);
+ const dialog=document.createElement('dialog');
+ dialog.className='lb-compare-dialog';
+ dialog.innerHTML='<form><strong>Вставить блок</strong><p></p>'+
+  '<label class="field">Раздел<select name="destination"></select></label>'+
+  '<label class="field">Место в разделе<select name="position"></select></label>'+
+  '<div class="actions"><button class="btn primary" type="submit">Вставить блок</button>'+
+  '<button class="btn" type="button">Отмена</button></div></form>';
+ const form=dialog.querySelector('form');
+ const dest=form.elements.destination,position=form.elements.position;
+ form.querySelector('p').textContent=block.title+' · '+block.paragraphs.length+' абз.';
+ const anchor=data.sections.find(section=>section.id===suggestion.newAfter);
+ const canCreate=!data.sections.some(section=>!section.parentId && section.title===donor.title);
+ if (canCreate) dest.add(new Option('Новый раздел «'+donor.title+'»'+(anchor ? ' после «'+anchor.title+'»' : ' в конце статьи'),'new'));
+ for (const section of data.sections) dest.add(new Option((section.parentId ? '↳ ' : '')+section.title,section.id));
+ if (suggestion.sectionId && data.sections.some(section=>section.id===suggestion.sectionId)) dest.value=suggestion.sectionId;
+ function fillPositions() {
+  position.replaceChildren(new Option('В конец раздела',''));
+  position.disabled=dest.value==='new';
+  if (!position.disabled) {
+   position.add(new Option('В начало раздела','start'));
+   for (const peer of data.blocks.filter(item=>item.section===dest.value && item.paragraphIds.length)) {
+    position.add(new Option('Перед «'+(peer.name || peer.id)+'»',peer.id));
+   }
+  }
+ }
+ dest.onchange=fillPositions;
+ fillPositions();
+ form.querySelector('button[type="button"]').onclick=()=>dialog.close();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if (currentArticleId!==documentId) return alert('Документ изменился. Открой вставку заново.');
+  let inserted;
+  const target=dest.value==='new' ? {newAfter:suggestion.newAfter || ''} : {sectionId:dest.value,before:position.value};
+  if (!editorCommands.execute(doc=>{
+   inserted=modelOps.insertDonorBlock(doc,donor.id,index,{...target,stamp:crypto.randomUUID()});
+  })) return;
+  dialog.close();
+  active=inserted.id;
+  selectedSection=inserted.sectionId;
+  focusedParagraph=inserted.paragraphId;
+  render();
+  $(inserted.paragraphId)?.scrollIntoView({block:'center'});
+ };
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
 }
 function renderProcessorDonors() {
  if (leftPanel!=='donors') return;
@@ -1137,7 +1244,25 @@ function renderPassportAcceptance(block,host){
   wrap.after(bar);
  }
 }
-function enhancePassport(){const b=data.blocks.find(x=>x.id===active),box=$('passport');if(!b||!box)return;const label=document.createElement('label');label.className='check subblock-control';label.innerHTML='<input type="checkbox" id="blockIsSubblock" '+(b.subblock?'checked':'')+'> Субблок · не включать заголовок в оглавление';box.prepend(label);label.querySelector('input').onchange=e=>{editorCommands.setBlockMeta(b.id,'subblock',e.target.checked)}}
+function enhancePassport(){const b=data.blocks.find(x=>x.id===active),box=$('passport');if(!b||!box)return;const label=document.createElement('label');label.className='check subblock-control';label.innerHTML='<input type="checkbox" id="blockIsSubblock" '+(b.subblock?'checked':'')+'> Субблок · не включать заголовок в оглавление';box.prepend(label);label.querySelector('input').onchange=e=>{editorCommands.setBlockMeta(b.id,'subblock',e.target.checked)};
+ if (b.donorSource) {
+  const origin=b.donorSource;
+  const source=document.createElement('button');
+  source.type='button';
+  source.className='btn';
+  source.textContent='Источник · '+origin.source;
+  source.onclick=()=>{
+   setLeftPanel('donors');
+   const card=[...$('processorDonors').querySelectorAll('[data-donor-id]')].find(item=>item.dataset.donorId===origin.id);
+   if (!card) return;
+   card.open=true;
+   const fragment=card.querySelectorAll('[data-donor-block]')[origin.index];
+   if (fragment) fragment.open=true;
+   (fragment || card).scrollIntoView({block:'nearest'});
+  };
+  box.append(source);
+ }
+}
 $('showSubblocks').onchange=e=>{showSubblocks=e.target.checked;renderTree()};
 
 /* V3.24: tree creation/removal on a draft, validated before committing. */
