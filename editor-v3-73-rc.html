@@ -3843,7 +3843,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const epicBox=$('agentEpic');
  const workForm=$('agentWorkForm');
  const workList=$('agentWorkList');
- const workKey='living-book-agent-work-v1';
+ const legacyWorkKey='living-book-agent-work-v1';
+ const workKey=id=>'living-book-agent-work-v2:'+id;
+ const legacyOwnerKey='living-book-agent-work-owner';
  const backlogSections=[
  ["qa","Приёмка и целостность","Принимать редактор по браузерным сценариям с возможностью восстановления.","Перед стабилизацией пройти создание и редактирование блока и паспорта, перенос абзаца и блока, разделы, пустые блоки, сохранение, импорт и восстановление. Проверить порядок свободных абзацев, устойчивость их ID и замечаний, предупреждения при разрушительных операциях. Старые галочки RC считать историей реализации; отмечать приёмку по актуальной версии."],
  ["author-work","Авторское полотно","Согласовать управление структурой, статусами и вниманием автора.","Сверить старые задачи дерева, компактных панелей, фокуса плиток, содержательного оглавления, разметки и перестановок с текущими Текстом и Макетом. На примере статьи проверить фильтры слоёв и признаки абзацев, наследование статуса и готовность блока без включения черновых фрагментов. Исторические элементы интерфейса обсуждать по их назначению."],
@@ -3926,7 +3928,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const parentSelection=stages.map(()=> '');
  const utilityIds=['general','outside','incoming'];
  const parentSelect=$('agentWorkParent');
- let workStage=1, work, workBaseline, upperWork=false;
+ let workStage=0, work, workBaseline, upperWork=false, workArticleId=null;
+ const workPositions=new Map();
 
  function readAgentEpic() {
   const raw=localStorage.getItem(epicKey);
@@ -3935,29 +3938,61 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  function makeWorkItem(title,body='',objective='',source=null) {
   return {id:crypto.randomUUID(),title,body,objective,source,done:false,ready:false};
  }
- function readWork() {
-  const raw=localStorage.getItem(workKey);
-  if (raw) return completeWorkPlan(JSON.parse(raw));
-  const old=readAgentEpic();
-  const entries=stages.map(()=>[
-   {...makeWorkItem('Общее обсуждение'),id:'general'},
-   {...makeWorkItem('Вне плана'),id:'outside'}
-  ]);
-  if (old) {
-   entries[1][0].objective=old.objective || '';
-   entries[1][0].body=old.title || '';
-   for (const item of old.items || []) {
-    entries[1].push({...makeWorkItem(item.text),done:item.done});
-   }
-   const titles=['Общий Агент','Агент в редакторе плитки'];
-   for (const [index,body] of (old.sprints || []).entries()) {
-    entries[2].push(makeWorkItem(titles[index],body));
+ function processorPlanOwner() {
+  const saved=localStorage.getItem(legacyOwnerKey);
+  if (saved) return saved;
+  let owner=null, most=-1;
+  for (const entry of libraryList()) {
+   const article=libraryStoredArticle(entry.id);
+   if (!article || !/^процессор контекста(?:\s|$)/i.test(article.title.trim())) continue;
+   const count=(article.annotations || []).filter(note=>note.sergey?.request?.work).length;
+   if (count>most || (count===most && owner?.processorRevision && !article.processorRevision)) {
+    owner=article;
+    most=count;
    }
   }
-  return completeWorkPlan(entries);
+  if (owner) localStorage.setItem(legacyOwnerKey,owner.id);
+  return owner?.id;
+ }
+ function emptyWork() {
+  return stages.map(()=>[
+   {...makeWorkItem('Общее обсуждение'),id:'general'},
+   {...makeWorkItem('Вне плана'),id:'outside'},
+   {...makeWorkItem('Новые'),id:'incoming'}
+  ]);
+ }
+ function restoreWorkScopes(entries,annotations) {
+  for (const note of annotations) {
+   const scope=note.sergey?.request?.work;
+   const stage=entries[scope?.stage];
+   if (!stage || typeof scope.id!=='string' || stage.some(item=>item.id===scope.id)) continue;
+   stage.push({
+    id:scope.id,title:scope.title || 'Поручение',objective:scope.objective || '',
+    body:scope.body || '',source:scope.source || null,done:Boolean(scope.done),ready:Boolean(scope.ready)
+   });
+  }
+ }
+ function readWork(id) {
+  const key=workKey(id);
+  const raw=localStorage.getItem(key);
+  if (raw) return JSON.parse(raw);
+  const ownsProcessorPlan=id===processorPlanOwner();
+  const legacy=ownsProcessorPlan && localStorage.getItem(legacyWorkKey);
+  const entries=legacy ? JSON.parse(legacy) : emptyWork();
+  if (ownsProcessorPlan && !legacy) {
+   const old=readAgentEpic();
+   entries[1][0].objective=old.objective || '';
+   entries[1][0].body=old.title || '';
+   for (const item of old.items || []) entries[1].push({...makeWorkItem(item.text),done:item.done});
+   const titles=['Общий Агент','Агент в редакторе плитки'];
+   for (const [index,body] of (old.sprints || []).entries()) entries[2].push(makeWorkItem(titles[index],body));
+  }
+  if (ownsProcessorPlan) completeWorkPlan(entries);
+  restoreWorkScopes(entries,libraryStoredArticle(id)?.annotations || []);
+  localStorage.setItem(key,JSON.stringify(entries));
+  return entries;
  }
  function completeWorkPlan(entries) {
-  const before=JSON.stringify(entries);
   const added=addBacklogSections(entries);
   for (const stage of added) {
    if (!stage.some(item=>item.id==='incoming')) stage.push({...makeWorkItem('Новые'),id:'incoming'});
@@ -3975,8 +4010,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     for (const task of added[2]) if (!utilityIds.includes(task.id) && !task.source) task.source=previous.id;
    }
   }
-  const after=JSON.stringify(added);
-  if (before!==after || !localStorage.getItem(workKey)) localStorage.setItem(workKey,after);
   return added;
  }
  function addBacklogSections(entries) {
@@ -3991,11 +4024,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   return work[workStage].find(item=>item.id===workSelection[workStage]);
  }
  function commitWork(change) {
-  const latest=readWork();
+  if (articleId!==currentArticleId || workArticleId!==articleId) throw Error('Открой документ, которому принадлежит план.');
+  const latest=readWork(articleId);
   if (JSON.stringify(latest)!==workBaseline) throw Error('План изменился в другой вкладке. Скопируй правки и открой Агента заново.');
   change();
   const snapshot=JSON.stringify(work);
-  localStorage.setItem(workKey,snapshot);
+  localStorage.setItem(workKey(articleId),snapshot);
   workBaseline=snapshot;
  }
  function renderWork() {
@@ -4622,7 +4656,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
 
  function openSergey(fragment,local) {
-  if (local && !currentArticleId) return alert('Сначала создай или открой рукопись.');
+  if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
   view.dataset.articleId=articleId;
@@ -4635,7 +4669,19 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   let workError='';
   if (upperWork) {
    try {
-    work=readWork();
+    if (workArticleId!==articleId && workArticleId) {
+     workPositions.set(workArticleId,{stage:workStage,items:[...workSelection],parents:[...parentSelection]});
+    }
+    work=readWork(articleId);
+    if (workArticleId!==articleId) {
+     const position=workPositions.get(articleId);
+     workStage=position?.stage ?? 0;
+     for (const [index,stage] of work.entries()) {
+      workSelection[index]=stage.some(item=>item.id===position?.items[index]) ? position.items[index] : 'general';
+      parentSelection[index]=work[index-1]?.some(item=>item.id===position?.parents[index]) ? position.parents[index] : '';
+     }
+     workArticleId=articleId;
+    }
     workBaseline=JSON.stringify(work);
     renderWork();
    } catch(error) {
