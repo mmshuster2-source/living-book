@@ -687,6 +687,8 @@ function paragraphStatus(p){if(['черновик','готово','болван�
 function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
 function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRevisionControls();renderProcessorDonors();}
 let leftPanel='tree';
+let donorFilter='active';
+const donorStatuses=[['active','В работе'],['hidden','Спрятан'],['removed','Убран']];
 function setLeftPanel(panel) {
  leftPanel=panel;
  const showDonors=panel==='donors';
@@ -711,6 +713,9 @@ function normalizeDonorProposal(value) {
   provenance:typeof block.provenance==='string' ? block.provenance : '',paragraphs:[...block.paragraphs]
  }))};
 }
+function donorStatus(donor) {
+ return donorStatuses.some(([value])=>value===donor.status) ? donor.status : 'active';
+}
 function renderDonorProposal(host,donor,canCopy) {
  const card=document.createElement('details');
  const title=document.createElement('summary');
@@ -720,6 +725,23 @@ function renderDonorProposal(host,donor,canCopy) {
  const source=document.createElement('p');
  source.textContent='Источник · '+donor.source;
  card.append(source);
+ if (canCopy) {
+  const label=document.createElement('label');
+  label.className='field';
+  label.textContent='Статус';
+  const status=document.createElement('select');
+  for (const [value,text] of donorStatuses) status.add(new Option(text,value));
+  status.value=donorStatus(donor);
+  status.onchange=()=>{
+   if (!editorCommands.execute(doc=>{
+    const current=doc.agentDonors?.find(item=>item.id===donor.id);
+    if (!current) throw Error('Донор недоступен.');
+    current.status=status.value;
+   })) status.value=donorStatus(donor);
+  };
+  label.append(status);
+  card.append(label);
+ }
  for (const [index,block] of donor.blocks.entries()) {
   const section=document.createElement('details');
   section.dataset.donorBlock=String(index);
@@ -739,17 +761,19 @@ function renderDonorProposal(host,donor,canCopy) {
    const button=document.createElement('button');
    button.className='btn';
    button.type='button';
-   button.textContent='Копировать текст';
+   button.textContent='Copy';
+   button.title='Копировать текст блока';
    button.onclick=async()=>{
     try {
      await navigator.clipboard.writeText(body.textContent);
-     button.textContent='Скопировано';
+     button.title='Текст скопирован';
     } catch (_) {alert('Выдели текст блока и скопируй вручную.');}
    };
    const insert=document.createElement('button');
    insert.className='btn';
    insert.type='button';
-   insert.textContent='Вставить блок…';
+   insert.textContent='Paste';
+   insert.title='Вставить блок с выбором места';
    insert.onclick=()=>showDonorInsertion(donor,index);
    section.append(button,insert);
   }
@@ -876,8 +900,29 @@ function renderProcessorDonors() {
   panel.appendChild(button);
  }
  const donors=Array.isArray(data.agentDonors) ? data.agentDonors : [];
- for (const donor of donors) renderDonorProposal(panel,donor,true);
- if (!cards.length && !donors.length) panel.textContent='Доноров пока нет.';
+ if (donors.length) {
+  const label=document.createElement('label');
+  label.className='field';
+  label.textContent='Фильтр доноров';
+  const filter=document.createElement('select');
+  for (const [value,text] of [...donorStatuses,['all','Все']]) filter.add(new Option(text,value));
+  filter.value=donorFilter;
+  filter.onchange=()=>{
+   donorFilter=filter.value;
+   renderProcessorDonors();
+   $('donorStatusFilter')?.focus();
+  };
+  filter.id='donorStatusFilter';
+  label.append(filter);
+  panel.prepend(label);
+  const visible=donors.filter(donor=>donorFilter==='all' || donorStatus(donor)===donorFilter);
+  for (const donor of visible) renderDonorProposal(panel,donor,true);
+  if (!visible.length) {
+   const empty=document.createElement('p');
+   empty.textContent='Доноров с этим статусом нет.';
+   panel.append(empty);
+  }
+ } else if (!cards.length) panel.textContent='Доноров пока нет.';
 }
 $('leftTreeTab').onclick=()=>setLeftPanel('tree');
 $('leftDonorsTab').onclick=()=>setLeftPanel('donors');
@@ -1252,6 +1297,8 @@ function enhancePassport(){const b=data.blocks.find(x=>x.id===active),box=$('pas
   source.className='btn';
   source.textContent='Источник · '+origin.source;
   source.onclick=()=>{
+   const donor=data.agentDonors?.find(item=>item.id===origin.id);
+   if (donor && donorFilter!=='all' && donorFilter!==donorStatus(donor)) donorFilter=donorStatus(donor);
    setLeftPanel('donors');
    const card=[...$('processorDonors').querySelectorAll('[data-donor-id]')].find(item=>item.dataset.donorId===origin.id);
    if (!card) return;
