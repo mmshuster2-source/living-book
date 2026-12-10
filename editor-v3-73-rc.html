@@ -696,6 +696,60 @@ function setLeftPanel(panel) {
  $('processorDonors').hidden=!showDonors;
  if (showDonors) renderProcessorDonors();
 }
+function normalizeDonorProposal(value) {
+ if (!value || typeof value.id!=='string' || !value.id.trim() ||
+  typeof value.title!=='string' || !value.title.trim() ||
+  typeof value.source!=='string' || !value.source.trim() ||
+  !Array.isArray(value.blocks) || !value.blocks.length ||
+  value.blocks.some(block=>typeof block?.title!=='string' || !block.title.trim() ||
+   !Array.isArray(block.paragraphs) || !block.paragraphs.length ||
+   block.paragraphs.some(text=>typeof text!=='string' || !text.trim()))) {
+  throw Error('В предложении донора нужны название, источник и блоки с текстом.');
+ }
+ return {id:value.id,title:value.title,source:value.source,blocks:value.blocks.map(block=>({
+  title:block.title,summary:typeof block.summary==='string' ? block.summary : '',
+  provenance:typeof block.provenance==='string' ? block.provenance : '',paragraphs:[...block.paragraphs]
+ }))};
+}
+function renderDonorProposal(host,donor,canCopy) {
+ const card=document.createElement('details');
+ const title=document.createElement('summary');
+ title.textContent=donor.title+' · '+donor.blocks.length+' бл.';
+ card.append(title);
+ const source=document.createElement('p');
+ source.textContent='Источник · '+donor.source;
+ card.append(source);
+ for (const block of donor.blocks) {
+  const section=document.createElement('details');
+  const heading=document.createElement('summary');
+  heading.textContent=block.title;
+  section.append(heading);
+  for (const text of [block.summary,block.provenance].filter(Boolean)) {
+   const description=document.createElement('p');
+   description.textContent=text;
+   section.append(description);
+  }
+  const body=document.createElement('pre');
+  body.className='processor-donor-text';
+  body.textContent=block.paragraphs.join('\n\n');
+  section.append(body);
+  if (canCopy) {
+   const button=document.createElement('button');
+   button.className='btn';
+   button.type='button';
+   button.textContent='Копировать текст';
+   button.onclick=async()=>{
+    try {
+     await navigator.clipboard.writeText(body.textContent);
+     button.textContent='Скопировано';
+    } catch (_) {alert('Выдели текст блока и скопируй вручную.');}
+   };
+   section.append(button);
+  }
+  card.append(section);
+ }
+ host.append(card);
+}
 function renderProcessorDonors() {
  if (leftPanel!=='donors') return;
  const panel=$('processorDonors');
@@ -714,7 +768,9 @@ function renderProcessorDonors() {
   button.onclick=showRevisionReserve;
   panel.appendChild(button);
  }
- if (!cards.length) panel.textContent='Доноров пока нет.';
+ const donors=Array.isArray(data.agentDonors) ? data.agentDonors : [];
+ for (const donor of donors) renderDonorProposal(panel,donor,true);
+ if (!cards.length && !donors.length) panel.textContent='Доноров пока нет.';
 }
 $('leftTreeTab').onclick=()=>setLeftPanel('tree');
 $('leftDonorsTab').onclick=()=>setLeftPanel('donors');
@@ -3884,6 +3940,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #maketBackgroundLabel[hidden],#maketLayer[hidden] {display:none!important}
 #agentEpic[hidden],#agentTuning[hidden],#agentPanels[hidden] {display:none!important}
 #agentPanels {padding:.35rem 0}
+.processor-donor-text {white-space:pre-wrap;overflow-wrap:anywhere}
+#processorDonors details {margin:.35rem 0 .35rem .25rem}
 #recentArticleNav {position:relative;display:inline-flex;align-items:center;gap:.2rem}
 #recentArticleNav[hidden] {display:none}
 #recentArticleChoices {position:absolute;top:calc(100% + .25rem);left:0;z-index:6;min-width:14rem;max-width:calc(100vw - 2rem);max-height:45vh;overflow:auto;padding:.45rem;background:var(--bg);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 20px #243d302b}
@@ -3952,6 +4010,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
  </div>
 <h3>Переписка</h3>
+<button type="button" class="btn" id="agentLoadDonor" hidden>Загрузить предложение донора…</button>
+<input type="file" id="agentDonorFile" accept=".json,application/json" hidden>
 <div id="sergeyHistory"></div>
  </section>
 </dialog>
@@ -4541,7 +4601,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeyLocalOnly').onchange=draw;
  function noteMatches(note,state,local) {
   const item=note.sergey;
-  const replied=replies.has(note.id);
+  const replied=replies.has(note.id) || Boolean(item.localReply);
   const anchor=item.request?.anchor;
   const paragraphId=anchor && 'paragraphId' in anchor ? anchor.paragraphId : note.target;
   if (local && (!target || paragraphId!==target)) return false;
@@ -4671,7 +4731,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    addText(history, 'h3', index === 0 ? 'Абзац · '+(paragraph?.text.slice(0,70) || 'Без текста') : 'По рукописи');
    for (const note of group) {
     const record = note.sergey;
-    const reply = replies.get(note.id);
+    const reply = replies.get(note.id) || record.localReply;
     const current = data.paragraphs.find(item => item.id === note.target);
     const comparison = document.createElement('details');
     comparison.dataset.agentNote=note.id;
@@ -4704,14 +4764,32 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      };
      label.prepend(checkbox);
      comparison.open=true;
-    } else if (!record.sent) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
+    } else if (!record.sent && !record.localReply) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
     if (!reply) continue;
     if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
      const item=doc.annotations.find(entry=>entry.id===note.id);
      item.sergey.decision='Отработано';
      item.state='resolved';
     }));
-    if (reply.message) addText(comparison, 'p', reply.message);
+    if (reply.message) addText(comparison, 'p', reply.message).style.whiteSpace='pre-wrap';
+    if (reply.donor) {
+     try {
+      const donor=normalizeDonorProposal(reply.donor);
+      renderDonorProposal(comparison,donor,false);
+      const saved=data.agentDonors?.some(entry=>entry.id===donor.id);
+      action(comparison,saved ? 'Сохранено в Донорах' : 'Сохранить в Доноры',()=>{
+       if (!confirm('Сохранить материал «'+donor.title+'» в Донорах статьи «'+data.title+'»?')) return;
+       saveChange(doc=>{
+        doc.agentDonors=Array.isArray(doc.agentDonors) ? doc.agentDonors : [];
+        if (!doc.agentDonors.some(entry=>entry.id===donor.id)) doc.agentDonors.push(donor);
+        const item=doc.annotations.find(entry=>entry.id===note.id);
+        item.sergey.decision='Сохранено в Донорах';
+        item.state='resolved';
+       });
+       status.textContent='Сохранено в Донорах · '+donor.title;
+      },Boolean(saved));
+     } catch(error) {addText(comparison,'p',error.message);}
+    }
     if (upperWork && typeof reply.workContent==='string' && record.request.work) {
      addText(comparison,'strong','Предложение для содержания');
      addText(comparison,'pre',reply.workContent);
@@ -4815,6 +4893,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   }
   $('sergeyLocalOnly').checked=local;
   $('sergeyLatestLabel').hidden=!upperWork;
+  $('agentLoadDonor').hidden=!upperWork;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
   status.textContent=workError || folderStatus();
@@ -4917,6 +4996,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    const prior=work[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
    if (prior) request.work.sourceContent=prior.body;
    request.replyFormat.workContent='Необязательное полное обновление содержания выбранного пункта';
+   request.replyFormat.donor={id:'Стабильный идентификатор',title:'Название материала',source:'Документ или ссылка',blocks:[{title:'Название блока',summary:'Паспорт',provenance:'Как перенесён текст',paragraphs:['Текст абзаца']}]};
   }
   const attachment=attachments.get(attachmentKey());
   if (attachment) request.attachment=await writeScreenshot(id,attachment);
@@ -4938,6 +5018,36 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeySend').onclick=()=>perform(()=>composeRequest(false));
  $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
 
+ $('agentLoadDonor').onclick=()=>$('agentDonorFile').click();
+ $('agentDonorFile').onchange=event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if (!file) return;
+  perform(async()=>{
+   const destination=articleId;
+   const proposal=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+   if (!upperWork || articleId!==destination || currentArticleId!==destination) throw Error('Открой статью назначения и загрузи предложение снова.');
+   if (proposal?.schema!=='living-book/donor-proposal.v1') throw Error('Нужен файл предложения донора.');
+   if (proposal.articleTitle && proposal.articleTitle!==data.title) throw Error('Это предложение подготовлено для статьи «'+proposal.articleTitle+'».');
+   const donor=normalizeDonorProposal(proposal.donor);
+   if (!annotations().some(note=>note.sergey.localReply?.donor?.id===donor.id)) {
+    const selected=selectedWork();
+    const id=crypto.randomUUID().replaceAll('-','');
+    const request={
+     id,createdAt:Date.now(),message:donor.title,anchor:{paragraphId:null,quote:'',text:null},
+     work:{id:selected.id,title:selected.title,stage:workStage,parentId:parentSelection[workStage] || null}
+    };
+    saveChange(doc=>doc.annotations.push({
+     id,target:null,type:'Сергей',author:'author',text:donor.title,state:'open',
+     sergey:{request,sent:false,backlog:false,localReply:{donor,message:proposal.message || ''}}
+    }));
+   }
+   $('sergeyLatest').checked=true;
+   filter.value='all';
+   status.textContent='Предложение в переписке · '+donor.title;
+  });
+ };
+
  let readingReplies=false;
  async function refreshSergeyReplies() {
   if (!directory || readingReplies || busy || (view.open && document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
@@ -4956,7 +5066,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      const file=await handle.getFile();
      const reply=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
      if (directory!==connected || currentArticleId!==article) return;
-     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string' && typeof reply.epicSprint!=='string' && typeof reply.workContent!=='string')) continue;
+     if (reply.id!==note.id || (typeof reply.message!=='string' && typeof reply.replacement!=='string' && typeof reply.insertAfter!=='string' && typeof reply.epicSprint!=='string' && typeof reply.workContent!=='string' && !reply.donor)) continue;
      if (JSON.stringify(previous)===JSON.stringify(reply)) continue;
      replies.set(note.id,reply);
      replyTimes.set(note.id,file.lastModified);
