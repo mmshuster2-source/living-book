@@ -688,6 +688,7 @@ function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b
 function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRevisionControls();renderProcessorDonors();renderOuttakeBuffers();}
 let leftPanel='tree';
 let rightPanel='passport';
+const outtakeFilters={left:'active',right:'active'};
 let donorFilter='active';
 const donorStatuses=[['active','В работе'],['hidden','Спрятан'],['removed','Убран']];
 function setLeftPanel(panel) {
@@ -782,8 +783,26 @@ function renderOuttakeBuffers() {
   if (!visible) continue;
   const opened=new Set([...host.querySelectorAll('details[open]')].map(card=>card.dataset.outtake));
   host.replaceChildren();
-  const entries=(data.processorOuttakes || []).filter(entry=>entry.side===side).reverse();
-  if (!entries.length) host.textContent='В буфере пока нет абзацев.';
+  const filter=document.createElement('select');
+  filter.className='processor-buffer-filter';
+  filter.setAttribute('aria-label',side==='left' ? 'Фильтр буфера' : 'Фильтр Акцепта');
+  for (const [value,title] of [['active','В работе'],['hidden','Спрятанные'],['removed','Удалённые'],['all','Все']]) {
+   filter.add(new Option(title,value));
+  }
+  filter.value=outtakeFilters[side];
+  filter.onchange=()=>{
+   outtakeFilters[side]=filter.value;
+   renderOuttakeBuffers();
+   host.querySelector('select')?.focus();
+  };
+  host.append(filter);
+  const entries=(data.processorOuttakes || []).filter(entry=>entry.side===side &&
+   (filter.value==='all' || (entry.status || 'active')===filter.value)).reverse();
+  if (!entries.length) {
+   const empty=document.createElement('p');
+   empty.textContent='В буфере пока нет абзацев.';
+   host.append(empty);
+  }
   for (const [index,entry] of entries.entries()) {
    const id=entry.paragraph.id;
    const card=document.createElement('details');
@@ -807,7 +826,9 @@ function renderOuttakeBuffers() {
    const restore=document.createElement('button');
    restore.type='button';
    restore.className='btn';
-   restore.textContent='Вернуть';
+   restore.textContent='→';
+   restore.title='Вернуть на полотно';
+   restore.setAttribute('aria-label',restore.title);
    restore.onclick=()=>{
     if (!editorCommands.execute(doc=>modelOps.returnOuttake(doc,id,field.value),'none')) return;
     focusedParagraph=id;
@@ -817,7 +838,32 @@ function renderOuttakeBuffers() {
     render();
     $(id)?.scrollIntoView({block:'center'});
    };
-   card.append(title,field,restore);
+   const actions=document.createElement('div');
+   actions.className='actions processor-buffer-actions';
+   actions.append(restore);
+   const status=entry.status || 'active';
+   for (const [symbol,label,next] of [
+    ['▰',status==='hidden' ? 'Показать в буфере' : 'Спрятать',status==='hidden' ? 'active' : 'hidden'],
+    ['×',status==='removed' ? 'Восстановить в буфере' : 'Удалить',status==='removed' ? 'active' : 'removed']
+   ]) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn';
+    if (symbol==='▰') button.classList.add('processor-buffer-hide');
+    button.textContent=symbol;
+    button.title=label;
+    button.setAttribute('aria-label',label);
+    button.onclick=()=>{
+     editorCommands.execute(doc=>{
+      const stored=doc.processorOuttakes?.find(item=>item.paragraph.id===id);
+      if (!stored) throw Error('Абзац уже недоступен в буфере.');
+      stored.status=next;
+      stored.paragraph.text=field.value;
+     });
+    };
+    actions.append(button);
+   }
+   card.append(title,field,actions);
    host.append(card);
   }
  }
@@ -4204,6 +4250,9 @@ aside.left.processor-show-donors > :is(.lb-tree-fixed-head,#tree) {display:none!
 .processor-buffer {min-height:0;overflow:auto}
 .processor-buffer details {padding:.35rem 0}
 .processor-buffer textarea {display:block;box-sizing:border-box;width:100%;margin:.35rem 0;resize:vertical}
+.processor-buffer-filter {width:100%}
+.processor-buffer-actions .btn {padding:.14rem .4rem}
+.processor-buffer-hide {color:var(--muted);opacity:.55}
 #processorDonors .box {margin:.4rem 0;padding:.65rem .7rem}
 #processorDonors .box p {margin:.25rem 0 0;overflow-wrap:anywhere}
 
