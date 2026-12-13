@@ -228,9 +228,9 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra{margin:10px 0;padding:5px 0;border-top:1px solid var(--line);font:12px system-ui,Arial,sans-serif;color:var(--blue)}
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
-</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls"><button class="btn" id="libraryOpen">Библиотека</button><button class="btn" id="assemblyOpen">Монтаж</button><button class="btn" id="publicationOpen">Версия</button><button class="btn" id="issuesOpen">Выпуски</button><details class="author-only"><summary class="btn">Файлы и настройки</summary><div class="controls" style="position:absolute;right:12px;top:48px;background:white;border:1px solid var(--line);padding:12px;border-radius:8px;z-index:10"><button class="btn primary" id="export" title="Экспорт статьи в JSON">в json&gt;</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library&gt;</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
+</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen">Монтаж</button><button class="btn" id="publicationOpen">Версия</button><button class="btn" id="issuesOpen">Выпуски</button><details class="author-only library-file-menu"><summary class="btn">Файлы и настройки</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">в json&gt;</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library&gt;</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
 <div class="layout"><aside class="left" id="maketStructure"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Донор</button><button type="button" class="btn" id="leftBufferTab" aria-pressed="false">Буфер</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div><div id="processorBufferLeft" class="processor-buffer" hidden></div></aside>
-<main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><div id="recentArticleNav" hidden><button class="btn" type="button" id="recentArticleBack" aria-label="Предыдущий документ">←</button> <button class="btn" type="button" id="recentArticleFilter" aria-label="Фильтр перелистывания" aria-controls="recentArticleChoices" aria-expanded="false" title="Фильтр перелистывания">≡</button> <button class="btn" type="button" id="recentArticleForward" aria-label="Следующий документ">→</button><div id="recentArticleChoices" hidden></div></div><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="revisionReserve" hidden>Резерв</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="maketBackgroundLabel" hidden><input type="checkbox" id="maketBackground"> Фон</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><select id="maketLayer" aria-label="Слой" title="Фильтр слоёв пока недоступен" disabled hidden><option>Слой</option></select><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><div id="operationsBody" class="v3-operations"></div><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
+<main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><div id="recentArticleNav" hidden><button class="btn" type="button" id="recentArticleBack" aria-label="Предыдущий документ">←</button> <button class="btn" type="button" id="recentArticleFilter" aria-label="Фильтр перелистывания" aria-controls="recentArticleChoices" aria-expanded="false" title="Фильтр перелистывания">≡</button> <button class="btn" type="button" id="recentArticleForward" aria-label="Следующий документ">→</button><div id="recentArticleChoices" hidden></div></div><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="maketBackgroundLabel" hidden><input type="checkbox" id="maketBackground"> Фон</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><select id="maketLayer" aria-label="Слой" title="Фильтр слоёв пока недоступен" disabled hidden><option>Слой</option></select><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><div id="operationsBody" class="v3-operations"></div><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div><button class="btn" type="button" id="libraryOpen">Library</button></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right" id="maketPassport"><div class="processor-left-tabs" role="group" aria-label="Правая панель"><button type="button" class="btn" id="rightPassportTab" aria-pressed="true">Паспорт</button><button type="button" class="btn" id="rightAcceptTab" aria-pressed="false">Акцепт</button><button type="button" class="btn" id="rightReviewsTab" aria-pressed="false">Замечания</button></div><section id="operationsPanel"><div class="v337-panel-body"><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><div id="processorBufferRight" class="processor-buffer" hidden></div><details id="revisionPanel" open hidden><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
 <dialog id="integrityNoteDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong>Новое замечание по целостности</strong><button id="integrityNoteClose" class="btn" type="button">Закрыть</button></div><p class="small">Адреса одного или нескольких блоков или абзацев через запятую.</p><label class="field">Связанные фрагменты<input id="integrityNoteTargets" placeholder="BK-001, p-…"></label><div id="integrityTargetsPreview" class="integrity-target-preview" aria-live="polite"></div><label class="field">Замечание<textarea id="integrityNoteText" rows="5"></textarea></label><div class="actions"><button id="integrityNoteSave" class="btn primary" type="button">Добавить</button><button id="integrityNoteCancel" class="btn" type="button">Отмена</button></div></dialog><dialog id="integrityCompareDialog" class="lb-compare-dialog"><div class="lb-compare-head"><strong id="integrityCompareTitle">Сопоставление</strong><button id="integrityCompareClose" class="btn" type="button">Закрыть</button></div><p id="integrityCompareQuestion" class="lb-compare-question"></p><div id="integrityCompareItems"></div></dialog><div id="integrityReturnBar" class="lb-compare-return" hidden><span id="integrityReturnLabel"></span><button class="btn primary" id="integrityReturnBtn" type="button">Вернуться к сравнению</button><button class="btn" id="integrityEndBtn" type="button">Закончить</button></div><dialog id="textDialog"><div class="dialog-head"><strong id="dialogTitle">Редактирование блока</strong><button class="btn" id="dialogClose">Закрыть</button></div><div class="dialog-content"><p class="msg">Внутри одного абзаца: Enter — перенос строки; начинай строки с «- » для списка или «1. » для нумерации; **текст** — жирный. Отдельный абзац создаётся кнопкой ниже.</p><div id="dialogFields"></div></div><div class="dialog-add"><button class="btn" id="dialogAddParagraph">+ Абзац</button></div><div class="dialog-foot"><span class="small" id="dialogStatus">Изменения вступят в силу после сохранения</span><div class="controls"><button class="btn" id="dialogCancel">Отмена</button><button class="btn primary" id="dialogSave">Сохранить</button></div></div></dialog><dialog id="destinationDialog"><strong>Блок назначения</strong><p class="small">Абзац будет добавлен в конец выбранного блока.</p><select id="destinationSelect"></select><div class="actions"><button class="btn primary" id="destinationOk">Перенести</button><button class="btn" id="destinationCancel">Отмена</button></div></dialog><script id="seed" type="application/json">{
   "schema": "living-book/article.v1",
@@ -685,7 +685,7 @@ function statusClass(b){return displayBlockStatus(b)==='Лакуна'?'lacuna':d
 function setBlockStatus(id,value){return editorCommands.blockStatus(id,value)}
 function paragraphStatus(p){if(['черновик','готово','болванка'].includes(p.status))return p.status;if(p.omitFromPublication)return 'черновик';const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));return b?.status==='готово'?'готово':b?.status==='болванка'?'болванка':'черновик'}
 function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
-function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRevisionControls();renderProcessorDonors();renderOuttakeBuffers();}
+function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRecentArticleNavigation();renderProcessorDonors();renderOuttakeBuffers();}
 let leftPanel='tree';
 let rightPanel='passport';
 const outtakeFilters={left:'active',right:'active'};
@@ -1059,16 +1059,7 @@ function renderProcessorDonors() {
  const revision=data.processorRevision;
  if (source?.title) cards.push(['Основа Сборки',source.title]);
  if (revision?.snapshot?.title) cards.push(['Исходная запись Ревизии',revision.snapshot.title]);
- if (revision?.reserve?.length) {
-  cards.push(['Резерв Ревизии',revision.reserve.length+' · отложено']);
- }
  panel.innerHTML=cards.map(([label,value])=>'<section class="box"><strong>'+esc(label)+'</strong><p>'+esc(value)+'</p></section>').join('');
- if (revision?.reserve?.length) {
-  const button=document.createElement('button');
-  button.type='button';button.className='btn';button.textContent='Открыть резерв';
-  button.onclick=showRevisionReserve;
-  panel.appendChild(button);
- }
  const donors=Array.isArray(data.agentDonors) ? data.agentDonors : [];
  if (donors.length) {
   const label=document.createElement('label');
@@ -1120,7 +1111,7 @@ function jumpPassportToText() {
   });
  });
 }
-function setPassportView(value){if(value&&(editingText||editingBoundaries||selectingNewBlock))return alert('Сначала закончи редактирование текста или границ блока.');passportView=value;renderPassportBoard();renderRevisionControls()}
+function setPassportView(value){if(value&&(editingText||editingBoundaries||selectingNewBlock))return alert('Сначала закончи редактирование текста или границ блока.');passportView=value;renderPassportBoard();renderRecentArticleNavigation()}
 /* Passport metadata: change only a draft and commit after successful save. */
 modelOps.setBlockMeta=function(doc,id,field,value){
  if(!['compositionLabel','subblock'].includes(field))throw Error('Недопустимое поле');
@@ -1814,10 +1805,6 @@ function decorateAuthorParagraphs() {
     element.classList.add('processor-paragraph-text');
     const field=makeCanvasField(paragraph,block);
     element.replaceChildren(field);
-    if (data.processorRevision) {
-     const reserve=button(right,'Вынести выделенное в резерв','↪',()=>reserveCanvasSelection(field,paragraph.id));
-     reserve.onmousedown=event=>event.preventDefault();
-    }
     const actions=document.createElement('div'),moves=document.createElement('div');
     actions.className=moves.className='processor-margin-pair';
     left.append(actions,moves);
@@ -2860,9 +2847,33 @@ $('pubFbDownload').onclick=async()=>{
 };
 
 /* library v2.0 */
-const libraryDialog=document.createElement('dialog');libraryDialog.id='libraryDialog';libraryDialog.style.cssText='width:min(970px,95vw);height:min(640px,82vh);min-width:min(380px,93vw);min-height:min(280px,75vh);max-width:96vw;max-height:92vh;resize:both;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)';
-libraryDialog.innerHTML='<div class="row"><h2>Библиотека</h2></div><div class="actions"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="base">Основа</option><option value="assembly">Сборка</option></select></label></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
+const libraryDialog=document.createElement('dialog');
+libraryDialog.id='libraryDialog';
+libraryDialog.setAttribute('aria-labelledby','libraryTitle');
+libraryDialog.innerHTML='<div id="libraryHeader"><div class="row library-titlebar"><h2 id="libraryTitle">Библиотека</h2><button type="button" class="btn" id="libraryFloatingClose">Закрыть</button></div></div><div class="actions"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="base">Основа</option><option value="assembly">Сборка</option></select></label></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
 document.body.appendChild(libraryDialog);
+const libraryActions=$('libraryActions');
+$('libraryHeader').appendChild(libraryActions);
+libraryActions.hidden=false;
+$('libraryFloatingClose').onclick=()=>libraryDialog.close();
+const libraryTitlebar=libraryDialog.querySelector('.library-titlebar');
+let libraryDrag;
+libraryTitlebar.addEventListener('pointerdown',event=>{
+ if (event.button!==0 || event.target.closest('button')) return;
+ const box=libraryDialog.getBoundingClientRect();
+ libraryDrag={id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top};
+ libraryTitlebar.setPointerCapture(event.pointerId);
+ event.preventDefault();
+});
+libraryTitlebar.addEventListener('pointermove',event=>{
+ if (libraryDrag?.id!==event.pointerId) return;
+ libraryDialog.style.left=Math.max(0,Math.min(event.clientX-libraryDrag.x,innerWidth-libraryDialog.offsetWidth))+'px';
+ libraryDialog.style.top=Math.max(0,Math.min(event.clientY-libraryDrag.y,innerHeight-libraryTitlebar.offsetHeight))+'px';
+});
+libraryTitlebar.addEventListener('lostpointercapture',()=>{libraryDrag=null;});
+document.addEventListener('keydown',event=>{
+ if (event.key==='Escape' && libraryDialog.open && !$('sergeyDialog')?.open && !document.querySelector('dialog:modal')) libraryDialog.close();
+});
 function insertLibraryArticle(src,importFingerprint) {
  if (!validArticle(src)) throw Error('Не подходит формат статьи');
  const before=localStorage.getItem(libraryIndexKey);
@@ -2944,46 +2955,16 @@ function createLibraryRevision(id) {
   return openLibraryArticle(insertLibraryArticle(copy));
  } catch(error) {alert('Не удалось создать Ревизию. '+error.message);}
 }
-function cutRevisionSelection(doc,paragraphId,start,end,expected) {
- const paragraph=doc.paragraphs.find(item=>item.id===paragraphId);
- if (!doc.processorRevision || !paragraph || paragraph.text!==expected) throw Error('Текст изменился. Выдели фрагмент заново.');
- const text=expected.slice(start,end);
- if (!Number.isInteger(start) || !Number.isInteger(end) || start<0 || end>expected.length || end<=start || !text.trim()) {
-  throw Error('Выдели фрагмент в абзаце.');
- }
- doc.processorRevision.reserve.push({
-  id:crypto.randomUUID(),paragraphId,sectionId:paragraph.section,
-  blockId:doc.blocks.find(item=>item.paragraphIds.includes(paragraphId))?.id,
-  start,text,createdAt:new Date().toISOString()
- });
- paragraph.text=expected.slice(0,start)+expected.slice(end);
-}
-function reserveCanvasSelection(field,paragraphId) {
- const {selectionStart,selectionEnd,value}=field;
- if (!value.slice(selectionStart,selectionEnd).trim()) return alert('Выдели фрагмент в абзаце.');
- field.blur();
- if (!editorCommands.execute(doc=>cutRevisionSelection(doc,paragraphId,selectionStart,selectionEnd,value),'none')) return;
- focusedParagraph=paragraphId;
- render();
- const updated=$(paragraphId)?.querySelector('.processor-canvas-field');
- updated?.focus();
- updated?.setSelectionRange(selectionStart,selectionStart);
-}
-function renderRevisionControls() {
- renderRecentArticleNavigation();
- const button=$('revisionReserve');
- if (!button) return;
- button.hidden=!data.processorRevision || readerMode || passportView;
- button.textContent='Резерв'+(data.processorRevision?.reserve.length?' · '+data.processorRevision.reserve.length:'');
-}
-function showRevisionReserve() {
- if (!data.processorRevision) return;
+function showRevisionHistory(article) {
+ const revision=article.processorRevision;
+ if (!revision) return;
+ const reserve=Array.isArray(revision.reserve) ? revision.reserve : [];
  const dialog=document.createElement('dialog');
  dialog.className='lb-compare-dialog';
  const panel=document.createElement('div');
  panel.className='lb-compare-head';
  const title=document.createElement('strong');
- title.textContent='Резерв Ревизии';
+ title.textContent='История Ревизии';
  panel.appendChild(title);
  function button(host,label,action) {
   const item=document.createElement('button');
@@ -2992,23 +2973,26 @@ function showRevisionReserve() {
  }
  button(panel,'Закрыть',()=>dialog.close());
  dialog.appendChild(panel);
- button(dialog,'Скачать снимок исходной записи',()=>{
-  const snapshot=data.processorRevision.snapshot;
+ const snapshot=revision.snapshot;
+ if (snapshot) button(dialog,'Скачать снимок исходной записи',()=>{
   downloadPublication('revision-source-'+snapshot.id+'.json',JSON.stringify(snapshot,null,2),'application/json');
  });
- if (!data.processorRevision.reserve.length) {
-  const empty=document.createElement('p');empty.textContent='Резерв пока пуст.';dialog.appendChild(empty);
+ if (!reserve.length) {
+  const empty=document.createElement('p');empty.textContent='Сохранённых выносов нет.';dialog.appendChild(empty);
  }
- for (const entry of [...data.processorRevision.reserve].reverse()) {
+ for (const entry of [...reserve].reverse()) {
   const card=document.createElement('section');
   const source=document.createElement('p');
-  source.textContent=data.blocks.find(block=>block.id===entry.blockId)?.name ||
-   data.sections.find(section=>section.id===entry.sectionId)?.title || 'Абзац';
+  source.textContent=article.blocks.find(block=>block.id===entry.blockId)?.name ||
+   article.sections.find(section=>section.id===entry.sectionId)?.title || 'Абзац';
   const text=document.createElement('textarea');
   text.readOnly=true;text.value=entry.text;text.setAttribute('aria-label','Фрагмент резерва');
   card.append(source,text);
-  button(card,'К месту выноса',()=>{
+  if (article.paragraphs.some(paragraph=>paragraph.id===entry.paragraphId)) button(card,'К месту выноса',()=>{
+   if (currentArticleId!==article.id && !openLibraryArticle(article.id)) return;
    dialog.close();
+   libraryDialog.close();
+   setPassportView(false);
    const field=$(entry.paragraphId)?.querySelector('.processor-canvas-field');
    field?.focus();
    field?.setSelectionRange(entry.start,entry.start);
@@ -3019,7 +3003,6 @@ function showRevisionReserve() {
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.showModal();
 }
-$('revisionReserve').onclick=showRevisionReserve;
 
 function chooseLibraryProcess(id) {
  const article=libraryStoredArticle(id);
@@ -3033,7 +3016,7 @@ function chooseLibraryProcess(id) {
     '<button class="btn" value="continue:'+esc(entry.id)+'">'+esc(revisionLibraryLabel(article))+'</button>').join('')+'</div>'
   : '<div class="actions"><button class="btn" value="create-revision">Создать ревизию</button></div>';
  menu.innerHTML='<form method="dialog"><strong>'+esc(article.title)+'</strong><div class="actions">'+
-  (isRevision ? '<button class="btn primary" value="open">Открыть в Ревизии</button>'
+  (isRevision ? '<button class="btn primary" value="open">Открыть в Ревизии</button><button class="btn" value="revision-history">История Ревизии</button>'
    : '<button class="btn primary" value="open">Открыть в Основе</button><button class="btn" value="layout">Макет</button>'+
      '<button class="btn" value="assembly">Монтаж</button>')+
   '<button class="btn" value="cancel">Отмена</button></div>'+(isRevision?'':revisionActions)+'</form>';
@@ -3042,6 +3025,7 @@ function chooseLibraryProcess(id) {
   const process=menu.returnValue;
   menu.remove();
   if (process==='open') return openLibraryArticle(id);
+  if (process==='revision-history' && isRevision) return showRevisionHistory(article);
   if (isRevision) return;
   if (process==='create-revision') return createLibraryRevision(id);
   if (process.startsWith('continue:')) {
@@ -3213,7 +3197,7 @@ function deleteLibraryArticle(id){
  }catch(e){alert('Ошибка удаления: '+e.message+'. Проверь резервную копию и каталог.')}
 }
 $('libSearch').oninput=renderLibrary;$('libView').onchange=renderLibrary;$('libSort').onchange=renderLibrary;
-$('libraryOpen').onclick=()=>{renderLibrary();libraryDialog.showModal()};
+$('libraryOpen').onclick=()=>{renderLibrary();if(!libraryDialog.open)libraryDialog.show()};
 // Shortcut entry: show the author library without altering the active manuscript.
 if(new URLSearchParams(location.search).get('view')==='library'){$('libraryOpen').click()}
 
@@ -4145,7 +4129,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:4.5rem}
 
 .processor-draft-marker {color:#825927;font-size:.8rem}
 body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
-#sergeyDialog {position:fixed;margin:0;left:max(8px,calc(100vw - min(92vw,680px) - 16px));right:auto;top:68px;width:min(92vw,680px);z-index:30;resize:vertical;box-shadow:0 12px 45px #243d3038}
+#sergeyDialog {position:fixed;margin:0;left:max(8px,calc(100vw - min(92vw,680px) - 16px));right:auto;top:68px;width:min(92vw,680px);z-index:80;resize:vertical;box-shadow:0 12px 45px #243d3038}
 #sergeyDialog .lb-compare-head {position:sticky;top:0;touch-action:none;user-select:none;cursor:move;background:var(--bg);z-index:1}
 #sergeyGpt {border-radius:999px;font-weight:700}
 
@@ -4164,6 +4148,21 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
 .processor-paragraph:not(:hover):not(:focus-within) .processor-margin-button {opacity:.44}
 .processor-paragraph .processor-margin-button:disabled {opacity:.24}
 #sergeyDialog {max-width:calc(100vw - 16px)}
+#libraryOpen {margin-left:auto}
+#libraryActions[hidden] {display:none}
+#libraryDialog {
+ position:fixed;inset:auto;top:clamp(4px,9vh,90px);left:max(8px,calc((100vw - 970px)/2));margin:0;
+ box-sizing:border-box;width:min(970px,calc(100vw - 16px));height:min(640px,82vh);
+ min-width:min(360px,calc(100vw - 16px));min-height:min(240px,80vh);
+ max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);resize:both;overflow:auto;
+ z-index:45;border:1px solid var(--line);border-radius:12px;padding:16px 24px 24px;
+ background:var(--bg);color:var(--ink);box-shadow:0 10px 38px #243d3038
+}
+#libraryHeader {position:sticky;top:0;background:var(--bg);padding-bottom:.5rem;z-index:1}
+.library-titlebar {display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none}
+.library-titlebar h2 {margin:.25rem 0}
+.library-file-menu {position:relative}
+.library-file-actions {position:absolute;top:calc(100% + 4px);left:0;z-index:2;width:max-content;max-width:75vw;background:var(--bg);border:1px solid var(--line);padding:8px;border-radius:8px}
 #sergeyWidthGrip {
  position:sticky;top:1.4rem;float:left;margin-left:-13px;margin-right:4px;
  border-radius:4px;padding:.25rem .08rem;cursor:ew-resize;touch-action:none;
@@ -4193,7 +4192,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
 .library-row-actions {display:flex;flex-wrap:nowrap;gap:4px}
 .library-row-actions .btn {min-width:1.75rem;padding:.2rem .34rem}
 .library-process-dialog .actions {display:flex;flex-wrap:wrap;margin-top:.7rem;gap:.4rem}
-#revisionReserve[hidden]{display:none}
 .lb-compare-dialog section > textarea[readonly]{display:block;width:100%;min-height:4rem;resize:vertical}
 .processor-block-selection .processor-paragraph > :is(p,.lb-table-container) {cursor:pointer}
 .processor-block-selection .processor-paragraph > p.marked {background:#edf1e2!important;box-shadow:inset 3px 0 #729460!important}
@@ -5021,7 +5019,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  };
  function draw() {
   const paragraph = data.paragraphs.find(item => item.id === target);
-  $('sergeyAnchor').hidden=upperWork;
+  $('sergeyAnchor').hidden=upperWork && !paragraph;
   $('sergeyAnchor').textContent = paragraph
    ? (quote ? 'Цитата · '+quote : 'Абзац · '+paragraph.text.slice(0, 130))
    : 'Поручение ко всей статье.';
@@ -5284,14 +5282,23 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    status.textContent = 'Вставь в чат команду «См. Агент».';
   }
  };
- $('article').addEventListener('click', () => {
-  if (!view.open || upperWork || busy || currentArticleId !== articleId) return;
-  const fragment = selectedFragment();
-  if (target === fragment.target && quote === fragment.quote) return;
-  ({target, quote} = fragment);
-  draft.value = drafts.get(articleId+'|'+target) || '';
+ function selectAgentAnchor(fragment) {
+  if (!view.open || busy || currentArticleId !== articleId || !fragment.target) return;
+  if (target===fragment.target && quote===fragment.quote) return;
+  ({target,quote}=fragment);
+  if (!upperWork) draft.value=drafts.get(attachmentKey()) || '';
   draw();
+ }
+ $('article').addEventListener('click',event=>{
+  const heading=event.target.closest('[data-block-heading]');
+  const block=heading && data.blocks.find(item=>item.id===heading.dataset.blockHeading);
+  selectAgentAnchor(block ? {target:block.paragraphIds[0],quote:''} : selectedFragment());
  });
+ $('passportBoard').addEventListener('click',event=>{
+  const tile=event.target.closest('[data-tile]');
+  const block=tile && data.blocks.find(item=>item.id===tile.dataset.tile);
+  if (block) selectAgentAnchor({target:block.paragraphIds[0],quote:''});
+ },true);
 
  document.addEventListener('keydown',event=>{
   if (event.key!=='Escape' || !view.open || busy || document.querySelector('dialog:modal')) return;
