@@ -2898,11 +2898,77 @@ storyDialog.setAttribute('aria-labelledby','storyTitle');
 storyDialog.innerHTML='<div class="lb-compare-head"><strong id="storyTitle">Story</strong><button type="button" class="btn" id="storyClose">Закрыть</button></div>'+
  '<div class="story-layout"><nav id="storyTree" aria-label="История статьи"></nav><section id="storyLinks" aria-label="Связи"></section></div>'+
  '<div class="actions"><button type="button" class="btn primary" id="storyOpenNode">Открыть</button><button type="button" class="btn" id="storyAgentNode">Агент статьи</button>'+
- '<label>Создать <select id="storyCreateKind"><option value="snapshot">Версию</option><option value="branch">Ответвление</option><option value="revision">Ревизию</option><option value="issue">Выпуск</option><option value="collection">Подборку (Монтаж)</option><option value="publication">Комплект публикации</option><option disabled>Перевод (позже)</option><option disabled>Вёрстку (позже)</option></select></label>'+
- '<button type="button" class="btn" id="storyCreate">Создать</button></div><p id="storyStatus" role="status"></p>';
+ '<label>Создать <select id="storyCreateKind"><option value="snapshot">Версию</option><option value="branch">Ответвление</option><option value="revision">Ревизию</option><option value="issue">Выпуск</option><option value="collection">Подборку (Монтаж)</option><option value="publication">Комплект публикации</option><option value="translation">Перевод</option><option value="layout">Вёрстку</option></select></label>'+
+ '<button type="button" class="btn" id="storyCreate">Создать</button><input type="file" id="storyArtifactFile" hidden></div><p id="storyStatus" role="status"></p>';
 document.body.appendChild(storyDialog);
 const storyLinkTypes={relates:'Связано с',used:'Материал использован в',derived:'Создано из'};
-let storyArticleId,storyNode;
+let storyArticleId,storyNode,pendingStoryArtifact;
+const storyArtifactNames={translation:'Перевод',layout:'Вёрстка'};
+function storyArtifactStorage(mode,operation){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('living-book-story-files',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('files');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result;
+   const transaction=db.transaction('files',mode);
+   const request=operation(transaction.objectStore('files'));
+   transaction.oncomplete=()=>{db.close();resolve(request.result);};
+   transaction.onabort=()=>{db.close();reject(transaction.error);};
+  };
+ });
+}
+async function openStoryArtifact(article,artifact){
+ const file=await storyArtifactStorage('readonly',files=>files.get(artifact.id));
+ if(!file) throw Error('Файл не найден в этом браузере. Нужен исходный файл.');
+ if(libraryIsTrashed(article.id)) throw Error('Статья в корзине.');
+ const preview=document.createElement('dialog');
+ preview.className='lb-compare-dialog';
+ const head=document.createElement('div');head.className='lb-compare-head';
+ const title=document.createElement('strong');title.textContent=storyArtifactNames[artifact.kind]+' · '+artifact.name;
+ const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='Закрыть';close.onclick=()=>preview.close();
+ head.append(title,close);preview.append(head);
+ const download=document.createElement('a');
+ download.className='btn';download.textContent='Скачать файл';
+ const url=URL.createObjectURL(file);
+ download.href=url;download.download=artifact.name;preview.append(download);
+ if(/\.html?$/i.test(artifact.name)){
+  const frame=document.createElement('iframe');
+  frame.title=artifact.name;frame.setAttribute('sandbox','');
+  frame.style.cssText='width:100%;height:55vh;border:1px solid var(--line);margin-top:.6rem';
+  frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:">'+await file.text();
+  preview.append(frame);
+ }else if(/\.(md|txt|json)$/i.test(artifact.name)){
+  const content=document.createElement('pre');content.textContent=await file.text();content.style.whiteSpace='pre-wrap';preview.append(content);
+ }
+ document.body.append(preview);
+ preview.addEventListener('close',()=>{URL.revokeObjectURL(url);preview.remove();},{once:true});
+ preview.showModal();
+}
+$('storyArtifactFile').onchange=async event=>{
+ const file=event.target.files[0],proposal=pendingStoryArtifact;
+ event.target.value='';pendingStoryArtifact=null;
+ if(!file || !proposal) return;
+ const id=crypto.randomUUID();
+ let savedFile=false;
+ try{
+  if(!libraryStoredArticle(proposal.articleId)) throw Error('Исходная статья недоступна.');
+  await storyArtifactStorage('readwrite',files=>files.add(file,id));
+  savedFile=true;
+  storyUpdate(proposal.articleId,doc=>{
+   if(proposal.from.kind==='snapshot' && !doc.storySnapshots?.some(point=>point.id===proposal.from.id)) throw Error('Исходная версия недоступна.');
+   if(proposal.from.kind==='artifact' && !doc.storyArtifacts?.some(item=>item.id===proposal.from.id)) throw Error('Исходный материал недоступен.');
+   (doc.storyArtifacts??=[]).push({id,kind:proposal.kind,from:proposal.from,name:file.name,createdAt:new Date().toISOString()});
+  });
+  savedFile=false;
+  if(storyDialog.open){
+   openStory(proposal.articleId);storyNode={kind:'artifact',id};renderStory();
+  }
+ }catch(error){
+  if(savedFile) await storyArtifactStorage('readwrite',files=>files.delete(id)).catch(()=>{});
+  $('storyStatus').textContent=error.message;
+ }
+};
 function openStory(id){
  if(!libraryStoredArticle(id)) return alert('Статья недоступна.');
  storyArticleId=id;
@@ -2914,6 +2980,7 @@ function openStory(id){
 function storyUpdate(id,mutate){
  const key=storageKeyFor(id);
  const raw=localStorage.getItem(key);
+ if(libraryIsTrashed(id)) throw Error('Статья в корзине.');
  if(!raw || (id===currentArticleId && (staleEditor || raw!==loadedSnapshot))) throw Error('Статья изменилась. Открой её заново.');
  const article=JSON.parse(raw);
  mutate(article);
@@ -2922,7 +2989,7 @@ function storyUpdate(id,mutate){
  if(id===currentArticleId){data=article;loadedSnapshot=result.snapshot;}
 }
 function storySnapshot(article,id,label){
- const {storySnapshots,storyLinks,publications,issues,...content}=article;
+ const {storySnapshots,storyLinks,storyArtifacts,publications,issues,...content}=article;
  return {id,label,createdAt:new Date().toISOString(),content:{...content,publications:[],issues:[]}};
 }
 function storyBranch(snapshot,originId,id,title){
@@ -2952,7 +3019,21 @@ function renderStory(){
  text(tree,'h3','История');
  if(parent?.articleId && byId.has(parent.articleId)) node('Источник · '+byId.get(parent.articleId).title,{kind:'article',id:parent.articleId});
  node(article.title,{kind:'article',id:article.id});
- for(const snapshot of article.storySnapshots || []) node(snapshot.label,{kind:'snapshot',id:snapshot.id},true);
+ const artifacts=article.storyArtifacts || [];
+ const shown=new Set();
+ function artifactNodes(kind,id){
+  for(const item of artifacts.filter(item=>item.from?.kind===kind && item.from.id===id)){
+   if(shown.has(item.id)) continue;
+   shown.add(item.id);
+   node(storyArtifactNames[item.kind]+' · '+item.name,{kind:'artifact',id:item.id},true);
+   artifactNodes('artifact',item.id);
+  }
+ }
+ for(const snapshot of article.storySnapshots || []){
+  node(snapshot.label,{kind:'snapshot',id:snapshot.id},true);
+  artifactNodes('snapshot',snapshot.id);
+ }
+ artifactNodes('article',article.id);
  for(const item of entries){
   const origin=item.storyOrigin?.articleId || item.processorRevision?.sourceId || item.assemblySource?.articleId;
   if(origin===article.id) node('Ответвление · '+item.title,{kind:'article',id:item.id},true);
@@ -2961,7 +3042,11 @@ function renderStory(){
  const selected=storyNode.kind==='article' ? byId.get(storyNode.id) : article;
  const snapshot=(article.storySnapshots || []).find(item=>item.id===storyNode.id);
  text(links,'h3','Связи');
- if(snapshot){
+ const artifact=storyNode.kind==='artifact' && artifacts.find(item=>item.id===storyNode.id);
+ if(artifact){
+  const origin=artifact.from.kind==='snapshot' ? (article.storySnapshots || []).find(point=>point.id===artifact.from.id)?.label : artifact.from.kind==='artifact' ? artifacts.find(item=>item.id===artifact.from.id)?.name : article.title;
+  text(links,'p',storyArtifactNames[artifact.kind]+' из · '+(origin || 'Источник отсутствует'));
+ }else if(snapshot){
   text(links,'p','Снимок статьи · '+new Date(snapshot.createdAt).toLocaleDateString('ru-RU'));
   for(const child of entries.filter(item=>item.storyOrigin?.articleId===article.id && item.storyOrigin?.snapshotId===snapshot.id)){
    button(links,'Ответвление · '+child.title,()=>openStory(child.id));
@@ -3028,7 +3113,7 @@ function renderStory(){
  }
  $('storyOpenNode').disabled=!selected;
  $('storyAgentNode').disabled=storyNode.kind!=='article';
- $('storyCreateKind').value=snapshot ? 'branch' : 'snapshot';
+ $('storyCreateKind').value=artifact ? 'layout' : snapshot ? 'branch' : 'snapshot';
  $('storyCreate').disabled=storyNode.kind==='issues';
 }
 function storyRun(run){
@@ -3056,7 +3141,10 @@ function storyOpenSnapshot(snapshot){
 $('storyClose').onclick=()=>storyDialog.close();
 $('storyOpenNode').onclick=()=>storyRun(()=>{
  const article=libraryStoredArticle(storyArticleId);
- if(storyNode.kind==='snapshot'){
+ if(storyNode.kind==='artifact'){
+  const artifact=article.storyArtifacts?.find(item=>item.id===storyNode.id);
+  if(artifact) openStoryArtifact(article,artifact).catch(error=>{$('storyStatus').textContent=error.message;});
+ }else if(storyNode.kind==='snapshot'){
   const snapshot=article.storySnapshots.find(item=>item.id===storyNode.id);
   if(snapshot) storyOpenSnapshot(snapshot);
  }else if(openLibraryArticle(storyNode.id)){
@@ -3075,6 +3163,11 @@ $('storyCreate').onclick=()=>storyRun(()=>{
  const id=storyNode.kind==='article' ? storyNode.id : storyArticleId;
  const article=libraryStoredArticle(id);
  if(!article) throw Error('Статья недоступна.');
+ if(kind==='translation' || kind==='layout'){
+  pendingStoryArtifact={articleId:id,kind,from:{...storyNode}};
+  $('storyArtifactFile').click();
+  return;
+ }
  if(kind==='snapshot'){
   if(storyNode.kind!=='article') throw Error('Выбери рабочую статью.');
   const label=prompt('Название версии','Версия '+new Date().toLocaleDateString('ru-RU'));
