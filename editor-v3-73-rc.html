@@ -228,7 +228,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra{margin:10px 0;padding:5px 0;border-top:1px solid var(--line);font:12px system-ui,Arial,sans-serif;color:var(--blue)}
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
-</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen" hidden>Монтаж</button><button class="btn" id="publicationOpen" hidden>Версия</button><button class="btn" id="issuesOpen" hidden>Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
+</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen" hidden>Монтаж</button><button class="btn" id="publicationOpen" hidden>Версия</button><button class="btn" id="issuesOpen" hidden>Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><button type="button" class="btn" id="libraryTrashOpen">Корзина</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
 <div class="layout"><aside class="left" id="maketStructure"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Донор</button><button type="button" class="btn" id="leftBufferTab" aria-pressed="false">Буфер</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div><div id="processorBufferLeft" class="processor-buffer" hidden></div></aside>
 <main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><div id="recentArticleNav" hidden><button class="btn" type="button" id="recentArticleBack" aria-label="Предыдущий документ">←</button> <button class="btn" type="button" id="recentArticleFilter" aria-label="Фильтр перелистывания" aria-controls="recentArticleChoices" aria-expanded="false" title="Фильтр перелистывания">≡</button> <button class="btn" type="button" id="recentArticleForward" aria-label="Следующий документ">→</button><div id="recentArticleChoices" hidden></div></div><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="maketBackgroundLabel" hidden><input type="checkbox" id="maketBackground"> Фон</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><select id="maketLayer" aria-label="Слой" title="Фильтр слоёв пока недоступен" disabled hidden><option>Слой</option></select><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><div id="operationsBody" class="v3-operations"></div><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div><button class="btn" type="button" id="libraryOpen">Library</button></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right" id="maketPassport"><div class="processor-left-tabs" role="group" aria-label="Правая панель"><button type="button" class="btn" id="rightPassportTab" aria-pressed="true">Паспорт</button><button type="button" class="btn" id="rightAcceptTab" aria-pressed="false">Акцепт</button><button type="button" class="btn" id="rightReviewsTab" aria-pressed="false">Замечания</button></div><section id="operationsPanel"><div class="v337-panel-body"><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><div id="processorBufferRight" class="processor-buffer" hidden></div><details id="revisionPanel" open hidden><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
@@ -340,8 +340,22 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 'use strict';const seed=JSON.parse(document.getElementById('seed').textContent);const libraryPrefix='living-book-v3-0-article:',libraryIndexKey='living-book-v3-0-index',libraryActiveKey='living-book-v3-0-active';
 function validArticle(o){return o&&o.schema===seed.schema&&Array.isArray(o.paragraphs)&&Array.isArray(o.sections)&&Array.isArray(o.blocks)}
 function articleId(){return 'article-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
-function libraryList(){try{const v=JSON.parse(localStorage.getItem(libraryIndexKey)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
-function libraryStoreIndex(items){localStorage.setItem(libraryIndexKey,JSON.stringify(items))}
+function readLibraryIndex() {
+ const items=JSON.parse(localStorage.getItem(libraryIndexKey)||'[]');
+ if(!Array.isArray(items)) throw Error('Каталог библиотеки повреждён.');
+ return items;
+}
+function libraryList() {
+ try {return readLibraryIndex().filter(entry=>!entry.trashedAt);} catch {return [];}
+}
+function libraryIsTrashed(id) {
+ try {return readLibraryIndex().some(entry=>entry.id===id && entry.trashedAt);} catch {return true;}
+}
+function libraryStoreIndex(items) {
+ const trash=readLibraryIndex().filter(entry=>entry.trashedAt);
+ const ids=new Set(items.map(entry=>entry.id));
+ localStorage.setItem(libraryIndexKey,JSON.stringify([...items,...trash.filter(entry=>!ids.has(entry.id))]));
+}
 function recentLibraryArticles() {
  const historyKey='living-book-recent-articles';
  let history=[];
@@ -441,7 +455,7 @@ function renderRecentArticleNavigation() {
 let contentLayerFilter=new Set(['popular','details','examples','data']);
 const layerItems=[['popular','Основное'],['details','Детали'],['examples','Примеры'],['data','Данные']];
 let currentArticleId=localStorage.getItem(libraryActiveKey),key=currentArticleId?libraryPrefix+currentArticleId:'',data;
-if(currentArticleId){try{data=JSON.parse(localStorage.getItem(key)||'null')}catch{}}
+if(currentArticleId&&!libraryIsTrashed(currentArticleId)){try{data=JSON.parse(localStorage.getItem(key)||'null')}catch{}}
 if(!validArticle(data)){data=structuredClone(seed);data.id=articleId();data.title='Новая статья';data.sections=[];data.paragraphs=[];data.blocks=[];data.annotations=[];data.placeholders=[];currentArticleId=null;key=''}
 function storageKeyFor(id){return libraryPrefix+id}
 
@@ -465,6 +479,7 @@ function persistArticleSnapshot(storage,articleKey,expectedSnapshot,article){
 }
 function save(){
  if(!currentArticleId){alert('Сначала создай статью в библиотеке или импортируй JSON.');return false}
+ if(libraryIsTrashed(currentArticleId)){alert('Статья в корзине. Восстанови её перед сохранением.');return false}
  if(staleEditor){alert('Данные изменены в другой вкладке. Сохранение заблокировано. Экспортируй JSON и обнови страницу.');return false}
  const result=persistArticleSnapshot(localStorage,key,loadedSnapshot,data);
  if(!result.ok){
@@ -3111,7 +3126,7 @@ function insertLibraryArticle(src,importFingerprint) {
  if (!validArticle(src)) throw Error('Не подходит формат статьи');
  const before=localStorage.getItem(libraryIndexKey);
  const items=libraryList();
- const inUse=id=>items.some(entry=>entry.id===id) || localStorage.getItem(storageKeyFor(id))!==null;
+ const inUse=id=>items.some(entry=>entry.id===id) || libraryIsTrashed(id) || localStorage.getItem(storageKeyFor(id))!==null;
  let id=src.id;
  if (typeof id!=='string' || !/^article-[\w-]+$/.test(id) || inUse(id)) {
   do {id=articleId();} while (inUse(id));
@@ -3138,7 +3153,7 @@ function insertLibraryArticle(src,importFingerprint) {
   throw error;
  }
 }
-function openLibraryArticle(id,remember=true){if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');if(remember)rememberLibraryArticle(id);currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;selectingNewBlock=false;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;document.body.classList.remove('reader-mode');pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
+function openLibraryArticle(id,remember=true){if(libraryIsTrashed(id))return alert('Статья в корзине. Сначала восстанови её.');if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');if(remember)rememberLibraryArticle(id);currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;selectingNewBlock=false;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;document.body.classList.remove('reader-mode');pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
 
 
 function createRevisionCopy(source,id,createdAt) {
@@ -3157,6 +3172,7 @@ function createRevisionCopy(source,id,createdAt) {
  return copy;
 }
 function libraryStoredArticle(id) {
+ if(libraryIsTrashed(id))return null;
  try {
   const article=JSON.parse(localStorage.getItem(storageKeyFor(id)) || 'null');
   return validArticle(article) ? article : null;
@@ -3294,7 +3310,7 @@ function renderLibrary(){
  const items=all.filter(x=>(!type||libraryStoredArticle(x.id)?.libraryRole===type) && (x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
  if(sort!=='manual')items.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):(b.updatedAt||'').localeCompare(a.updatedAt||''));
  $('libCount').textContent='Статей: '+items.length+' из '+all.length;
- const actions=x=>{const history='<button class="btn" data-lib-story="'+esc(x.id)+'" title="Story" aria-label="Story">↺</button>';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';};
+ const actions=x=>{const history='<button class="btn" data-lib-story="'+esc(x.id)+'" title="Story" aria-label="Story">↺</button>';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="В корзину" aria-label="В корзину">×</button></div>';};
  const title=x=>{
   const role=libraryRoleNames[libraryStoredArticle(x.id)?.libraryRole] || 'Без типа';
   const date=new Date(x.updatedAt);
@@ -3377,31 +3393,106 @@ function moveLibraryArticle(id,direction){
  [idx[at],idx[next]]=[idx[next],idx[at]];
  try{libraryStoreIndex(idx);renderLibrary()}catch(e){alert('Не удалось изменить порядок: '+e.message)}
 }
+function libraryTrashKey(id){return 'living-book-trash:'+id;}
+function moveLibraryTrash(id,toTrash) {
+ const before=localStorage.getItem(libraryIndexKey);
+ const all=readLibraryIndex();
+ const entry=all.find(item=>item.id===id);
+ if(!entry || toTrash===Boolean(entry.trashedAt)) throw Error('Состояние статьи уже изменилось.');
+ const from=toTrash ? storageKeyFor(id) : libraryTrashKey(id);
+ const to=toTrash ? libraryTrashKey(id) : storageKeyFor(id);
+ const raw=localStorage.getItem(from);
+ if(!raw) throw Error('Данные статьи не найдены.');
+ const prior=localStorage.getItem(to);
+ if(prior!==null && prior!==raw) throw Error('Обнаружена другая запись с тем же идентификатором.');
+ if(prior===null) localStorage.setItem(to,raw);
+ try {
+  if(localStorage.getItem(to)!==raw || localStorage.getItem(from)!==raw ||
+   localStorage.getItem(libraryIndexKey)!==before) throw Error('Данные изменились. Повтори операцию.');
+  if(toTrash) entry.trashedAt=new Date().toISOString();
+  else delete entry.trashedAt;
+  localStorage.setItem(libraryIndexKey,JSON.stringify(all));
+ } catch(error) {
+  if(prior===null && localStorage.getItem(to)===raw) localStorage.removeItem(to);
+  throw error;
+ }
+ try {localStorage.removeItem(from);} catch(_) {}
+}
 function deleteLibraryArticle(id){
- const idx=libraryList(),entry=idx.find(x=>x.id===id);
+ const entry=libraryList().find(item=>item.id===id);
  if(!entry)return alert('Статья не найдена');
- if(staleEditor&&id===currentArticleId)return alert('Открытая статья изменена в другой вкладке. Удаление заблокировано.');
- if(id===currentArticleId&&(editingText||editingBoundaries||$('textDialog').open))return alert('Заверши редактирование перед удалением.');
- const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Файл статьи не найден; удаление не выполнено.');
- let obj;try{obj=JSON.parse(raw);if(!validArticle(obj))throw Error('Повреждённые данные')}catch(e){return alert(e.message)}
- if(!confirm('Удалить статью «'+entry.title+'» из библиотеки этого браузера? Публикации на GitHub не затрагиваются.'))return;
- // Ensure that the user gets a standalone copy before local data are removed.
- downloadPublication('deleted-article-'+id+'.json',raw,'application/json');
- if(!confirm('Резервная копия статьи отправлена на скачивание. Подтверди окончательное удаление локальной статьи «'+entry.title+'».'))return;
+ if(id===currentArticleId && (staleEditor||editingText||editingBoundaries||$('textDialog').open||$('sergeyDialog')?.dataset.busy==='true')) {
+  return alert('Заверши текущую операцию или обнови статью перед удалением.');
+ }
  try{
-  libraryStoreIndex(idx.filter(x=>x.id!==id));
-  localStorage.removeItem(storageKeyFor(id));
-  if(localStorage.getItem(storageKeyFor(id))!==null)throw Error('Статья осталась в хранилище');
+  moveLibraryTrash(id,true);
+  if(localStorage.getItem(libraryActiveKey)===id) localStorage.removeItem(libraryActiveKey);
   if(id===currentArticleId){
-   localStorage.removeItem(libraryActiveKey);
    currentArticleId=null;key='';loadedSnapshot=null;
    data=structuredClone(seed);data.id=articleId();data.title='Новая статья';data.sections=[];data.blocks=[];data.paragraphs=[];data.annotations=[];data.placeholders=[];
    selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;staleEditor=false;
-   $('saveState').textContent='Выбери статью в библиотеке';render()
+   $('saveState').textContent='Выбери статью в библиотеке';render();
   }
-  renderLibrary()
- }catch(e){alert('Ошибка удаления: '+e.message+'. Проверь резервную копию и каталог.')}
+  renderLibrary();
+  $('libRestoreStatus').textContent='В корзине · '+entry.title;
+ }catch(error){alert('Не удалось переместить в корзину: '+error.message);}
 }
+const libraryTrashDialog=document.createElement('dialog');
+libraryTrashDialog.id='libraryTrashDialog';
+libraryTrashDialog.className='lb-compare-dialog';
+libraryTrashDialog.setAttribute('aria-labelledby','libraryTrashTitle');
+libraryTrashDialog.innerHTML='<div class="lb-compare-head"><strong id="libraryTrashTitle">Корзина</strong><button type="button" class="btn" id="libraryTrashClose">Закрыть</button></div>'+
+ '<div id="libraryTrashEntries"></div><button type="button" class="btn danger" id="libraryTrashClear">Очистить корзину…</button><p id="libraryTrashStatus" role="status"></p>';
+document.body.appendChild(libraryTrashDialog);
+function renderLibraryTrash(){
+ const entries=readLibraryIndex().filter(entry=>entry.trashedAt);
+ const host=$('libraryTrashEntries');
+ host.replaceChildren();
+ if(!entries.length) host.textContent='Корзина пуста.';
+ for(const entry of entries){
+  const row=document.createElement('div');row.className='actions';
+  const name=document.createElement('span');name.textContent=entry.title;
+  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Восстановить';
+  button.onclick=()=>{
+   try{
+    moveLibraryTrash(entry.id,false);
+    renderLibrary();renderLibraryTrash();
+    $('libraryTrashStatus').textContent='Восстановлена · '+entry.title;
+   }catch(error){$('libraryTrashStatus').textContent=error.message;}
+  };
+  row.append(name,button);host.append(row);
+ }
+ $('libraryTrashClear').disabled=!entries.length;
+}
+$('libraryTrashOpen').onclick=()=>{
+ $('libraryTrashStatus').textContent='';
+ renderLibraryTrash();
+ libraryTrashDialog.showModal();
+};
+$('libraryTrashClose').onclick=()=>libraryTrashDialog.close();
+$('libraryTrashClear').onclick=()=>{
+ const all=readLibraryIndex();
+ const deleted=all.filter(entry=>entry.trashedAt);
+ if(!deleted.length || !confirm('Окончательно удалить все статьи из корзины ('+deleted.length+')? Восстановить их из корзины будет невозможно.'))return;
+ const remaining=readLibraryIndex();
+ if(JSON.stringify(remaining)!==JSON.stringify(all)){
+  $('libraryTrashStatus').textContent='Корзина изменилась. Проверь список и повтори очистку.';
+  renderLibraryTrash();
+  return;
+ }
+ try {
+  for(const entry of deleted){
+   localStorage.removeItem(libraryTrashKey(entry.id));
+   localStorage.removeItem(storageKeyFor(entry.id));
+   localStorage.removeItem('living-book-agent-work-v2:'+entry.id);
+  }
+  localStorage.setItem(libraryIndexKey,JSON.stringify(remaining.filter(entry=>!entry.trashedAt)));
+  renderLibrary();renderLibraryTrash();
+  $('libraryTrashStatus').textContent='Корзина очищена.';
+ }catch(error){
+  $('libraryTrashStatus').textContent='Не удалось полностью очистить корзину: '+error.message;
+ }
+};
 $('libSearch').oninput=renderLibrary;$('libView').onchange=renderLibrary;$('libSort').onchange=renderLibrary;
 $('libraryOpen').onclick=()=>{renderLibrary();if(!libraryDialog.open)libraryDialog.show()};
 // Shortcut entry: show the author library without altering the active manuscript.
@@ -3428,6 +3519,7 @@ async function importOneLibraryArticle(article) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(content));
   fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
  }
+ if(libraryIsTrashed(article.id)) throw Error('Статья уже в Корзине. Её можно восстановить оттуда.');
  const entries=libraryList();
  const existing=entries.find(entry=>{
   const stored=libraryStoredArticle(entry.id);
@@ -3442,12 +3534,13 @@ function mergeLibraryBackup(backup) {
  if (backup.articles.some(row => !validArticle(row?.article) || row.entry?.id !== row.article.id ||
     typeof row.entry.id !== 'string' || !/^article-[\w-]+$/.test(row.entry.id))) throw Error('В копии есть повреждённая статья.');
  const before = localStorage.getItem(libraryIndexKey);
- const items = JSON.parse(before ?? '[]');
- if (!Array.isArray(items)) throw Error('Каталог библиотеки повреждён.');
+ const all = readLibraryIndex();
+ const items = all.filter(entry=>!entry.trashedAt);
  const pending = new Map();
  let added = 0;
  for (const {entry,article} of backup.articles) {
-  const occupied = id => pending.get(id) ?? localStorage.getItem(storageKeyFor(id));
+  if(all.some(item=>item.id===entry.id && item.trashedAt)) continue;
+  const occupied = id => pending.get(id) ?? localStorage.getItem(storageKeyFor(id)) ?? localStorage.getItem(libraryTrashKey(id));
   const identical = id => {
    try {const existing=JSON.parse(occupied(id));return existing && articleImportContent(existing)===articleImportContent(article);}
    catch {return false;}
@@ -3511,7 +3604,7 @@ let assemblyItems=[];try{const stored=JSON.parse(localStorage.getItem(assemblyKe
 const assemblyDialog=document.createElement('dialog');assemblyDialog.id='assemblyDialog';assemblyDialog.style.cssText='width:min(1100px,96vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:22px;background:var(--bg);color:var(--ink)';
 assemblyDialog.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 style="margin:0">Монтажный стол · пробный отбор</h2><button class="btn" id="assemblyClose">К статье</button></div><p class="msg">Отбирай блоки из статей и меняй порядок стрелками. Исходные статьи и паспорта не изменяются. Это пока черновая подборка, не новая статья и не публикация.</p><div class="actions" style="margin:12px 0"><label class="field" style="margin:0">Исходная статья <select id="assemblySource"></select></label><label class="field" style="margin:0">Поиск <input id="assemblyQuery" placeholder="Блок или паспорт"></label><button class="btn" id="assemblyExport">Экспорт подборки JSON</button><button class="btn" id="assemblyClear">Очистить подборку</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"><div><h3>Доступные блоки</h3><div id="assemblyAvailable"></div></div><div><h3>Подборка <span id="assemblyCount"></span></h3><div id="assemblySelected"></div></div></div><p class="msg">Подборка автоматически сохраняется только в этом браузере. Экспорт JSON служит отдельной резервной копией. Группировку заголовками добавим после испытания.</p>';
 document.body.appendChild(assemblyDialog);
-function assemblyArticle(id){try{return JSON.parse(localStorage.getItem(storageKeyFor(id))||'null')}catch{return null}}
+function assemblyArticle(id){return libraryStoredArticle(id)}
 function assemblyBlock(item){const doc=assemblyArticle(item.articleId);if(!validArticle(doc))return null;const b=doc.blocks.find(b=>b.id===item.blockId);return b?{doc,b}:null}
 function assemblySave(){try{localStorage.setItem(assemblyKey,JSON.stringify(assemblyItems));return true}catch(err){alert('Подборка не сохранена: '+err.message);return false}}
 function renderAssembly(){const items=libraryList(),src=$('assemblySource'),old=src.value;src.innerHTML=items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('');src.value=items.some(x=>x.id===old)?old:(currentArticleId&&items.some(x=>x.id===currentArticleId)?currentArticleId:items[0]?.id||'');
@@ -5186,6 +5279,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
 
  async function transmit(note,releaseDeferred=false) {
+  if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if (!directory) throw Error('Сначала подключи папку обмена.');
   const requests = await directory.getDirectoryHandle('requests');
   const file = await requests.getFileHandle(note.id+'.json', {create:true});
@@ -5413,6 +5507,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  function openSergey(fragment,local) {
   if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
+  if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
   view.dataset.articleId=articleId;
@@ -5541,6 +5636,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  setupFolder();
 
  async function composeRequest(toBacklog) {
+  if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if ((!toBacklog || attachments.has(attachmentKey())) && !directory) throw Error('Сначала подключи папку обмена.');
   const paragraph=data.paragraphs.find(item=>item.id===target);
   const block=data.blocks.find(item=>item.paragraphIds.includes(target));
@@ -5615,7 +5711,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  let readingReplies=false;
  async function refreshSergeyReplies() {
-  if (!directory || readingReplies || busy || (view.open && document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
+  if (!directory || !currentArticleId || libraryIsTrashed(currentArticleId) || readingReplies || busy || (view.open && document.activeElement?.matches('textarea') && history.contains(document.activeElement))) return;
   const connected=directory;
   const article=currentArticleId;
   const notes=annotations().filter(note=>note.sergey.sent);
