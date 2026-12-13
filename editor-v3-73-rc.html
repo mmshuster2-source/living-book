@@ -764,6 +764,21 @@ modelOps.returnOuttake=function(doc,id,text) {
  if (index<0) throw Error('Абзац уже недоступен в буфере.');
  if (doc.paragraphs.some(item=>item.id===id)) throw Error('Абзац уже на полотне.');
  const entry=doc.processorOuttakes[index];
+ if (entry.bufferBlock) {
+  const block=entry.bufferBlock;
+  if (doc.blocks.some(item=>item.id===block.id)) throw Error('Блок уже на полотне.');
+  if (!doc.sections.some(item=>item.id===block.section)) throw Error('Исходный раздел удалён. Блок остаётся в буфере.');
+  const peers=doc.paragraphs.filter(item=>item.section===block.section);
+  const anchor=peers[entry.sectionIndex];
+  const position=anchor ? doc.paragraphs.indexOf(anchor) : peers.length ? doc.paragraphs.indexOf(peers.at(-1))+1 : doc.paragraphs.length;
+  const restored=text.split(/\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*/).filter(part=>part.trim());
+  if (!restored.length) throw Error('Блок пуст.');
+  const rows=restored.map((part,index)=>({...entry.paragraph,id:index ? crypto.randomUUID() : id,text:part,status:block.status}));
+  doc.paragraphs.splice(position,0,...rows);
+  doc.blocks.push({...block,paragraphIds:rows.map(row=>row.id)});
+  doc.processorOuttakes.splice(index,1);
+  return;
+ }
  const owner=doc.blocks.find(item=>item.id===entry.blockId);
  const sectionId=owner?.section || entry.paragraph.section;
  if (!doc.sections.some(item=>item.id===sectionId)) throw Error('Исходный раздел удалён. Абзац остаётся в буфере.');
@@ -828,7 +843,7 @@ function renderOuttakeBuffers() {
    const field=document.createElement('textarea');
    field.rows=5;
    field.value=entry.paragraph.text;
-   field.setAttribute('aria-label','Текст вынесенного абзаца');
+   field.setAttribute('aria-label',entry.bufferBlock ? 'Текст вынесенного блока' : 'Текст вынесенного абзаца');
    let saved=field.value;
    field.onblur=()=>{
     if (field.value===saved) return;
@@ -3665,6 +3680,42 @@ function mergeLibraryBackup(backup) {
  }
  return added;
 }
+function restorePilotRevision(recovery) {
+ const {id,sourceId,snapshotId,sections,paragraphs,blocks,outtakes,pilotSnapshot}=recovery;
+ const prior=libraryStoredArticle(id);
+ if (!prior || id===sourceId || prior.processorRevision?.sourceId!==sourceId || !libraryStoredArticle(sourceId))
+  throw Error('Не найдена существующая Ревизия с указанной Основой.');
+ if (prior.recoveredPilot?.snapshotId===snapshotId) return false;
+ if (staleEditor || editingText || editingBoundaries || $('textDialog').open)
+  throw Error('Заверши редактирование и обнови вкладку перед восстановлением.');
+ if (typeof snapshotId!=='string' || !validArticle({schema:prior.schema,sections,paragraphs,blocks}) ||
+     !Array.isArray(outtakes) || !Array.isArray(pilotSnapshot?.blocks))
+  throw Error('Файл восстановления повреждён.');
+ const sectionIds=new Set(sections.map(item=>item.id));
+ const paragraphIds=new Set(paragraphs.map(item=>item.id));
+ const blockIds=new Set(blocks.map(item=>item.id));
+ const allIds=[...paragraphs.map(item=>item.id),...outtakes.map(item=>item.paragraph?.id)];
+ if (sectionIds.size!==sections.length || blockIds.size!==blocks.length || new Set(allIds).size!==allIds.length ||
+     paragraphs.some(p=>!p.id || !sectionIds.has(p.section) || typeof p.text!=='string') ||
+     blocks.some(b=>!b.id || !sectionIds.has(b.section) || !Array.isArray(b.paragraphIds) ||
+       b.paragraphIds.some(pid=>!paragraphIds.has(pid))) ||
+     outtakes.some(item=>!item.paragraph?.id || typeof item.paragraph.text!=='string' ||
+       !sectionIds.has(item.paragraph.section) || item.side!=='left' ||
+       (item.bufferBlock && (blockIds.has(item.bufferBlock.id) || item.bufferBlock.section!==item.paragraph.section))))
+  throw Error('Нарушены связи текста и Буфера в файле восстановления.');
+ const checkpoint=storySnapshot(prior,crypto.randomUUID(),'До восстановления из Симбиота');
+ const existingOuttakes=prior.processorOuttakes||[];
+ if (existingOuttakes.some(item=>allIds.includes(item.paragraph.id)))
+  throw Error('В Буфере уже есть записи с такими идентификаторами.');
+ storyUpdate(id,article=>{
+  Object.assign(article,{sections,paragraphs,blocks,
+   processorOuttakes:[...existingOuttakes,...outtakes],
+   recoveredPilot:{snapshotId,snapshot:pilotSnapshot},
+   storySnapshots:[...(article.storySnapshots||[]),checkpoint]});
+ });
+ return true;
+}
+
 $('libRestoreFile').onchange=async event=>{
  const file=event.target.files[0];
  event.target.value='';
@@ -3672,6 +3723,15 @@ $('libRestoreFile').onchange=async event=>{
  const status=$('libRestoreStatus');
  try {
   const backup=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+  if (backup?.schema==='living-book/revision-recovery.v1') {
+   const restored=restorePilotRevision(backup);
+   renderLibrary();
+   if (restored) {
+    openLibraryArticle(backup.id);
+    $('saveState').textContent='Ревизия восстановлена из Симбиота';
+   } else status.textContent='Этот снимок уже восстановлен.';
+   return;
+  }
   if (validArticle(backup)) {
    const result=await importOneLibraryArticle(backup);
    $('libType').value='';
