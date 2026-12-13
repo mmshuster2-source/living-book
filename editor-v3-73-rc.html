@@ -2942,7 +2942,15 @@ async function openStoryArtifact(article,artifact){
  const head=document.createElement('div');head.className='lb-compare-head';
  const title=document.createElement('strong');title.textContent=storyArtifactNames[artifact.kind]+' · '+artifact.name;
  const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='Закрыть';close.onclick=()=>preview.close();
- head.append(title,close);preview.append(head);
+ const work=document.createElement('button');
+ work.type='button';work.className='btn';work.textContent=artifact.kind==='translation'?'К переводу':'К вёрстке';
+ work.onclick=()=>{
+  if(currentArticleId!==article.id && !openLibraryArticle(article.id))return;
+  preview.close();
+  storyDialog.close();
+  openLanguageWorkspace(artifact.kind,languageModeButtons[artifact.kind]).catch(error=>alert(error.message));
+ };
+ head.append(title,work,close);preview.append(head);
  const download=document.createElement('a');
  download.className='btn';download.textContent='Скачать файл';
  const url=URL.createObjectURL(file);
@@ -5906,5 +5914,902 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  setInterval(refreshSergeyReplies,1800);
 })();
+</script>
+<script>
+/* Editing workspaces ported from the Symbiote pilot. */
+function prepareLanguageWorkspace(article) {
+ const {sections,paragraphs,blocks}=article;
+ const pilot=article.recoveredPilot?.snapshot;
+ const pilotBlocks=new Map((pilot?.blocks||[]).map(block=>[block.id,block]));
+ const working=article.languageWorkspace;
+ const groups=[];
+ for (const section of sections) {
+  const owners=new Map();
+  for (const block of blocks.filter(item=>item.section===section.id)) {
+   for (const id of block.paragraphIds) if (!owners.has(id)) owners.set(id,block);
+  }
+  let previous, group;
+  for (const row of paragraphs.filter(item=>item.section===section.id && item.text?.trim())) {
+   const owner=owners.get(row.id);
+   if (!group || owner!==previous) {
+    const id=owner && !groups.some(item=>item.id===owner.id) ? owner.id : 'language-'+row.id;
+    group={id, title:owner?.name||section.title, group:section.title,
+     subsection:pilotBlocks.get(owner?.id)?.subsection,
+     showHeading:Boolean(owner)&&owner.showHeading!==false, parts:[]};
+    groups.push(group);
+   }
+   group.parts.push(row.text);
+   previous=owner;
+  }
+ }
+ return {title:working?.title??article.title,
+  blocks:groups.map(({parts,...group})=>({...group,text:parts.join('\n\n'),...working?.sourceBlocks?.[group.id]})),
+  stylePass:structuredClone(working?.stylePass??pilot?.stylePass??{})};
+}
+async function openLanguageWorkspace(mode,trigger,preferredBlock=active) {
+ if (!currentArticleId || editingText || editingBoundaries || $('textDialog').open || $('languageWorkspaceDialog')) return;
+ const articleId=currentArticleId, raw=loadedSnapshot;
+ if (staleEditor || !raw || localStorage.getItem(storageKeyFor(articleId))!==raw) {
+  alert('Статья изменилась. Открой её заново.');
+  return;
+ }
+ const article=JSON.parse(raw);
+ const data=prepareLanguageWorkspace(article);
+ if (!data.blocks.length) {alert('В статье пока нет текста.');return;}
+ const isPilot=Boolean(article.recoveredPilot?.snapshot?.stylePass);
+ const illustrations={};
+ let pilotTitle='';
+ if (isPilot && (mode==='layout' || !data.stylePass.title)) {
+  const artifact=article.storyArtifacts?.findLast(item=>item.kind==='layout');
+  if (artifact) try {
+   const file=await storyArtifactStorage('readonly',files=>files.get(artifact.id));
+   const html=await file?.text();
+   pilotTitle=html?.match(/<h1>([^<>]+)<\/h1>/i)?.[1]||'';
+   const images=[...(html||'').matchAll(/<img\b[^>]*\bsrc="(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+)"/gi)];
+   ['clinic','market','showcase','rootProblems','contracts'].forEach((name,index)=>{illustrations[name]=images[index]?.[1]});
+  } catch (_) {}
+ }
+ if (currentArticleId!==articleId || loadedSnapshot!==raw || $('languageWorkspaceDialog')) return;
+ const draft={title:pilotTitle||data.title,blocks:{}};
+ const style=document.createElement('style');
+ style.textContent="#wsStyleTable{grid-column:1;grid-row:1;min-width:0;min-height:0;overflow:auto;background:#fff;border:1px solid #c5d0d8;border-radius:8px;scrollbar-gutter:stable}\n#wsStyleTable[hidden]{display:none}\n#wsStyleTable table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}\n#wsStyleTable th,#wsStyleTable td{border-bottom:1px solid #d9e1e6;text-align:left;vertical-align:top;padding:8px;overflow-wrap:anywhere}\n#wsStyleTable th{position:sticky;top:0;z-index:1;background:#e8f0f4;color:#233c50}\n#wsStyleTable th+th,#wsStyleTable td+td{border-left:1px solid #d9e1e6}\n#wsStyleTable textarea{display:block;box-sizing:border-box;width:100%;min-height:3em;margin:0;border:1px solid transparent;border-radius:4px;padding:5px 7px;background:transparent;color:#182b39;resize:vertical;overflow:hidden;line-height:1.48;font-family:Georgia,'Times New Roman',serif;font-size:16px}\n#wsStyleTable textarea:focus{outline:2px solid #497c9e;outline-offset:0}\n#wsStyleTable .style-marked{background:#fff2c9;box-shadow:inset 3px 0 #c48718}\n#wsStyleTable .style-reviewed td:nth-child(2){background:#e9f6ed}\n#wsStyleTable .style-row-tools{display:flex;gap:4px}\n#wsStyleTable .style-row-tools button,#wsStyleTable .style-sticky-tools button{padding:2px 8px;font-size:13px;line-height:1.25;border-color:#8da8ba;color:#1d4057}\n#wsStyleTable button[aria-pressed=\"true\"]{background:#cfebd8;color:#235239;border-color:#74a587}\n#wsStyleTable .style-sticky-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:4px;font:12px Arial,sans-serif}\n#wsStyleTable .style-tools-right{justify-content:flex-end}\n#wsStyleTable small{display:block;color:#5b4b31;font:12px Arial,sans-serif;margin:2px 7px 0}\n#wsStyleTable .style-title{background:#f1f5f8}\n#wsStyleTable .style-title textarea{font-weight:600}#wsProof{background:#fff;color:#192c2a}\n#wsProof .proof-layout{max-width:940px;margin:auto;padding:clamp(22px,4vw,54px) clamp(16px,5vw,48px) 80px}\n#wsProof .proof-text{min-width:0;font:16px/1.55 Arial,sans-serif}\n#wsProof h1,#wsProof h2,#wsProof h3,#wsProof h4{color:#173c32;font-family:system-ui,sans-serif;line-height:1.24;letter-spacing:-.025em}\n#wsProof h1{font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 20px;padding-bottom:16px;border-bottom:2px solid #38684e;text-wrap:balance}\n#wsProof .proof-byline{margin:0 0 22px;overflow-wrap:anywhere}\n#wsProof h2{font-size:clamp(22px,2.7vw,27px);margin:29px 0 12px;scroll-margin-top:18px}\n#wsProof h3,#wsProof h4{font-size:19px;margin:20px 0 10px}\n#wsProof .proof-row{position:relative;margin:0 0 14px;scroll-margin-top:22px}\n#wsProof .proof-row:has(.proof-body > ul:last-child):has(+ .proof-row .proof-body > ul:first-child){margin-bottom:0}\n#wsProof .proof-body p,#wsProof .proof-body li{margin:0;white-space:pre-line;overflow-wrap:anywhere}\n#wsProof .proof-body ul{display:flow-root;list-style:disc outside;margin:0;padding-inline-start:1.4em}\n#wsProof .proof-body p+ul{margin-top:.25em}\n#wsProof .proof-body ul+p{margin-top:.45em}\n#wsProof .proof-row a,#wsProof .proof-byline a{color:#235f4b;text-decoration-thickness:1px;text-underline-offset:3px}\n#wsProof [data-proof-block]{display:flow-root}\n#wsProof figure{margin:24px 0 28px}\n#wsProof .proof-float{float:left;width:50%;margin:3px 22px 13px 0}\n#wsProof .proof-float-right{float:right;margin:3px 0 13px 22px}\n#wsProof figure img{width:100%;height:auto;display:block;border:1px solid #d5ded5;border-radius:4px}\n#wsProof figcaption{font:13px/1.45 system-ui,sans-serif;color:#486157;margin-top:7px}\n@media screen and (max-width:700px){\n #wsProof .proof-float{float:none;width:100%;margin:15px 0 17px}\n}\n@media print{\n @page{size:A4;margin:14mm 17mm}\n #wsProof .proof-layout{max-width:none;padding:0}\n #wsProof .proof-text{font-size:11pt;line-height:1.47}\n #wsProof h1,#wsProof h2,#wsProof h3,#wsProof h4{break-after:avoid}\n #wsProof h1{font-size:23pt}\n #wsProof h2{font-size:17pt}\n #wsProof h3,#wsProof h4{font-size:14pt}\n #wsProof p,#wsProof li{orphans:3;widows:3}\n #wsProof .proof-body p:has(a~a){font-size:10pt;line-height:1.3}\n #wsProof figure{break-inside:avoid}\n}#wsProof .proof-bar{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:9px clamp(12px,3vw,40px);background:#fff;border-bottom:1px solid #dce5df}\n#wsProof .proof-bar strong{flex:1;color:#22463c}\n#wsProof .proof-bar button,#wsProof .proof-edit,#wsProof .proof-contents summary{color:#254e42;background:#fff;border:1px solid #b5c9be;border-radius:5px}\n#wsProof .proof-contents{position:relative}\n#wsProof .proof-contents summary{padding:5px 9px;cursor:pointer;white-space:nowrap}\n#wsProof .proof-toc{position:absolute;right:0;top:calc(100% + 8px);width:min(290px,84vw);max-height:70vh;overflow:auto;padding:8px 14px;background:#fff;border:1px solid #c9d7cf;box-shadow:0 8px 24px #243d3024;border-radius:6px}\n#wsProof .proof-toc a{display:block;padding:8px 0;color:#285447;text-decoration:none}\n#wsProof .proof-toc a+a{border-top:1px solid #e2ebe5}\n#wsProof .proof-toc a:hover,#wsProof .proof-toc a:focus-visible{text-decoration:underline}\n#wsProof .proof-scroll{overflow:auto;flex:1;min-height:0;scroll-padding-top:18px}\n#wsProof .proof-edit{position:absolute;top:2px;left:calc(100% + 8px);font:15px system-ui,sans-serif;padding:2px 5px;opacity:.55}\n#wsProof .proof-row:hover .proof-edit,#wsProof .proof-edit:focus-visible{opacity:1}\n#wsProof .proof-edit-form{display:flow-root;margin:0 0 8px}\n#wsProof .proof-edit-form textarea{display:block;width:100%;box-sizing:border-box;max-height:45vh;padding:6px 8px;font:inherit;resize:vertical}\n#wsProof .proof-edit-form button{margin:6px 6px 0 0;font:14px system-ui,sans-serif}\n#wsProof .proof-edit-form [role=status]{font:14px system-ui,sans-serif}\n#wsProof .proof-note{margin:0;font:14px/1.4 system-ui,sans-serif}\n#wsProof .proof-note summary{position:absolute;top:0;right:calc(100% + 7px);width:20px;text-align:center;color:#785111;cursor:pointer;list-style:none;opacity:0}\n#wsProof .proof-note summary::-webkit-details-marker{display:none}\n#wsProof .proof-row:hover .proof-note summary,#wsProof .proof-note summary:focus-visible,\n#wsProof .proof-note.has-note summary,#wsProof .proof-note[open] summary{opacity:1}\n#wsProof .proof-note-form{margin:7px 0 0;padding:8px 10px;background:#fff6df;border-left:3px solid #b17b25}\n#wsProof .proof-note-form textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;font:inherit;resize:vertical}\n#wsProof .proof-note-form button{margin-right:6px}\n#wsProof .proof-note-form button[hidden]{display:none}\n#wsProof .proof-untranslated p{background:#f6efd9;color:#594723;padding:4px 8px}\n#wsProof .proof-download-status:not(:empty){padding:6px clamp(12px,3vw,40px);background:#fff6df;color:#593f12}\n#wsProof .proof-print-frame{position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;pointer-events:none}\n@media(max-width:760px){\n #wsProof .proof-bar{flex-wrap:wrap;gap:5px;font-size:13px}\n #wsProof .proof-bar button{padding:4px 6px}\n #wsProof .proof-layout{padding-inline:32px 36px}\n #wsProof .proof-edit{left:calc(100% + 4px);opacity:.65}\n #wsProof .proof-note summary{right:calc(100% + 4px);opacity:.7}\n}\n@media print{\n #wsProof .proof-bar,#wsProof .proof-toc,#wsProof .proof-edit,#wsProof .proof-note,#wsProof .proof-edit-form,#wsProof .proof-download-status{display:none}\n #wsProof .proof-body[hidden]{display:block}\n}";
+ style.textContent+=
+  '#languageWorkspaceDialog{box-sizing:border-box;width:min(98vw,1400px);height:94vh;max-height:none;max-width:none;padding:0;border:1px solid #bccdd5;border-radius:10px;background:white;color:#192c2a;overflow:hidden}'+
+  '#languageWorkspaceDialog[open]{display:flex;flex-direction:column}'+
+  '#languageWorkspaceDialog::backdrop{background:rgba(19,32,44,.38)}'+
+  '#languageWorkspaceDialog .language-workspace-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#e8f0f4;color:#233c50}'+
+  '#languageWorkspaceDialog select{max-width:60vw}'+
+  '#languageWorkspaceDialog #wsStyleTable,#languageWorkspaceDialog #wsProof{flex:1;min-height:0}'+
+  '#languageWorkspaceDialog #wsProof:not([hidden]){display:flex;flex-direction:column}';
+ const dialog=document.createElement('dialog');
+ dialog.id='languageWorkspaceDialog';
+ dialog.setAttribute('aria-label',mode==='layout'?'Вёрстка':'Перевод');
+ const header=document.createElement('div');header.className='language-workspace-header';
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Блок перевода');
+ const panel=document.createElement('section');panel.id='wsStyleTable';
+ panel.setAttribute('aria-label','Сравнение русского текста и украинского перевода');
+ const status=document.createElement('span');status.setAttribute('role','status');
+ const caption=document.createElement('strong');caption.textContent='Перевод';
+ const left=document.createElement('button');left.type='button';left.className='btn';left.textContent='←';left.title='Предыдущий блок';
+ const right=document.createElement('button');right.type='button';right.className='btn';right.textContent='→';right.title='Следующий блок';
+ const exit=document.createElement('button');exit.type='button';exit.className='btn';exit.textContent='Закрыть';exit.onclick=()=>dialog.close();
+ header.append(caption,left,picker,right,exit,status);
+ if (mode==='translation') dialog.append(header,panel);
+ document.head.append(style);
+ document.body.append(dialog);
+ let wsProofRead;
+ let wsActive=data.blocks.some(block=>block.id===preferredBlock)?preferredBlock:data.blocks[0].id;
+ const wsStyleActive=mode==='translation';
+ const get=id=>data.blocks.find(block=>block.id===id);
+ const wsArticleBlocks=()=>data.blocks;
+ const safe=esc;
+ const sourceBlocks={...article.languageWorkspace?.sourceBlocks};
+ const baseline=new Map(data.blocks.map(block=>[block.id,{title:block.title,text:block.text}]));
+ function save() {
+  if (currentArticleId!==articleId) return false;
+  for (const block of data.blocks) {
+   const original=baseline.get(block.id);
+   if (block.title!==original.title || block.text!==original.text)sourceBlocks[block.id]={title:block.title,text:block.text};
+  }
+  const workspace={title:data.title,sourceBlocks,stylePass:data.stylePass};
+  const saved=editorCommands.execute(doc=>{doc.languageWorkspace=structuredClone(workspace);},'none');
+  if (!saved) status.textContent='Изменения не сохранены.';
+  return saved;
+ }
+ function wsUpdateNavigation() {
+  picker.replaceChildren(...data.blocks.map(block=>new Option(block.group+' · '+block.title,block.id)));
+  picker.value=wsActive;
+  const index=data.blocks.findIndex(block=>block.id===wsActive);
+  left.disabled=index<=0;right.disabled=index>=data.blocks.length-1;
+ }
+ function switchBlock(id){wsActive=id;wsUpdateNavigation();draw();}
+ picker.onchange=()=>switchBlock(picker.value);
+ left.onclick=()=>switchBlock(data.blocks[data.blocks.findIndex(block=>block.id===wsActive)-1].id);
+ right.onclick=()=>switchBlock(data.blocks[data.blocks.findIndex(block=>block.id===wsActive)+1].id);
+ dialog.addEventListener('close',()=>{dialog.remove();style.remove();trigger.focus({preventScroll:true});},{once:true});
+ function wsDocumentText(text){
+ const pattern=markdownLinks();let html='',from=0;
+ for(const match of text.matchAll(pattern)){
+  html+=safe(text.slice(from,match.index))+`<a href="${safe(match[2])}" target="_blank" rel="noopener noreferrer">${safe(match[1])}</a>`;
+  from=match.index+match[0].length;
+ }
+ return html+safe(text.slice(from));
+}
+function markdownLinks(){return /\[([^\]\r\n]+)\]\((https:\/\/[^\s()]+)\)/g}
+  const oldArticleTitle='Підхід до керованої трансформації малої енергетики';
+  const articleTitle=()=>data.stylePass?.title===oldArticleTitle
+    ?draft.title:data.stylePass?.title??draft.title;
+  const bibliographyBlock='BK-GLOBAL-017';
+  const publicationSources=[
+    {
+      match:/mckinsey\.com\S*the-state-of-ai-2025|the state of ai in 2025/iu,
+      entry:'[McKinsey. The state of AI in 2025: Agents, innovation, and transformation](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai-2025). 2025.'
+    },
+    {
+      match:/what is this thing called (?:the )?theory of constraints|0884271668/iu,
+      entry:'[Eliyahu M. Goldratt. What Is This Thing Called Theory of Constraints and How Should It Be Implemented?](https://books.google.com/books/about/What_is_this_Thing_Called_Theory_of_Cons.html?id=FA8KAQAAMAAJ). North River Press, 1990.'
+    },
+    {
+      match:/a study of the toyota production system|9780915299171/iu,
+      entry:'[Shigeo Shingo. A Study of the Toyota Production System: From an Industrial Engineering Viewpoint](https://books.google.com/books/about/A_Study_of_the_Toyota_Production_System.html?id=RKWU7WElJ7oC). Productivity Press, 1989.'
+    }
+  ];
+  function repairKnownDuplicate() {
+    const id='BK-GLOBAL-011';
+    const block=get(id);
+    const rows=data.stylePass?.blocks?.[id]?.rows;
+    if(!block||!rows)return;
+    const mixed='Гадаю, для демонстрації підходу прикладів досить. Далі розглянемо, що з ними можно зробити, заради чого варто виконувати описану роботу.';
+    const broken='сложная, но выполнимой задача. '+mixed;
+    const fixed='сложная, но выполнимая задача. Полагаю, для демонстрации подхода примеров достаточно. Далее рассмотрим, что с ними можно сделать и ради чего стоит выполнять описанную работу.';
+    const match=rows.find(row=>row.source.startsWith('Полное определение проблем,')&&row.source.endsWith(broken)&&row.target.trim());
+    const ghost=rows.find(row=>!row.target.trim()&&/^Полное определение проблем,[\s\S]*работу\r?\n\r?\n\*\*$/.test(row.source));
+    let changed=false;
+    if(match&&block.text.includes(match.source)&&block.text.split(match.source).length===2){
+      const source=match.source.replace(broken,fixed);
+      block.text=block.text.replace(match.source,source);
+      match.source=source;
+      if(match.target.endsWith(mixed))match.reviewed=true;
+      changed=true;
+    }
+    if(ghost&&!block.text.includes(ghost.source)){
+      rows.splice(rows.indexOf(ghost),1);
+      changed=true;
+    }
+    if(changed)save();
+  }
+
+  const emptyRow=source=>({source,target:'',marked:false});
+  const paragraphSeparator=/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/;
+  function addPublicationSources(rows){
+    const bibliography=rows?.find(row=>/^\d+\.\s+\[/mu.test(row.target));
+    if(!bibliography||bibliography.publicationSourcesAdded)return false;
+    const contents=rows.map(row=>row.target).join('\n');
+    let number=Math.max(...Array.from(contents.matchAll(/^(\d+)\.\s+\[/gmu),match=>Number(match[1])));
+    const additions=publicationSources.filter(({match})=>!match.test(contents))
+      .map(({entry})=>`${++number}. ${entry}`);
+    if(additions.length)bibliography.target=[bibliography.target.trimEnd(),...additions].join('\n');
+    bibliography.publicationSourcesAdded=true;
+    return true;
+  }
+  function restoreSplitRows(parts,saved){
+    return saved.flatMap(row=>{
+      if(row.draft)return [row];
+      const split=value=>value.split(paragraphSeparator).filter((part,index)=>index%2===0&&part.trim());
+      const source=split(row.source),target=split(row.target);
+      if(source.length<2||source.length!==target.length)return [row];
+      const matches=parts.some((_,start)=>source.every((text,index)=>parts[start+index]?.trim()===text.trim()));
+      return matches?source.map((text,index)=>({
+        ...row,source:text,target:target[index],proofNote:index===0?row.proofNote:undefined
+      })):[row];
+    });
+  }
+  function align(parts, saved) {
+    saved=restoreSplitRows(parts,saved);
+    const used=new Set();
+    const current=parts.map((source,index)=>{
+      if(saved[index]?.source.trim()!==source.trim())return null;
+      used.add(index);
+      return {...saved[index]};
+    });
+    parts.forEach((source,index)=>{
+      if(current[index])return;
+      const same=saved.findIndex((row,position)=>!used.has(position)&&row.source.trim()===source.trim());
+      if(same<0)return;
+      used.add(same);
+      current[index]={...saved[same]};
+    });
+    parts.forEach((source,index)=>{
+      if(current[index])return;
+      const earlier=saved[index];
+      const split=earlier?.source.trim().startsWith(source.trim()+'\n\n')&&source.trim();
+      if(earlier&&!earlier.draft&&!used.has(index)&&(parts.length===saved.length||split)){
+        used.add(index);
+        current[index]={...earlier,changed:true,reviewed:false};
+      }else{
+        current[index]=emptyRow(source);
+      }
+    });
+    const unmatched=[];
+    saved.forEach((row,index)=>{
+      if(used.has(index))return;
+      if(row.draft)current.splice(Math.min(index,current.length),0,{...row});
+      else if(row.target.trim())unmatched.push({...row});
+    });
+    return {current,unmatched};
+  }
+
+  function resize(field) {
+    field.style.height='auto';
+    field.style.height=(field.scrollHeight+2)+'px';
+  }
+
+  function addCell(row, value, options) {
+    const cell=row.insertCell();
+    const field=document.createElement('textarea');
+    field.rows=1;
+    field.lang=options.lang;
+    field.setAttribute('aria-label',options.label);
+    field.value=value;
+    field.readOnly=!options.update;
+    cell.append(field);
+    if(options.footnote){
+      const caption=document.createElement('small');
+      caption.textContent=options.footnote;
+      cell.append(caption);
+    }
+    if(options.marked)cell.classList.add('style-marked');
+    field.oninput=()=>{resize(field);options.update?.(field.value);};
+    return field;
+  }
+
+  function compareBlock(block) {
+    const seed=draft.blocks[block.id];
+    const stored=data.stylePass?.blocks?.[block.id];
+    const pieces=(block.text||'').split(paragraphSeparator);
+    const indexes=pieces.flatMap((piece,index)=>index%2===0&&piece.trim()?[index]:[]);
+    const {current,unmatched}=align(indexes.map(index=>pieces[index]),stored?.rows||seed?.rows||[]);
+    if(isPilot&&block.id===bibliographyBlock)addPublicationSources(current);
+    if(isPilot&&block.id==='BK-012'){
+      for(const row of current){
+        const prior='якщо більшості замовників бракує компетенції?';
+        const revised='якщо більшості замовників бракує компетенції та мотивації?';
+        if(!row.introMotivationApplied&&(row.target.includes(prior)||row.target.includes(revised))){
+          row.target=row.target.replace(prior,revised);
+          row.introMotivationApplied=true;
+        }
+      }
+    }
+    if(!current.length)current.push({...emptyRow(''),draft:true});
+    let materialized=0;
+    const positions=current.map(entry=>entry.draft?null:indexes[materialized++]);
+    const initialTranslationLoaded=Boolean(stored?.initialTranslationLoaded);
+    const loadInitialTranslation=seed?.proposalKey&&!initialTranslationLoaded&&!data.acceptedSymbiote?.includes(seed.proposalKey);
+    if(loadInitialTranslation)current.forEach((entry,index)=>{
+      if(entry.target.trim()||entry.draft)return;
+      const source=pieces[positions[index]]?.trim();
+      const translation=seed.rows.find(row=>row.source.trim()===source);
+      if(translation)Object.assign(entry,translation,{source:pieces[positions[index]]});
+    });
+    const title=loadInitialTranslation&&(!stored?.title||stored.title===seed.previousTitle)
+      ?seed.title:stored?.title??seed?.title??'';
+    return {pieces,current,unmatched,positions,initialTranslationLoaded,loadInitialTranslation,title};
+  }
+
+  function persistComparison(blockId,{title,current,unmatched,initialTranslationLoaded}){
+    data.stylePass??={};
+    data.stylePass.blocks??={};
+    data.stylePass.blocks[blockId]={...data.stylePass.blocks[blockId],title,
+      rows:[...current,...unmatched],...(initialTranslationLoaded?{initialTranslationLoaded:true}:{})};
+    return save();
+  }
+  function draw(focusRow, keepScroll=false) {
+    if(!wsStyleActive)return;
+    if (isPilot) repairKnownDuplicate();
+    const block=get(wsActive);
+    if(!block||block.disposition)return;
+    let {pieces,current,unmatched,positions,initialTranslationLoaded,loadInitialTranslation,title}=compareBlock(block);
+    const initialTop=keepScroll?panel.scrollTop:0;
+    let focusField=null;
+    const table=document.createElement('table');
+    const header=table.createTHead().insertRow();
+    for(const language of ['Русский исходник','Український переклад']){
+      const cell=document.createElement('th');
+      cell.scope='col';cell.textContent=language;header.append(cell);
+    }
+    const addBar=document.createElement('div');addBar.className='style-sticky-tools';
+    const reviewBar=document.createElement('div');reviewBar.className='style-sticky-tools style-tools-right';
+    const location=document.createElement('span');
+    const addCurrent=document.createElement('button');
+    addCurrent.type='button';addCurrent.textContent='+ Абзац';addCurrent.title='Добавить абзац после выбранного';
+    const reviewCurrent=document.createElement('button');
+    reviewCurrent.type='button';reviewCurrent.textContent='✓';reviewCurrent.title='Перевод выбранного абзаца проверен';
+    reviewCurrent.setAttribute('aria-label',reviewCurrent.title);
+    addBar.append(addCurrent,location);
+    reviewBar.append(reviewCurrent);
+    header.cells[0].append(addBar);
+    header.cells[1].append(reviewBar);
+    let active=focusRow??0;
+    const reviewers=[];
+    function selectRow(ordinal){
+      active=ordinal;
+      location.textContent='Абзац '+(ordinal+1);
+      reviewCurrent.setAttribute('aria-pressed',String(Boolean(current[ordinal].reviewed)));
+    }
+    selectRow(active);
+    addCurrent.onclick=()=>insertAfter(active);
+    reviewCurrent.onclick=()=>reviewers[active].click();
+    const body=table.createTBody();
+    function commit() {
+      persistComparison(block.id,{title,current,unmatched,initialTranslationLoaded});
+    }
+    function insertAfter(ordinal) {
+      current.splice(ordinal+1,0,{...emptyRow(''),draft:true});
+      commit();
+      draw(ordinal+1,true);
+    }
+    function setSource(ordinal,value) {
+      if(block.text!==pieces.join('')){
+        status.textContent='Исходник изменился в другом представлении. Скопируй ввод и снова открой таблицу.';
+        return;
+      }
+      const entry=current[ordinal];
+      let index=positions[ordinal];
+      if(index===null&&value.trim()){
+        const next=positions.slice(ordinal+1).find(position=>position!==null);
+        if(next!==undefined){
+          pieces.splice(next,0,value,'\n\n');
+          positions.forEach((position,i)=>{if(position!==null&&position>=next)positions[i]+=2;});
+          index=next;
+        }else{
+          if(pieces.join(''))pieces.push('\n\n',value);
+          else pieces[0]=value;
+          index=pieces.length-1;
+        }
+        positions[ordinal]=index;
+        delete entry.draft;
+      }
+      if(index!==null)pieces[index]=value;
+      block.text=pieces.join('');
+      if(block.text.trim()&&block.kind==='gap')block.kind='ready';
+      entry.source=value;
+      commit();
+    }
+    if(wsArticleBlocks()[0]?.id===block.id){
+      const article=body.insertRow();
+      article.className='style-title';
+      addCell(article,data.title,{lang:'ru',label:'Название статьи по-русски',update:value=>{
+        data.title=value;
+
+
+        save();
+      }});
+      addCell(article,articleTitle(),{lang:'uk',label:'Назва статті українською',update:value=>{
+        data.stylePass??={};data.stylePass.title=value;save();
+      }});
+    }
+    const titleRow=body.insertRow();
+    titleRow.className='style-title';
+    addCell(titleRow,block.title,{lang:'ru',label:'Заголовок блока по-русски',update:value=>{
+      block.title=value;
+
+      wsUpdateNavigation(block.id);
+      save();
+    }});
+    addCell(titleRow,title,{lang:'uk',label:'Заголовок блоку українською',update:value=>{title=value;commit();}});
+    current.forEach((entry,ordinal)=>{
+      const index=positions[ordinal];
+      const row=body.insertRow();
+      const note=entry.changed?'Исходник изменился после перевода. Сверь обе колонки.':entry.marked?'Предложена стилистическая правка':'';
+      const sourceField=addCell(row,index===null?entry.source:pieces[index],{lang:'ru',label:'Русский текст, абзац '+(ordinal+1),marked:entry.marked,footnote:note,update:value=>setSource(ordinal,value)});
+      if(ordinal===focusRow)focusField=sourceField;
+      const targetField=addCell(row,entry.target,{lang:'uk',label:'Український текст, абзац '+(ordinal+1),update:value=>{entry.target=value;commit();}});
+      targetField.dataset.styleRow=String(ordinal);
+      sourceField.onfocus=targetField.onfocus=()=>selectRow(ordinal);
+      const addTools=document.createElement('div');
+      addTools.className='style-row-tools';
+      const reviewTools=document.createElement('div');
+      reviewTools.className='style-row-tools style-tools-right';
+      const add=document.createElement('button');
+      add.type='button';add.textContent='+';
+      add.title='Добавить абзац после этого';add.setAttribute('aria-label',add.title);
+      add.onclick=()=>insertAfter(ordinal);
+      const review=document.createElement('button');
+      review.type='button';review.textContent='✓';
+      review.title='Перевод проверен';review.setAttribute('aria-label',review.title);
+      const showReview=()=>{
+        row.classList.toggle('style-reviewed',Boolean(entry.reviewed));
+        review.setAttribute('aria-pressed',String(Boolean(entry.reviewed)));
+      };
+      showReview();
+      review.onclick=()=>{entry.reviewed=!entry.reviewed;showReview();selectRow(ordinal);commit();};
+      reviewers.push(review);
+      addTools.append(add);
+      reviewTools.append(review);
+      row.cells[0].prepend(addTools);
+      row.cells[1].prepend(reviewTools);
+    });
+    unmatched.forEach((entry,ordinal)=>{
+      const row=body.insertRow();
+      addCell(row,entry.source,{lang:'ru',label:'Прежний русский абзац '+(ordinal+1),footnote:'Абзац из снимка. В текущем исходнике соответствие не найдено.'});
+      addCell(row,entry.target,{lang:'uk',label:'Переклад з попереднього знімка '+(ordinal+1),update:value=>{entry.target=value;commit();}});
+    });
+    panel.replaceChildren(table);
+    if(loadInitialTranslation){
+      initialTranslationLoaded=true;
+      commit();
+    }
+    panel.scrollTop=initialTop;
+    status.textContent='';
+    requestAnimationFrame(()=>{
+      table.querySelectorAll('textarea').forEach(resize);
+      focusField?.focus();
+    });
+  }
+  wsProofRead=()=>({
+    title:articleTitle(),
+    blocks:wsArticleBlocks().map(block=>{
+      const {pieces,positions,current,title}=compareBlock(block);
+      return {
+        id:block.id,group:block.group,subsection:block.subsection,showHeading:block.showHeading!==false,title,
+        rows:current.flatMap((row,index)=>{
+          const source=pieces[positions[index]]||'';
+          return source.trim()||row.target.trim()?[{index,source:row.source,text:row.target,note:row.proofNote}]:[];
+        })
+      };
+    })
+  });
+  wsProofRead.writeNote=(blockId,index,note)=>{
+    const block=get(blockId);
+    const comparison=compareBlock(block);
+    const row=comparison.current[index];
+    if(note)row.proofNote=note;
+    else delete row.proofNote;
+    return persistComparison(blockId,comparison);
+  };
+  wsProofRead.writeText=(blockId,{index,source,text},value)=>{
+    const block=get(blockId);
+    if(!block||block.disposition)return false;
+    const comparison=compareBlock(block);
+    const row=comparison.current[index];
+    if(!row||row.source!==source||row.target!==text)return false;
+    row.target=value;
+    if(!persistComparison(blockId,comparison))return false;
+    if(wsStyleActive&&wsActive===blockId)draw(undefined,true);
+    return true;
+  };
+  const sectionNames=new Map(Object.entries({
+    'Постановка задачи':'Постановка завдання',
+    'Энергетики поневоле':'Енергетики мимоволі',
+    'Пространство ошибок':'Простір помилок',
+    'Невидимая рука рынка':'Невидима рука ринку',
+    'Проекты и портфели':'Проєкти',
+    'Платформа':'Платформа',
+    'Инфраструктура поддержки':'Інфраструктура підтримки',
+    'Предложения':'Пропозиції'
+  }));
+  const clinicId='local-1796027492406';
+  const platformId='BK-006';
+  const marketId='BK-GLOBAL-008';
+  const showcaseId='BK-017';
+  const rootProblemsId='BK-GLOBAL-011';
+  const clinicFigure={
+    asset:'clinic',width:1774,height:887,
+    alt:'Дизель-генератор живить малий споживач. Орієнтовна вартість придбання — 2 млн грн, володіння — 1 млн грн на рік.',
+    caption:'Дизель-генератор і його навантаження в прикладі з поліклінікою.'
+  };
+  const contractFigure={
+    asset:'contracts',width:1774,height:887,
+    alt:'Агент порівнює несумісні половини роз’єму. Праворуч доступні інші роз’єми, ліворуч уже з’єднано контракти на ТЕО і проєкт.',
+    caption:'Агент добирає сумісні роз’єми. Кожне з’єднання — окремий контракт.'
+  };
+  const marketFigure={
+    asset:'market',width:1774,height:887,alignRight:true,
+    alt:'Велика чаша переливається через край. Потік перетинає кордон і лише частково потрапляє в малу чашу. Вода розливається по обидва боки кордону.'
+  };
+  const showcaseFigure={
+    asset:'showcase',width:1774,height:887,
+    alt:'У вітрині два годинники. Крізь лупу видно, як зчіплюються шестерні одного з них. На підлозі лежить купа зламаних годинників.'
+  };
+  const rootProblemsFigure={
+    asset:'rootProblems',width:1448,height:1086,alignRight:true,
+    alt:'Іванко ламає голку. Біля шкаралупи лежать під кутом половинки іншої голки. На задньому плані троє Кощіїв: один лежить, другий осідає, третій стоїть.'
+  };
+  const proof=document.createElement('section');
+  proof.id='wsProof';
+  proof.className='wsOverlay';
+  proof.hidden=true;
+  proof.setAttribute('aria-label','Верстка украинской статьи');
+  const bar=document.createElement('div');
+  bar.className='proof-bar';
+  const label=document.createElement('strong');
+  label.textContent='Верстка';
+  const contents=document.createElement('details');
+  contents.className='proof-contents';
+  const contentsLabel=document.createElement('summary');
+  contentsLabel.textContent='Зміст';
+  const toc=document.createElement('nav');
+  toc.className='proof-toc';
+  toc.setAttribute('aria-label','Зміст статті');
+  contents.append(contentsLabel,toc);
+  const scroll=document.createElement('div');
+  scroll.className='proof-scroll';
+  const downloadStatus=document.createElement('div');
+  downloadStatus.className='proof-download-status';
+  downloadStatus.setAttribute('role','status');
+  let returnButton,focusRow,focusBlock,selectionToSend,activeEdit;
+  const button=(parent,text,action)=>{
+    const control=document.createElement('button');
+    control.type='button';control.textContent=text;control.onclick=action;
+    parent.append(control);
+    return control;
+  };
+  bar.append(label,contents);
+  button(bar,'Скачать HTML',downloadArticle);
+  button(bar,'Скачать PDF',printArticle);
+  function close(){
+    if(activeEdit){
+      if(activeEdit.field.value!==activeEdit.original){
+        activeEdit.remind();
+        return;
+      }
+      activeEdit.cancel();
+    }
+    dialog.close();
+    contents.open=false;
+    proof.hidden=true;
+    returnButton?.focus({preventScroll:true});
+  }
+  button(bar,'Закрыть',close);
+  proof.append(bar,downloadStatus,scroll);
+  dialog.append(proof);
+  function publicationHtml(){
+    if(activeEdit&&activeEdit.field.value!==activeEdit.original){
+      downloadStatus.textContent='Сохрани текущую правку или нажми «Отмена», затем скачай статью.';
+      return;
+    }
+    const layout=scroll.querySelector('.proof-layout');
+    if(!layout)return;
+    if(layout.querySelector('.proof-untranslated')){
+      downloadStatus.textContent='В статье ещё есть абзацы без украинского текста.';
+      return;
+    }
+    const article=layout.cloneNode(true);
+    article.querySelectorAll('.proof-edit,.proof-edit-form,.proof-note').forEach(element=>element.remove());
+    article.querySelectorAll('.proof-body[hidden]').forEach(element=>element.hidden=false);
+    article.querySelectorAll('[data-proof-row],[tabindex]').forEach(element=>{
+      element.removeAttribute('data-proof-row');
+      element.removeAttribute('tabindex');
+    });
+    const page=document.implementation.createHTMLDocument(article.querySelector('h1').textContent);
+    page.documentElement.lang='uk';
+    const charset=page.createElement('meta');
+    charset.setAttribute('charset','utf-8');
+    page.head.prepend(charset);
+    const viewport=page.createElement('meta');
+    viewport.name='viewport';
+    viewport.content='width=device-width, initial-scale=1';
+    const style=page.createElement('style');
+    const publicationCss=document.getElementById('wsProofPublicationStyle').textContent;
+    style.textContent='body{margin:0} #cigre-article,#cigre-article *{box-sizing:border-box}\n'+
+      publicationCss.replaceAll('#wsProof','#cigre-article');
+    page.head.append(viewport,style);
+    const main=page.createElement('main');
+    main.id='cigre-article';
+    main.append(article);
+    page.body.append(main);
+    downloadStatus.textContent='';
+    return '<!doctype html>\n'+page.documentElement.outerHTML;
+  }
+
+  function downloadArticle(){
+    const html=publicationHtml();
+    if(!html)return;
+    const file=new Blob([html],{type:'text/html;charset=utf-8'});
+    const link=document.createElement('a');
+    const url=URL.createObjectURL(file);
+    link.href=url;
+    link.download=isPilot?'komunalna-enerhetyka-cigre.html':'translation.html';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+
+  function printArticle(){
+    const html=publicationHtml();
+    if(!html)return;
+    proof.querySelector('.proof-print-frame')?.remove();
+    const frame=document.createElement('iframe');
+    frame.className='proof-print-frame';
+    frame.title='Версия статьи для PDF';
+    frame.setAttribute('aria-hidden','true');
+    frame.tabIndex=-1;
+    frame.srcdoc=html;
+    frame.addEventListener('load',()=>{
+      const printWindow=frame.contentWindow;
+      printWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});
+      printWindow.print();
+    },{once:true});
+    proof.append(frame);
+  }
+
+  function heading(parent,tag,text){
+    const element=document.createElement(tag);
+    element.textContent=text;parent.append(element);
+    return element;
+  }
+
+  function readText(text){
+    return text.split(/(\*\*[^*\r\n]+\*\*)/).map((fragment,index)=>
+      index%2?'<strong>'+wsDocumentText(fragment.slice(2,-2))+'</strong>':wsDocumentText(fragment)).join('');
+  }
+
+  function formatParagraph(parent,text){
+    const item=/^[ \t]*[-–—•][ \t]*(?=\p{L})/u;
+    const lines=text.split(/\r?\n/);
+    let plain=[];
+    const flush=()=>{
+      const body=plain.join('\n');
+      if(body.trim())heading(parent,'p','').innerHTML=readText(body);
+      plain=[];
+    };
+    for(let start=0;start<lines.length;){
+      let end=start;
+      while(end<lines.length&&item.test(lines[end]))end++;
+      if(end-start<2){
+        plain.push(lines[start++]);
+        continue;
+      }
+      flush();
+      const list=heading(parent,'ul','');
+      for(const line of lines.slice(start,end)){
+        heading(list,'li','').innerHTML=readText(line.replace(item,''));
+      }
+      start=end;
+    }
+    flush();
+  }
+
+  function addFigure(parent,{asset,width,height,alt,caption,alignRight=false}){
+    if(!isPilot||!illustrations[asset])return;
+    const figure=document.createElement('figure');
+    figure.className='proof-float';
+    figure.classList.toggle('proof-float-right',alignRight);
+    const illustration=document.createElement('img');
+    illustration.src=illustrations[asset];
+    illustration.width=width;
+    illustration.height=height;
+    illustration.alt=alt;
+    figure.append(illustration);
+    if(caption)heading(figure,'figcaption',caption);
+    parent.append(figure);
+  }
+
+  function renderParagraph(row,paragraph,text){
+    const hasText=Boolean(text.trim());
+    row.classList.toggle('proof-untranslated',!hasText);
+    paragraph.replaceChildren();
+    if(hasText)formatParagraph(paragraph,text);
+    else heading(paragraph,'p','Переклад ще не додано.');
+  }
+
+  function edit(row,paragraph,action,blockId,entry){
+    if(activeEdit){
+      activeEdit.remind();
+      return;
+    }
+    focusBlock=blockId;
+    focusRow=String(entry.index);
+    const form=document.createElement('form');
+    form.className='proof-edit-form';
+    const field=document.createElement('textarea');
+    field.lang='uk';
+    field.rows=3;
+    field.setAttribute('aria-label','Український текст абзацу');
+    field.value=entry.text;
+    form.append(field);
+    const saveEdit=button(form,'Сохранить',()=>{
+      const value=field.value;
+      if(value!==entry.text&&!wsProofRead.writeText(blockId,entry,value)){
+        status.textContent='Абзац изменился. Скопируй правку, затем закрой и снова открой «Вёрстку».';
+        return;
+      }
+      entry.text=value;
+      renderParagraph(row,paragraph,value);
+      finish();
+    });
+    button(form,'Отмена',()=>finish());
+    const status=heading(form,'span','');
+    status.setAttribute('role','status');
+    const resize=()=>{
+      field.style.height='auto';
+      field.style.height=field.scrollHeight+2+'px';
+    };
+    field.oninput=resize;
+    form.onkeydown=event=>{
+      if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
+        event.preventDefault();
+        saveEdit.click();
+      }
+    };
+    function finish(){
+      form.remove();
+      paragraph.hidden=false;
+      action.hidden=false;
+      activeEdit=null;
+      action.focus({preventScroll:true});
+    }
+    activeEdit={field,original:entry.text,cancel:finish,remind:()=>{
+      status.textContent='Сохрани или отмени текущую правку.';
+      field.focus();
+    }};
+    paragraph.hidden=true;
+    action.hidden=true;
+    paragraph.after(form);
+    resize();
+    field.focus({preventScroll:true});
+  }
+
+  function addNote(row,blockId,index,note){
+    const details=document.createElement('details');
+    details.className='proof-note';
+    const marker=heading(details,'summary','＋');
+    const label=document.createElement('label');
+    label.textContent='Служебное замечание';
+    const field=document.createElement('textarea');
+    field.rows=3;
+    field.value=note||'';
+    label.append(field);
+    const form=document.createElement('div');
+    form.className='proof-note-form';
+    form.append(label);
+    const showMarker=()=>{
+      const hasNote=Boolean(note);
+      details.classList.toggle('has-note',hasNote);
+      marker.textContent=hasNote?'●':'＋';
+      marker.title=hasNote?'Открыть замечание':'Оставить замечание';
+      marker.setAttribute('aria-label',marker.title);
+      remove.hidden=!hasNote;
+    };
+    const commit=value=>{
+      if(!wsProofRead.writeNote(blockId,index,value))return;
+      note=value;
+      field.value=value;
+      details.open=false;
+      showMarker();
+      marker.focus({preventScroll:true});
+    };
+    button(form,'Сохранить',()=>commit(field.value.trim()));
+    const remove=button(form,'Убрать метку',()=>commit(''));
+    details.append(form);
+    details.ontoggle=()=>{if(details.open)field.focus({preventScroll:true});};
+    row.append(details);
+    showMarker();
+  }
+
+  function open(control,location){
+    
+    const article=wsProofRead();
+    if(!article)return;
+    returnButton=control;
+    downloadStatus.textContent='';
+    if(location){
+      focusBlock=location.blockId;
+      focusRow=location.index;
+    }else if(focusBlock!==wsActive){focusBlock=wsActive;focusRow=null;}
+    const layout=document.createElement('div');
+    layout.className='proof-layout';
+    contents.open=false;
+    toc.replaceChildren();
+    const content=document.createElement('article');
+    content.className='proof-text';
+    content.lang='uk';
+    heading(content,'h1',article.title);
+    if(isPilot){
+    const byline=heading(content,'p','');
+    byline.className='proof-byline';
+    const author=heading(byline,'em','Автор: Михайло Шустер, фахівець з управління, якості, автоматизації, екс радник директора АЕС. ');
+    const email=heading(author,'a','mmshuster2@gmail.com');
+    email.href='mailto:mmshuster2@gmail.com';
+    }
+    let previousGroup,previousSubsection;
+    for(const block of article.blocks){
+      if(previousGroup!==block.group){
+        previousGroup=block.group;
+        previousSubsection=null;
+        const title=sectionNames.get(block.group)||block.group;
+        const section=heading(content,'h2',title);
+        section.id='proof-section-'+block.id;
+        const link=heading(toc,'a',title);
+        link.href='#'+section.id;
+        link.onclick=event=>{
+          event.preventDefault();contents.open=false;section.scrollIntoView({block:'start'});
+          contentsLabel.focus({preventScroll:true});
+        };
+      }
+      if(block.subsection&&block.subsection!==previousSubsection){
+        heading(content,'h3',sectionNames.get(block.subsection)||block.subsection);
+        previousSubsection=block.subsection;
+      }
+      const section=document.createElement('section');
+      section.dataset.proofBlock=block.id;
+      content.append(section);
+      if(block.showHeading)heading(section,'h3',block.title||'');
+      const connectorAt=block.id===platformId?block.rows.findIndex(row=>/роз[’'ʼ]єм/iu.test(row.text)):-1;
+      const receiverAt=block.id===marketId?block.rows.findIndex(row=>/джерел/iu.test(row.text)&&/приймач/iu.test(row.text)):-1;
+      const showcaseIntro=block.id===showcaseId?block.rows.findIndex(row=>/вітрин/iu.test(row.text)):-1;
+      const showcaseAt=Math.min(Math.max(0,showcaseIntro)+1,block.rows.length-1);
+      let rootProblemsAt=-1;
+      if(block.id===rootProblemsId){
+        rootProblemsAt=block.rows.findIndex(row=>/Рішення завжди лежить у глибині проблеми/u.test(row.text)||
+          /Решение всегда находится в глубине проблемы/u.test(row.source));
+        if(rootProblemsAt<0){
+          const leadIn=block.rows.findIndex(row=>/^Але різниця є[.!:]/u.test(row.text));
+          if(leadIn>=0)rootProblemsAt=Math.min(leadIn+1,block.rows.length-1);
+        }
+      }
+      block.rows.forEach((entry,position)=>{
+        const {index,text,note}=entry;
+        if(block.id===clinicId&&position===1)addFigure(section,clinicFigure);
+        if(block.id===platformId&&position===(connectorAt<0?1:connectorAt))addFigure(section,contractFigure);
+        if(block.id===marketId&&position===(receiverAt<0?1:receiverAt))addFigure(section,marketFigure);
+        if(block.id===showcaseId&&position===showcaseAt)addFigure(section,showcaseFigure);
+        if(position===rootProblemsAt)addFigure(section,rootProblemsFigure);
+        const row=document.createElement('div');
+        row.className='proof-row';
+        row.dataset.proofRow=String(index);
+        const paragraph=document.createElement('div');
+        paragraph.className='proof-body';
+        renderParagraph(row,paragraph,text);
+        row.append(paragraph);
+        const action=button(row,'✎',()=>edit(row,paragraph,action,block.id,entry));
+        action.title='Редактировать абзац';
+        action.className='proof-edit';
+        action.setAttribute('aria-label','Правка українського абзацу '+(position+1));
+        addNote(row,block.id,index,note);
+        section.append(row);
+      });
+    }
+    layout.append(content);
+    scroll.replaceChildren(layout);
+    proof.hidden=false;
+    scroll.scrollTop=0;
+    if(focusBlock){
+      const block=[...content.querySelectorAll('[data-proof-block]')].find(item=>item.dataset.proofBlock===focusBlock);
+      const row=focusRow==null?null:block?.querySelector('[data-proof-row="'+focusRow+'"]');
+      const destination=row||block;
+      destination?.scrollIntoView({block:'start'});
+      if(location&&destination){
+        destination.tabIndex=-1;
+        destination.focus({preventScroll:true});
+      }
+    }
+  }
+ const publicationStyle=document.createElement('style');
+ publicationStyle.id='wsProofPublicationStyle';
+ publicationStyle.textContent="#wsProof{background:#fff;color:#192c2a}\n#wsProof .proof-layout{max-width:940px;margin:auto;padding:clamp(22px,4vw,54px) clamp(16px,5vw,48px) 80px}\n#wsProof .proof-text{min-width:0;font:16px/1.55 Arial,sans-serif}\n#wsProof h1,#wsProof h2,#wsProof h3,#wsProof h4{color:#173c32;font-family:system-ui,sans-serif;line-height:1.24;letter-spacing:-.025em}\n#wsProof h1{font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 20px;padding-bottom:16px;border-bottom:2px solid #38684e;text-wrap:balance}\n#wsProof .proof-byline{margin:0 0 22px;overflow-wrap:anywhere}\n#wsProof h2{font-size:clamp(22px,2.7vw,27px);margin:29px 0 12px;scroll-margin-top:18px}\n#wsProof h3,#wsProof h4{font-size:19px;margin:20px 0 10px}\n#wsProof .proof-row{position:relative;margin:0 0 14px;scroll-margin-top:22px}\n#wsProof .proof-row:has(.proof-body > ul:last-child):has(+ .proof-row .proof-body > ul:first-child){margin-bottom:0}\n#wsProof .proof-body p,#wsProof .proof-body li{margin:0;white-space:pre-line;overflow-wrap:anywhere}\n#wsProof .proof-body ul{display:flow-root;list-style:disc outside;margin:0;padding-inline-start:1.4em}\n#wsProof .proof-body p+ul{margin-top:.25em}\n#wsProof .proof-body ul+p{margin-top:.45em}\n#wsProof .proof-row a,#wsProof .proof-byline a{color:#235f4b;text-decoration-thickness:1px;text-underline-offset:3px}\n#wsProof [data-proof-block]{display:flow-root}\n#wsProof figure{margin:24px 0 28px}\n#wsProof .proof-float{float:left;width:50%;margin:3px 22px 13px 0}\n#wsProof .proof-float-right{float:right;margin:3px 0 13px 22px}\n#wsProof figure img{width:100%;height:auto;display:block;border:1px solid #d5ded5;border-radius:4px}\n#wsProof figcaption{font:13px/1.45 system-ui,sans-serif;color:#486157;margin-top:7px}\n@media screen and (max-width:700px){\n #wsProof .proof-float{float:none;width:100%;margin:15px 0 17px}\n}\n@media print{\n @page{size:A4;margin:14mm 17mm}\n #wsProof .proof-layout{max-width:none;padding:0}\n #wsProof .proof-text{font-size:11pt;line-height:1.47}\n #wsProof h1,#wsProof h2,#wsProof h3,#wsProof h4{break-after:avoid}\n #wsProof h1{font-size:23pt}\n #wsProof h2{font-size:17pt}\n #wsProof h3,#wsProof h4{font-size:14pt}\n #wsProof p,#wsProof li{orphans:3;widows:3}\n #wsProof .proof-body p:has(a~a){font-size:10pt;line-height:1.3}\n #wsProof figure{break-inside:avoid}\n}";
+ dialog.append(publicationStyle);
+ dialog.addEventListener('cancel',event=>{
+  if (!activeEdit) return;
+  event.preventDefault();
+  activeEdit.remind();
+ });
+ dialog.showModal();
+ if (mode==='translation'){wsUpdateNavigation();draw();}
+ else open(trigger);
+}
+const languageModeButtons={};
+for (const [mode,label] of [['translation','Перевод'],['layout','Вёрстка']]) {
+ const control=document.createElement('button');
+ control.type='button';
+ control.className='btn';
+ control.textContent=label;
+ control.onclick=()=>openLanguageWorkspace(mode,control);
+ languageModeButtons[mode]=control;
+}
+$('viewPassport').after(languageModeButtons.translation,languageModeButtons.layout);
+
+
 </script>
 </body></html>
