@@ -228,7 +228,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra{margin:10px 0;padding:5px 0;border-top:1px solid var(--line);font:12px system-ui,Arial,sans-serif;color:var(--blue)}
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
-</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen">Монтаж</button><button class="btn" id="publicationOpen">Версия</button><button class="btn" id="issuesOpen">Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
+</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V3.73</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen" hidden>Монтаж</button><button class="btn" id="publicationOpen" hidden>Версия</button><button class="btn" id="issuesOpen" hidden>Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
 <div class="layout"><aside class="left" id="maketStructure"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Донор</button><button type="button" class="btn" id="leftBufferTab" aria-pressed="false">Буфер</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div><div id="processorBufferLeft" class="processor-buffer" hidden></div></aside>
 <main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><div id="recentArticleNav" hidden><button class="btn" type="button" id="recentArticleBack" aria-label="Предыдущий документ">←</button> <button class="btn" type="button" id="recentArticleFilter" aria-label="Фильтр перелистывания" aria-controls="recentArticleChoices" aria-expanded="false" title="Фильтр перелистывания">≡</button> <button class="btn" type="button" id="recentArticleForward" aria-label="Следующий документ">→</button><div id="recentArticleChoices" hidden></div></div><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="maketBackgroundLabel" hidden><input type="checkbox" id="maketBackground"> Фон</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><select id="maketLayer" aria-label="Слой" title="Фильтр слоёв пока недоступен" disabled hidden><option>Слой</option></select><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><div id="operationsBody" class="v3-operations"></div><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div><button class="btn" type="button" id="libraryOpen">Library</button></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right" id="maketPassport"><div class="processor-left-tabs" role="group" aria-label="Правая панель"><button type="button" class="btn" id="rightPassportTab" aria-pressed="true">Паспорт</button><button type="button" class="btn" id="rightAcceptTab" aria-pressed="false">Акцепт</button><button type="button" class="btn" id="rightReviewsTab" aria-pressed="false">Замечания</button></div><section id="operationsPanel"><div class="v337-panel-body"><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><div id="processorBufferRight" class="processor-buffer" hidden></div><details id="revisionPanel" open hidden><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
@@ -2875,6 +2875,220 @@ libraryAgentDialog.innerHTML='<div class="lb-compare-head"><strong id="libraryAg
 document.body.appendChild(libraryAgentDialog);
 $('libraryAgentOpen').onclick=()=>{if(!libraryAgentDialog.open)libraryAgentDialog.showModal();};
 $('libraryFloatingClose').onclick=()=>libraryDialog.close();
+
+/* Story works with stored document identities and explicit links. */
+const storyDialog=document.createElement('dialog');
+storyDialog.id='storyDialog';
+storyDialog.setAttribute('aria-labelledby','storyTitle');
+storyDialog.innerHTML='<div class="lb-compare-head"><strong id="storyTitle">Story</strong><button type="button" class="btn" id="storyClose">Закрыть</button></div>'+
+ '<div class="story-layout"><nav id="storyTree" aria-label="История статьи"></nav><section id="storyLinks" aria-label="Связи"></section></div>'+
+ '<div class="actions"><button type="button" class="btn primary" id="storyOpenNode">Открыть</button><button type="button" class="btn" id="storyAgentNode">Агент статьи</button>'+
+ '<label>Создать <select id="storyCreateKind"><option value="snapshot">Версию</option><option value="branch">Ответвление</option><option value="revision">Ревизию</option><option value="issue">Выпуск</option><option value="collection">Подборку (Монтаж)</option><option value="publication">Комплект публикации</option><option disabled>Перевод (позже)</option><option disabled>Вёрстку (позже)</option></select></label>'+
+ '<button type="button" class="btn" id="storyCreate">Создать</button></div><p id="storyStatus" role="status"></p>';
+document.body.appendChild(storyDialog);
+const storyLinkTypes={relates:'Связано с',used:'Материал использован в',derived:'Создано из'};
+let storyArticleId,storyNode;
+function openStory(id){
+ if(!libraryStoredArticle(id)) return alert('Статья недоступна.');
+ storyArticleId=id;
+ storyNode={kind:'article',id};
+ $('storyStatus').textContent='';
+ renderStory();
+ if(!storyDialog.open)storyDialog.showModal();
+}
+function storyUpdate(id,mutate){
+ const key=storageKeyFor(id);
+ const raw=localStorage.getItem(key);
+ if(!raw || (id===currentArticleId && (staleEditor || raw!==loadedSnapshot))) throw Error('Статья изменилась. Открой её заново.');
+ const article=JSON.parse(raw);
+ mutate(article);
+ const result=persistArticleSnapshot(localStorage,key,raw,article);
+ if(!result.ok) throw Error('Не удалось сохранить историю. Открой статью заново.');
+ if(id===currentArticleId){data=article;loadedSnapshot=result.snapshot;}
+}
+function storySnapshot(article,id,label){
+ const {storySnapshots,storyLinks,publications,issues,...content}=article;
+ return {id,label,createdAt:new Date().toISOString(),content:{...content,publications:[],issues:[]}};
+}
+function storyBranch(snapshot,originId,id,title){
+ return {...structuredClone(snapshot.content),id,title,shortTitle:title,storyOrigin:{articleId:originId,snapshotId:snapshot.id},
+  processorRevision:undefined,assemblySource:undefined,storySnapshots:[],storyLinks:[],annotations:[]};
+}
+function renderStory(){
+ const article=libraryStoredArticle(storyArticleId);
+ if(!article){storyDialog.close();return;}
+ const entries=libraryList().flatMap(entry=>{
+  const value=entry.id===article.id ? article : libraryStoredArticle(entry.id);
+  return value ? [value] : [];
+ });
+ const byId=new Map(entries.map(item=>[item.id,item]));
+ const parent=article.storyOrigin || (article.processorRevision?.sourceId ? {articleId:article.processorRevision.sourceId} : article.assemblySource);
+ const tree=$('storyTree'),links=$('storyLinks');
+ $('storyTitle').textContent='Story · '+article.title;
+ tree.replaceChildren();
+ links.replaceChildren();
+ function text(host,tag,value){const el=document.createElement(tag);el.textContent=value;host.append(el);return el;}
+ function button(host,label,fn){const el=text(host,'button',label);el.type='button';el.className='btn';el.onclick=fn;return el;}
+ function node(label,selection,children=false){
+  const el=button(tree,label,()=>{storyNode=selection;renderStory();});
+  el.classList.toggle('story-child',children);
+  el.setAttribute('aria-pressed',String(storyNode.kind===selection.kind && storyNode.id===selection.id));
+ }
+ text(tree,'h3','История');
+ if(parent?.articleId && byId.has(parent.articleId)) node('Источник · '+byId.get(parent.articleId).title,{kind:'article',id:parent.articleId});
+ node(article.title,{kind:'article',id:article.id});
+ for(const snapshot of article.storySnapshots || []) node(snapshot.label,{kind:'snapshot',id:snapshot.id},true);
+ for(const item of entries){
+  const origin=item.storyOrigin?.articleId || item.processorRevision?.sourceId || item.assemblySource?.articleId;
+  if(origin===article.id) node('Ответвление · '+item.title,{kind:'article',id:item.id},true);
+ }
+ if((article.issues || []).some(item=>!item.uiRemoved)) node('Выпуски',{kind:'issues',id:article.id},true);
+ const selected=storyNode.kind==='article' ? byId.get(storyNode.id) : article;
+ const snapshot=(article.storySnapshots || []).find(item=>item.id===storyNode.id);
+ text(links,'h3','Связи');
+ if(snapshot){
+  text(links,'p','Снимок статьи · '+new Date(snapshot.createdAt).toLocaleDateString('ru-RU'));
+  for(const child of entries.filter(item=>item.storyOrigin?.articleId===article.id && item.storyOrigin?.snapshotId===snapshot.id)){
+   button(links,'Ответвление · '+child.title,()=>openStory(child.id));
+  }
+ }else if(storyNode.kind==='issues'){
+  for(const issue of (article.issues || []).filter(item=>!item.uiRemoved)) text(links,'p',issue.title || issue.date || issue.id);
+ }else if(selected){
+  const origin=selected.storyOrigin || (selected.processorRevision?.sourceId ? {articleId:selected.processorRevision.sourceId} : selected.assemblySource);
+  if(origin?.articleId) text(links,'p','Создано из · '+(byId.get(origin.articleId)?.title || 'Источник отсутствует')+
+   (origin.snapshotId ? ' · '+((byId.get(origin.articleId)?.storySnapshots || []).find(item=>item.id===origin.snapshotId)?.label || 'Зафиксированная версия') : ''));
+  if(selected.processorRevision) button(links,'История Ревизии',()=>showRevisionHistory(selected));
+  for(const item of entries){
+   for(const link of item.storyLinks || []){
+    if(item.id!==selected.id && link.target!==selected.id) continue;
+    const own=item.id===selected.id;
+    const other=own ? byId.get(link.target) : item;
+    const row=text(links,'div','');
+    row.className='actions';
+    if(own){
+     const type=text(row,'select','');type.setAttribute('aria-label','Изменить тип связи');
+     for(const [value,label] of Object.entries(storyLinkTypes)) type.add(new Option(label,value));
+     type.value=link.type;
+     type.onchange=()=>{
+      storyRun(()=>{
+       storyUpdate(selected.id,doc=>{
+        const current=doc.storyLinks.find(entry=>entry.id===link.id);
+        if(!current) throw Error('Связь уже недоступна.');
+        if(doc.storyLinks.some(entry=>entry.id!==link.id && entry.target===link.target && entry.type===type.value)) throw Error('Такая связь уже есть.');
+        current.type=type.value;
+       });
+      });
+      type.value=libraryStoredArticle(selected.id)?.storyLinks?.find(entry=>entry.id===link.id)?.type || link.type;
+     };
+    }else text(row,'span','← '+(storyLinkTypes[link.type] || link.type));
+    if(other) button(row,other.title,()=>openStory(other.id));
+    else text(row,'span','Статья отсутствует');
+    if(own) button(row,'Убрать связь',()=>storyRun(()=>{
+     storyUpdate(selected.id,doc=>{doc.storyLinks=doc.storyLinks.filter(entry=>entry.id!==link.id);});
+     renderStory();
+    }));
+   }
+  }
+  const destinations=entries.filter(item=>item.id!==selected.id);
+  if(destinations.length){
+   const form=text(links,'form','');
+   form.className='story-link-form';
+   const type=text(form,'select','');type.setAttribute('aria-label','Тип связи');
+   for(const [value,label] of Object.entries(storyLinkTypes)) type.add(new Option(label,value));
+   const target=text(form,'select','');target.setAttribute('aria-label','Статья для связи');
+   for(const item of destinations) target.add(new Option(item.title,item.id));
+   const submit=text(form,'button','Добавить связь');submit.className='btn';
+   form.onsubmit=event=>{
+    event.preventDefault();
+    storyRun(()=>{
+     storyUpdate(selected.id,doc=>{
+      doc.storyLinks??=[];
+      if(doc.storyLinks.some(link=>link.target===target.value && link.type===type.value)) throw Error('Такая связь уже есть.');
+      doc.storyLinks.push({id:crypto.randomUUID(),target:target.value,type:type.value});
+     });
+     renderStory();
+    });
+   };
+  }
+ }
+ $('storyOpenNode').disabled=!selected;
+ $('storyAgentNode').disabled=storyNode.kind!=='article';
+ $('storyCreateKind').value=snapshot ? 'branch' : 'snapshot';
+ $('storyCreate').disabled=storyNode.kind==='issues';
+}
+function storyRun(run){
+ $('storyStatus').textContent='';
+ try{run();}catch(error){$('storyStatus').textContent=error.message;}
+}
+function storyOpenSnapshot(snapshot){
+ const preview=document.createElement('dialog');
+ preview.className='lb-compare-dialog';
+ const head=document.createElement('div');
+ head.className='lb-compare-head';
+ const title=document.createElement('strong');title.textContent=snapshot.label;
+ const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='Закрыть';close.onclick=()=>preview.close();
+ head.append(title,close);preview.append(head);
+ for(const section of snapshot.content.sections){
+  const heading=document.createElement('h3');heading.textContent=section.title;preview.append(heading);
+  for(const paragraph of snapshot.content.paragraphs.filter(item=>item.section===section.id)){
+   const p=document.createElement('p');p.style.whiteSpace='pre-wrap';p.textContent=paragraph.text;preview.append(p);
+  }
+ }
+ document.body.append(preview);
+ preview.addEventListener('close',()=>preview.remove(),{once:true});
+ preview.showModal();
+}
+$('storyClose').onclick=()=>storyDialog.close();
+$('storyOpenNode').onclick=()=>storyRun(()=>{
+ const article=libraryStoredArticle(storyArticleId);
+ if(storyNode.kind==='snapshot'){
+  const snapshot=article.storySnapshots.find(item=>item.id===storyNode.id);
+  if(snapshot) storyOpenSnapshot(snapshot);
+ }else if(openLibraryArticle(storyNode.id)){
+  const issues=storyNode.kind==='issues';storyDialog.close();
+  if(issues) $('issuesOpen').click();
+ }
+});
+$('storyAgentNode').onclick=()=>storyRun(()=>{
+ if(storyNode.kind==='article' && openLibraryArticle(storyNode.id)){
+  storyDialog.close();
+  $('openSergey').click();
+ }
+});
+$('storyCreate').onclick=()=>storyRun(()=>{
+ const kind=$('storyCreateKind').value;
+ const id=storyNode.kind==='article' ? storyNode.id : storyArticleId;
+ const article=libraryStoredArticle(id);
+ if(!article) throw Error('Статья недоступна.');
+ if(kind==='snapshot'){
+  if(storyNode.kind!=='article') throw Error('Выбери рабочую статью.');
+  const label=prompt('Название версии','Версия '+new Date().toLocaleDateString('ru-RU'));
+  if(!label?.trim()) return;
+  const snapshotId=crypto.randomUUID();
+  storyUpdate(id,doc=>{const snapshot=storySnapshot(doc,snapshotId,label.trim());(doc.storySnapshots??=[]).push(snapshot);});
+  openStory(id);storyNode={kind:'snapshot',id:snapshotId};renderStory();
+  return;
+ }
+ if(kind==='branch'){
+  const snapshot=storyNode.kind==='snapshot' && article.storySnapshots?.find(item=>item.id===storyNode.id);
+  if(!snapshot) throw Error('Сначала выбери зафиксированную версию.');
+  const title=prompt('Название ответвления',article.title+' · продолжение');
+  if(!title?.trim()) return;
+  const child=insertLibraryArticle(storyBranch(snapshot,id,articleId(),title.trim()));
+  renderLibrary();openStory(child);
+  return;
+ }
+ if(storyNode.kind!=='article') throw Error('Выбери рабочую статью для этой операции.');
+ if(kind==='revision') {
+  if(createLibraryRevision(id)) storyDialog.close();
+  return;
+ }
+ if(!openLibraryArticle(id)) return;
+ librarySelectedId=id;
+ storyDialog.close();
+ $({issue:'issuesOpen',collection:'assemblyOpen',publication:'publicationOpen'}[kind]).click();
+});
+
 const libraryTitlebar=libraryDialog.querySelector('.library-titlebar');
 let libraryDrag;
 libraryTitlebar.addEventListener('pointerdown',event=>{
@@ -3080,7 +3294,7 @@ function renderLibrary(){
  const items=all.filter(x=>(!type||libraryStoredArticle(x.id)?.libraryRole===type) && (x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
  if(sort!=='manual')items.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):(b.updatedAt||'').localeCompare(a.updatedAt||''));
  $('libCount').textContent='Статей: '+items.length+' из '+all.length;
- const actions=x=>{const article=libraryStoredArticle(x.id);const related=article?.processorRevision ? article : libraryRevisionsOf(x.id)[0]?.article;const history=related ? '<button class="btn" data-lib-history="'+esc(related.id)+'" title="Story · история Ревизии" aria-label="Story · история Ревизии">↺</button>' : article ? '<button class="btn" data-lib-revision="'+esc(x.id)+'" title="Story · создать ревизию" aria-label="Story · создать ревизию">↺</button>' : '';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';};
+ const actions=x=>{const history='<button class="btn" data-lib-story="'+esc(x.id)+'" title="Story" aria-label="Story">↺</button>';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';};
  const title=x=>{
   const role=libraryRoleNames[libraryStoredArticle(x.id)?.libraryRole] || 'Без типа';
   const date=new Date(x.updatedAt);
@@ -3099,11 +3313,7 @@ function renderLibrary(){
   row.onfocusin=()=>selectLibraryRow(row.dataset.libraryRow);
  });
  cards.querySelectorAll('[data-lib-open]').forEach(el=>el.onclick=()=>openLibraryArticle(el.dataset.libOpen));
- cards.querySelectorAll('[data-lib-history]').forEach(el=>el.onclick=()=>{
-  const article=libraryStoredArticle(el.dataset.libHistory);
-  if(article) showRevisionHistory(article);
- });
- cards.querySelectorAll('[data-lib-revision]').forEach(el=>el.onclick=()=>createLibraryRevision(el.dataset.libRevision));
+ cards.querySelectorAll('[data-lib-story]').forEach(el=>el.onclick=()=>openStory(el.dataset.libStory));
  $('libCards').querySelectorAll('[data-lib-passport]').forEach(el=>el.onclick=()=>openLibraryPassport(el.dataset.libPassport));
  $('libCards').querySelectorAll('[data-lib-up]').forEach(el=>el.onclick=()=>moveLibraryArticle(el.dataset.libUp,-1));
  $('libCards').querySelectorAll('[data-lib-down]').forEach(el=>el.onclick=()=>moveLibraryArticle(el.dataset.libDown,1));
@@ -4156,6 +4366,16 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
 }
 #libraryHeader {position:sticky;top:0;background:var(--bg);padding-bottom:.5rem;z-index:1}
 #libraryPrimary {margin:.3rem 0}
+#libraryActions > [hidden] {display:none!important}
+#storyDialog {width:min(820px,94vw);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:16px}
+.story-layout {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:1rem;margin:.8rem 0}
+#storyTree {display:flex;flex-direction:column;align-items:stretch;gap:.3rem}
+#storyTree button {text-align:left}
+#storyTree button[aria-pressed="true"] {background:var(--soft)}
+#storyTree .story-child {margin-left:.7rem}
+.story-link-form {display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+.story-link-form select {max-width:100%}
+@media(max-width:600px){.story-layout {grid-template-columns:1fr}}
 #libraryDialog :is(.btn,#libType) {box-sizing:border-box;min-height:2.1rem;padding:.35rem .65rem;font-size:13px;line-height:1.2}
 #libraryDialog :is(.btn.primary,#libType) {background:#fff;color:var(--ink);border:1px solid #bfc9c9;border-radius:7px}
 #libraryDialog :is(.actions,#libraryActions) {align-items:center}
