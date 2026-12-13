@@ -2850,12 +2850,12 @@ $('pubFbDownload').onclick=async()=>{
 const libraryDialog=document.createElement('dialog');
 libraryDialog.id='libraryDialog';
 libraryDialog.setAttribute('aria-labelledby','libraryTitle');
-libraryDialog.innerHTML='<div id="libraryHeader"><div class="row library-titlebar"><h2 id="libraryTitle">Библиотека</h2><button type="button" class="btn" id="libraryFloatingClose">Закрыть</button></div></div><div class="actions" id="libraryPrimary"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="donor">Донор</option><option value="framework">Каркас</option><option value="synthesis">Синтез</option></select></label><button type="button" class="btn" id="libraryStory" disabled>Story</button><button type="button" class="btn" id="libraryBackground" aria-pressed="true">Фон</button></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
+libraryDialog.innerHTML='<div id="libraryHeader"><div class="row library-titlebar"><h2 id="libraryTitle">Библиотека</h2><button type="button" class="btn" id="libraryFloatingClose">Закрыть</button></div></div><div class="actions" id="libraryPrimary"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="donor">Донор</option><option value="framework">Каркас</option><option value="synthesis">Синтез</option><option value="collection">Подборки</option></select></label><button type="button" class="btn" id="libraryBackground" aria-pressed="true">Фон</button></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
 document.body.appendChild(libraryDialog);
 const libraryActions=$('libraryActions');
 const libraryPrimary=$('libraryPrimary');
 $('libraryHeader').append(libraryPrimary,libraryActions);
-libraryPrimary.insertBefore(libraryActions.querySelector('.library-file-menu'),$('libraryStory'));
+libraryPrimary.insertBefore(libraryActions.querySelector('.library-file-menu'),$('libraryBackground'));
 libraryActions.appendChild($('publicationJournalOpen'));
 libraryActions.hidden=false;
 let librarySelectedId=null;
@@ -2865,8 +2865,6 @@ $('libraryBackground').onclick=event=>{
 };
 function selectLibraryRow(id) {
  librarySelectedId=id;
- const name=libraryList().find(entry=>entry.id===id)?.title;
- $('libraryStory').title=name ? 'Story · '+name+' (готовится)' : 'Story · история статьи (готовится)';
  $('libCards').querySelectorAll('[data-library-row]').forEach(row=>row.classList.toggle('library-row-selected',row.dataset.libraryRow===id));
 }
 const libraryAgentDialog=document.createElement('dialog');
@@ -3022,7 +3020,7 @@ function showRevisionHistory(article) {
  dialog.showModal();
 }
 
-const libraryRoleNames={donor:'Донор',framework:'Каркас',synthesis:'Синтез'};
+const libraryRoleNames={donor:'Донор',framework:'Каркас',synthesis:'Синтез',collection:'Подборка'};
 function libraryArticleType(article) {
  return article?.libraryType==='assembly' ? 'assembly' : 'base';
 }
@@ -3082,7 +3080,7 @@ function renderLibrary(){
  const items=all.filter(x=>(!type||libraryStoredArticle(x.id)?.libraryRole===type) && (x.title+' '+(x.shortTitle||'')+' '+(x.summary||'')+' '+(x.comment||'')).toLocaleLowerCase('ru').includes(query));
  if(sort!=='manual')items.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):(b.updatedAt||'').localeCompare(a.updatedAt||''));
  $('libCount').textContent='Статей: '+items.length+' из '+all.length;
- const actions=x=>{const article=libraryStoredArticle(x.id);const history=article?.processorRevision ? '<button class="btn" data-lib-history="'+esc(x.id)+'" title="История Ревизии" aria-label="История Ревизии">↺</button>' : article && !libraryRevisionsOf(x.id).length ? '<button class="btn" data-lib-revision="'+esc(x.id)+'" title="Создать ревизию" aria-label="Создать ревизию">↺</button>' : '';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';};
+ const actions=x=>{const article=libraryStoredArticle(x.id);const related=article?.processorRevision ? article : libraryRevisionsOf(x.id)[0]?.article;const history=related ? '<button class="btn" data-lib-history="'+esc(related.id)+'" title="Story · история Ревизии" aria-label="Story · история Ревизии">↺</button>' : article ? '<button class="btn" data-lib-revision="'+esc(x.id)+'" title="Story · создать ревизию" aria-label="Story · создать ревизию">↺</button>' : '';return '<div class="actions library-row-actions"><button class="btn" data-lib-open="'+esc(x.id)+'" title="Открыть статью" aria-label="Открыть статью">↗</button>'+history+'<button class="btn" data-lib-passport="'+esc(x.id)+'" title="Паспорт" aria-label="Паспорт">▤</button><button class="btn" data-lib-up="'+esc(x.id)+'" title="Поднять" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===0?'disabled':'')+'>↑</button><button class="btn" data-lib-down="'+esc(x.id)+'" title="Опустить" '+(sort!=='manual'||query||type||all.findIndex(y=>y.id===x.id)===all.length-1?'disabled':'')+'>↓</button><button class="btn" data-lib-delete="'+esc(x.id)+'" title="Удалить статью из браузера" aria-label="Удалить статью из браузера">×</button></div>';};
  const title=x=>{
   const role=libraryRoleNames[libraryStoredArticle(x.id)?.libraryRole] || 'Без типа';
   const date=new Date(x.updatedAt);
@@ -4158,6 +4156,10 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
 }
 #libraryHeader {position:sticky;top:0;background:var(--bg);padding-bottom:.5rem;z-index:1}
 #libraryPrimary {margin:.3rem 0}
+#libraryDialog :is(.btn,#libType) {box-sizing:border-box;min-height:2.1rem;padding:.35rem .65rem;font-size:13px;line-height:1.2}
+#libraryDialog :is(.btn.primary,#libType) {background:#fff;color:var(--ink);border:1px solid #bfc9c9;border-radius:7px}
+#libraryDialog :is(.actions,#libraryActions) {align-items:center}
+#libraryDialog .library-type-filter {margin:0;display:flex;align-items:center;gap:.35rem}
 .library-quiet .library-full-title {display:none}
 .library-row-selected {background:var(--soft)}
 .library-titlebar {display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none}
