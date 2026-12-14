@@ -4808,6 +4808,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
  </div>
 <h3>Переписка</h3>
+<button type="button" class="btn" id="sergeyReceiveReplies">Получить ответы</button>
 <button type="button" class="btn" id="agentLoadDonor" hidden>Загрузить предложение донора…</button>
 <input type="file" id="agentDonorFile" accept=".json,application/json" hidden>
 <div id="sergeyHistory"></div>
@@ -5446,23 +5447,23 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    agentQueueWindow=window.open(agentQueueOrigin+'/processor','livingBookAgentQueue','popup,width=520,height=300');
   return agentQueueWindow;
  }
- function sendToAgentQueue(snapshot,popup) {
+ function exchangeWithAgentQueue(payload,responseType,popup,valid) {
   if (!popup) return Promise.reject(Error('Браузер заблокировал окно очереди Агента.'));
   const nonce=crypto.randomUUID();
   return new Promise((resolve,reject)=>{
-   function send(){popup.postMessage({type:'living-book-agent-request',nonce,snapshot},agentQueueOrigin);}
-   function finish(error) {
+   function send(){popup.postMessage({...payload,nonce},agentQueueOrigin);}
+   function finish(error,result) {
     clearInterval(retry);
     clearTimeout(timeout);
     window.removeEventListener('message',received);
-    error ? reject(Error(error)) : resolve();
+    error ? reject(Error(error)) : resolve(result);
    }
    function received(event) {
     if (event.origin!==agentQueueOrigin || event.source!==popup) return;
     if (event.data?.type==='living-book-agent-ready'){send();return;}
-    if (event.data?.type!=='living-book-agent-ack' || event.data.nonce!==nonce)return;
+    if (event.data?.type!==responseType || event.data.nonce!==nonce)return;
     if(event.data.error){finish(event.data.error);return;}
-    if (event.data.requestId===snapshot.id && event.data.articleId===snapshot.article.id)finish();
+    if (valid(event.data))finish(null,event.data);
    }
    const retry=setInterval(()=>{if(popup.closed)finish('Окно очереди закрыто.');else send();},1600);
    const timeout=setTimeout(()=>finish('Очередь Агента не подтвердила приём.'),18000);
@@ -5470,6 +5471,51 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    send();
   });
  }
+ function sendToAgentQueue(snapshot,popup) {
+  return exchangeWithAgentQueue({type:'living-book-agent-request',snapshot},'living-book-agent-ack',popup,
+   result=>result.requestId===snapshot.id && result.articleId===snapshot.article.id);
+ }
+ let readingAgentQueue=false;
+ async function receiveAgentReplies(popup,manual=false) {
+  if (readingAgentQueue || !currentArticleId || currentArticleId!==articleId || libraryIsTrashed(articleId))return;
+  const article=currentArticleId;
+  const ids=annotations().filter(note=>note.sergey.sent && /^[a-f0-9]{32}$/.test(note.id)).map(note=>note.id);
+  if (!ids.length) {if(manual)status.textContent='В этой статье пока нет отправленных поручений.';return;}
+  readingAgentQueue=true;
+  try {
+   const incoming=[];
+   for(let start=0;start<ids.length;start+=250) {
+    const batch=ids.slice(start,start+250);
+    const answer=await exchangeWithAgentQueue({type:'living-book-agent-replies',articleId:article,ids:batch},
+     'living-book-agent-replies-result',popup,result=>result.articleId===article && Array.isArray(result.replies));
+    if(currentArticleId!==article || articleId!==article)return;
+    incoming.push(...answer.replies.filter(reply=>reply && batch.includes(reply.id) && typeof reply.message==='string'));
+   }
+   const changed=incoming.filter(reply=>{
+    const note=annotations().find(item=>item.id===reply.id);
+    return note && !note.sergey.decision && note.state!=='resolved' &&
+     JSON.stringify(note.sergey.localReply)!==JSON.stringify(reply);
+   });
+   if (changed.length) {
+    saveChange(doc=>{
+     for(const reply of changed) doc.annotations.find(note=>note.id===reply.id).sergey.localReply=reply;
+    });
+    for(const reply of changed) {
+     replies.delete(reply.id);
+     unreadReplies.add(reply.id);
+    }
+    filter.value='answered';
+    if(upperWork)$('sergeyLatest').checked=true;
+    draw();
+   }
+   if(manual || changed.length)status.textContent=changed.length ? 'Получено ответов: '+changed.length : 'Новых ответов в очереди нет.';
+  } finally {readingAgentQueue=false;}
+ }
+ $('sergeyReceiveReplies').onclick=()=>perform(()=>receiveAgentReplies(openAgentQueue(),true));
+ setInterval(()=>{
+  if(view.open && !busy && agentQueueWindow && !agentQueueWindow.closed)
+   receiveAgentReplies(agentQueueWindow).catch(()=>{});
+ },12000);
  async function checkLocalAgentRequest(note,folder=directory) {
   if (!folder) throw Error('Сначала подключи папку обмена.');
   const requests=await folder.getDirectoryHandle('requests');
