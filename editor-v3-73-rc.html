@@ -5442,15 +5442,18 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  const agentQueueOrigin='https://symbiote-living-book.bestrose8.chatgpt.site';
  let agentQueueWindow=null;
- let agentQueueUsers=0;
+ const agentQueueUsers=new WeakMap();
  async function withAgentQueue(run) {
   const popup=openAgentQueue();
   if (!popup) return run(null);
-  agentQueueUsers++;
+  agentQueueUsers.set(popup,(agentQueueUsers.get(popup)||0)+1);
   try { return await run(popup); }
   finally {
-   if (!--agentQueueUsers && agentQueueWindow===popup) {
-    agentQueueWindow=null;
+   const remaining=agentQueueUsers.get(popup)-1;
+   if (remaining) agentQueueUsers.set(popup,remaining);
+   else {
+    agentQueueUsers.delete(popup);
+    if (agentQueueWindow===popup) agentQueueWindow=null;
     if (!popup.closed) popup.close();
    }
   }
