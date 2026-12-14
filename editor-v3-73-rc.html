@@ -5439,6 +5439,37 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeyBatchSend').onclick=()=>perform(()=>sendBacklogBatch(false));
  $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
 
+ const agentQueueOrigin='https://symbiote-living-book.bestrose8.chatgpt.site';
+ let agentQueueWindow=null;
+ function openAgentQueue() {
+  if (!agentQueueWindow || agentQueueWindow.closed)
+   agentQueueWindow=window.open(agentQueueOrigin+'/processor','livingBookAgentQueue','popup,width=520,height=300');
+  return agentQueueWindow;
+ }
+ function sendToAgentQueue(snapshot,popup) {
+  if (!popup) return Promise.reject(Error('Браузер заблокировал окно очереди Агента.'));
+  const nonce=crypto.randomUUID();
+  return new Promise((resolve,reject)=>{
+   function send(){popup.postMessage({type:'living-book-agent-request',nonce,snapshot},agentQueueOrigin);}
+   function finish(error) {
+    clearInterval(retry);
+    clearTimeout(timeout);
+    window.removeEventListener('message',received);
+    error ? reject(Error(error)) : resolve();
+   }
+   function received(event) {
+    if (event.origin!==agentQueueOrigin || event.source!==popup) return;
+    if (event.data?.type==='living-book-agent-ready'){send();return;}
+    if (event.data?.type!=='living-book-agent-ack' || event.data.nonce!==nonce)return;
+    if(event.data.error){finish(event.data.error);return;}
+    if (event.data.requestId===snapshot.id && event.data.articleId===snapshot.article.id)finish();
+   }
+   const retry=setInterval(()=>{if(popup.closed)finish('Окно очереди закрыто.');else send();},1600);
+   const timeout=setTimeout(()=>finish('Очередь Агента не подтвердила приём.'),18000);
+   window.addEventListener('message',received);
+   send();
+  });
+ }
  async function checkLocalAgentRequest(note,folder=directory) {
   if (!folder) throw Error('Сначала подключи папку обмена.');
   const requests=await folder.getDirectoryHandle('requests');
@@ -5789,10 +5820,15 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     !note.sergey.decision && !note.sergey.localReply && !replies.has(note.id) &&
     (upperWork ? inAgentSelection(note) : note.sergey.request?.anchor?.paragraphId===target))
     .sort((left,right)=>right.sergey.request.createdAt-left.sergey.request.createdAt)[0];
-   const location=localRequest && ' Локальное поручение: requests/'+localRequest.id+'.json.';
-   await navigator.clipboard.writeText('См. Агент.'+(location||'')+
-     ' Используй приложенный JSON поручения или файл из локальной папки обмена, если она доступна в этом чате. Подключённый «Симбіот» читает отдельную очередь.');
-   status.textContent = 'Команда скопирована. Если чат не видит локальную папку, приложи JSON поручения.';
+   const popup=localRequest && openAgentQueue();
+   const instruction=localRequest ? 'См. Агент. Открой поручение '+localRequest.id+
+    ' для статьи '+localRequest.sergey.request.article.id+' через приложение «Симбіот · Жива книга». Используй снимок из поручения.' : 'См. Агент.';
+   await navigator.clipboard.writeText(instruction);
+   if (!localRequest){status.textContent='Команда «См. Агент» скопирована.';return;}
+   try {
+    await sendToAgentQueue(localRequest.sergey.request,popup);
+    status.textContent='Команда скопирована. Очередь подтвердила приём · '+localRequest.id;
+   } catch(error) {status.textContent='Команда скопирована. '+error.message+' Поручение сохранено локально.';}
   } catch {
    status.textContent = 'Вставь в чат команду «См. Агент».';
   }
@@ -5827,7 +5863,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeyFolder').onclick=()=>perform(()=>connectSergeyFolder(Boolean(directory || chooseNewFolder)));
  setupFolder();
 
- async function composeRequest(toBacklog) {
+ async function composeRequest(toBacklog,popup) {
   if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if ((!toBacklog || attachments.has(attachmentKey())) && !directory) throw Error('Сначала подключи папку обмена.');
   if(currentArticleId!==articleId || staleEditor || localStorage.getItem(storageKeyFor(articleId))!==loadedSnapshot ||
@@ -5871,9 +5907,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   } else {
    filter.value='all';
    await transmit(note);
+   try {
+    await sendToAgentQueue(request,popup);
+    status.textContent='Снимок принят очередью Агента · '+id+'. В чате напиши «См. Агент».';
+   } catch(error) {status.textContent='Сохранено локально · '+error.message+' Кнопка GPT повторит передачу сохранённого снимка.';}
   }
  }
- $('sergeySend').onclick=()=>perform(()=>composeRequest(false));
+ $('sergeySend').onclick=()=>perform(()=>composeRequest(false,directory ? openAgentQueue() : null));
  $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
 
  $('agentLoadDonor').onclick=()=>$('agentDonorFile').click();
