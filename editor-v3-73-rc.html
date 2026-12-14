@@ -5434,16 +5434,32 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   filter.value='all';
   for (const id of batch.ids) picked.delete(id);
   for (const id of batch.ids) await transmit(annotations().find(note=>note.id===id));
-  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. В чате напиши «См. Агент».';
+  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. Файлы проверены в локальной папке обмена.';
  }
  $('sergeyBatchSend').onclick=()=>perform(()=>sendBacklogBatch(false));
  $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
 
+ async function checkLocalAgentRequest(note,folder=directory) {
+  if (!folder) throw Error('Сначала подключи папку обмена.');
+  const requests=await folder.getDirectoryHandle('requests');
+  const handle=await requests.getFileHandle(note.id+'.json');
+  const file=await handle.getFile();
+  const request=JSON.parse(await file.text());
+  if (JSON.stringify(request)!==JSON.stringify(note.sergey.request))
+   throw Error('Файл поручения отличается от сохранённой карточки.');
+  return folder.name+'/requests/'+note.id+'.json';
+ }
+ function exportAgentRequest(note) {
+  downloadPublication(note.id+'.json',JSON.stringify(note.sergey.request,null,2),'application/json');
+ }
  async function transmit(note,releaseDeferred=false) {
   if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if (!directory) throw Error('Сначала подключи папку обмена.');
-  const requests = await directory.getDirectoryHandle('requests');
+  const folder=directory;
+  const requests = await folder.getDirectoryHandle('requests');
   const file = await requests.getFileHandle(note.id+'.json', {create:true});
+  const existing=await file.getFile();
+  if (existing.size) await checkLocalAgentRequest(note,folder);
   const writer = await file.createWritable();
   try {
    await writer.write(JSON.stringify(note.sergey.request, null, 2));
@@ -5452,12 +5468,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    await writer.abort().catch(() => {});
    throw error;
   }
+  const path=await checkLocalAgentRequest(note,folder);
   saveChange(doc => {
    const record=doc.annotations.find(item=>item.id===note.id).sergey;
    record.sent=true;
+   record.localFileVerified=true;
    if (releaseDeferred) record.backlog=false;
   });
-  status.textContent = 'Поручение отправлено. Кнопка GPT копирует команду «См. Агент».';
+  status.textContent = 'Файл проверен · '+path+'. Для чата без доступа к папке скачай и приложи JSON.';
  }
 
  function insertSergeyParagraph(doc,paragraph,anchor,value) {
@@ -5544,7 +5562,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     comparison.dataset.agentNote=note.id;
     comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
-    const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.sent ? 'Отправлено' : 'Ожидает отправки');
+    const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.localFileVerified ? 'Записано локально' : record.sent ? 'Запись в папку не проверялась' : 'Ожидает записи');
     const scope=record.request?.work;
     const origin=latest && scope ? stages[scope.stage]+' / '+(work[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
     const summary=addText(comparison,'summary',[origin,state].filter(Boolean).join(' · '));
@@ -5575,7 +5593,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      };
      label.prepend(checkbox);
      comparison.open=true;
-    } else if (!record.sent && !record.localReply) action(comparison, 'Повторить отправку', () => transmit(note), !directory);
+    } else if (!reply && !record.localReply) {
+     action(comparison,'Проверить файл',async()=>{
+      const path=await checkLocalAgentRequest(note);
+      status.textContent='Файл найден и совпадает · '+path+'. Чтение чатом проверяется отдельно.';
+     },!directory);
+     action(comparison,'Записать в папку',()=>transmit(note),!directory);
+    }
+    action(comparison,'Скачать JSON поручения',()=>exportAgentRequest(note));
     if (!reply) continue;
     if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
      const item=doc.annotations.find(entry=>entry.id===note.id);
@@ -5760,8 +5785,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  header.addEventListener('lostpointercapture', () => {dragging = null;});
  $('sergeyGpt').onclick = async () => {
   try {
-   await navigator.clipboard.writeText('См. Агент');
-   status.textContent = 'Команда «См. Агент» скопирована.';
+   const localRequest=annotations().filter(note=>note.sergey.sent && !note.sergey.backlog &&
+    !note.sergey.decision && !note.sergey.localReply && !replies.has(note.id) &&
+    (upperWork ? inAgentSelection(note) : note.sergey.request?.anchor?.paragraphId===target))
+    .sort((left,right)=>right.sergey.request.createdAt-left.sergey.request.createdAt)[0];
+   const location=localRequest && ' Локальное поручение: requests/'+localRequest.id+'.json.';
+   await navigator.clipboard.writeText('См. Агент.'+(location||'')+
+     ' Используй приложенный JSON поручения или файл из локальной папки обмена, если она доступна в этом чате. Подключённый «Симбіот» читает отдельную очередь.');
+   status.textContent = 'Команда скопирована. Если чат не видит локальную папку, приложи JSON поручения.';
   } catch {
    status.textContent = 'Вставь в чат команду «См. Агент».';
   }
@@ -5799,12 +5830,17 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  async function composeRequest(toBacklog) {
   if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if ((!toBacklog || attachments.has(attachmentKey())) && !directory) throw Error('Сначала подключи папку обмена.');
-  const paragraph=data.paragraphs.find(item=>item.id===target);
-  const block=data.blocks.find(item=>item.paragraphIds.includes(target));
+  if(currentArticleId!==articleId || staleEditor || localStorage.getItem(storageKeyFor(articleId))!==loadedSnapshot ||
+     editingText || editingBoundaries || $('textDialog').open)
+   throw Error('Открой актуальную рукопись и заверши текущую правку.');
+  const article=structuredClone(data);
+  const paragraph=article.paragraphs.find(item=>item.id===target);
+  if(target && !paragraph) throw Error('Абзац больше недоступен. Открой поручение из актуального текста.');
+  const block=article.blocks.find(item=>item.paragraphIds.includes(target));
   const id=crypto.randomUUID().replaceAll('-','');
   const request={
    schema:'living-book-sergey-v1',id,createdAt:Date.now(),message:draft.value.trim() || 'Скриншот',
-   article:{id:articleId,title:data.title,sections:data.sections,paragraphs:data.paragraphs},
+   article:{id:articleId,title:article.title,revision:article.revision,sections:article.sections,paragraphs:article.paragraphs,blocks:article.blocks},
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
