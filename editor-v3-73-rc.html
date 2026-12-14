@@ -5820,15 +5820,18 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     !note.sergey.decision && !note.sergey.localReply && !replies.has(note.id) &&
     (upperWork ? inAgentSelection(note) : note.sergey.request?.anchor?.paragraphId===target))
     .sort((left,right)=>right.sergey.request.createdAt-left.sergey.request.createdAt)[0];
-   const popup=localRequest && openAgentQueue();
    const instruction=localRequest ? 'См. Агент. Открой поручение '+localRequest.id+
     ' для статьи '+localRequest.sergey.request.article.id+' через приложение «Симбіот · Жива книга». Используй снимок из поручения.' : 'См. Агент.';
-   await navigator.clipboard.writeText(instruction);
-   if (!localRequest){status.textContent='Команда «См. Агент» скопирована.';return;}
-   try {
-    await sendToAgentQueue(localRequest.sergey.request,popup);
-    status.textContent='Команда скопирована. Очередь подтвердила приём · '+localRequest.id;
-   } catch(error) {status.textContent='Команда скопирована. '+error.message+' Поручение сохранено локально.';}
+   const copy=navigator.clipboard.writeText(instruction).then(()=>true,()=>false);
+   const popup=localRequest && openAgentQueue();
+   const delivery=localRequest && sendToAgentQueue(localRequest.sergey.request,popup).then(()=>'',error=>error.message);
+   const copied=await copy;
+   const help=copied?'Команда скопирована.':'Для чата: '+instruction;
+   status.textContent=help;
+   if (!localRequest)return;
+   const error=await delivery;
+   status.textContent=error ? help+' '+error+' Поручение сохранено локально.' :
+    help+' Очередь подтвердила приём · '+localRequest.id;
   } catch {
    status.textContent = 'Вставь в чат команду «См. Агент».';
   }
