@@ -5442,6 +5442,19 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  const agentQueueOrigin='https://symbiote-living-book.bestrose8.chatgpt.site';
  let agentQueueWindow=null;
+ let agentQueueUsers=0;
+ async function withAgentQueue(run) {
+  const popup=openAgentQueue();
+  if (!popup) return run(null);
+  agentQueueUsers++;
+  try { return await run(popup); }
+  finally {
+   if (!--agentQueueUsers && agentQueueWindow===popup) {
+    agentQueueWindow=null;
+    if (!popup.closed) popup.close();
+   }
+  }
+ }
  function openAgentQueue() {
   if (!agentQueueWindow || agentQueueWindow.closed)
    agentQueueWindow=window.open(agentQueueOrigin+'/processor','livingBookAgentQueue','popup,width=520,height=300');
@@ -5466,7 +5479,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     if (valid(event.data))finish(null,event.data);
    }
    const retry=setInterval(()=>{if(popup.closed)finish('Окно очереди закрыто.');else send();},1600);
-   const timeout=setTimeout(()=>finish('Очередь Агента не подтвердила приём.'),18000);
+   const timeout=setTimeout(()=>finish('Очередь Агента не ответила. Проверь вход в «Симбіот» и повтори действие.'),18000);
    window.addEventListener('message',received);
    send();
   });
@@ -5511,11 +5524,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if(manual || changed.length)status.textContent=changed.length ? 'Получено ответов: '+changed.length : 'Новых ответов в очереди нет.';
   } finally {readingAgentQueue=false;}
  }
- $('sergeyReceiveReplies').onclick=()=>perform(()=>receiveAgentReplies(openAgentQueue(),true));
- setInterval(()=>{
-  if(view.open && !busy && agentQueueWindow && !agentQueueWindow.closed)
-   receiveAgentReplies(agentQueueWindow).catch(()=>{});
- },12000);
+ $('sergeyReceiveReplies').onclick=()=>perform(()=>withAgentQueue(popup=>receiveAgentReplies(popup,true)));
  async function checkLocalAgentRequest(note,folder=directory) {
   if (!folder) throw Error('Сначала подключи папку обмена.');
   const requests=await folder.getDirectoryHandle('requests');
@@ -5869,8 +5878,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    const instruction=localRequest ? 'См. Агент. Открой поручение '+localRequest.id+
     ' для статьи '+localRequest.sergey.request.article.id+' через приложение «Симбіот · Жива книга». Используй снимок из поручения.' : 'См. Агент.';
    const copy=navigator.clipboard.writeText(instruction).then(()=>true,()=>false);
-   const popup=localRequest && openAgentQueue();
-   const delivery=localRequest && sendToAgentQueue(localRequest.sergey.request,popup).then(()=>'',error=>error.message);
+   const delivery=localRequest && withAgentQueue(popup=>sendToAgentQueue(localRequest.sergey.request,popup))
+    .then(()=>'',error=>error.message);
    const copied=await copy;
    const help=copied?'Команда скопирована.':'Для чата: '+instruction;
    status.textContent=help;
@@ -5962,7 +5971,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    } catch(error) {status.textContent='Сохранено локально · '+error.message+' Кнопка GPT повторит передачу сохранённого снимка.';}
   }
  }
- $('sergeySend').onclick=()=>perform(()=>composeRequest(false,directory ? openAgentQueue() : null));
+ $('sergeySend').onclick=()=>perform(()=>directory
+  ? withAgentQueue(popup=>composeRequest(false,popup))
+  : composeRequest(false,null));
  $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
 
  $('agentLoadDonor').onclick=()=>$('agentDonorFile').click();
