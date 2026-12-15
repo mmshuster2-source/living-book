@@ -4874,7 +4874,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   parentSelect.hidden=true;
   for(const id of ['agentWorkReadyLabel','agentWorkPromote','agentWorkSource','agentDeferLabel','sergeyBacklog'])
    $(id).hidden=true;
-  $('agentWorkHideDone').closest('label').hidden=false;
+  $('agentWorkHideDone').closest('label').hidden=true;
   $('agentWorkAdd').textContent='+ Задача';
   $('agentTitleRow').hidden=false;
   $('agentWorkTitle').hidden=false;
@@ -4882,24 +4882,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workForm.hidden=!item;
   workList.replaceChildren();
   for(const check of checks){
-   if(check.done && check!==item && $('agentWorkHideDone').checked)continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
-   const done=document.createElement('input');
-   done.type='checkbox';
-   done.checked=Boolean(check.done);
-   done.setAttribute('aria-label','Выполнено · '+check.title);
-   done.onchange=()=>{
-    try {
-     saveChecks(checks.map(entry=>entry.id===check.id?{...entry,done:done.checked}:entry));
-    } catch(error) {
-     done.checked=Boolean(check.done);
-     status.textContent=error.message;
-     return;
-    }
-    if(!draftWorkChanged())renderChecks();
-   };
-   row.append(done);
    workList.append(row);
    const button=addText(row,'button',check.title);
    button.className='agent-work-title';
@@ -5126,9 +5110,15 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    {...makeWorkItem('Новые'),id:'incoming'}
   ]);
  }
+ function backlogScope(note) {
+  const scope=note.sergey?.request?.work;
+  if (scope?.id!=='incoming' && scope?.id!=='outside' && (scope || !note.sergey?.backlog))return scope;
+  return {id:note.id,stage:0,title:note.text?.trim().split('\n')[0].slice(0,72)||'Новая задача',
+   body:note.text||'',objective:'',source:null};
+ }
  function restoreWorkScopes(entries,annotations) {
   for (const note of annotations) {
-   const scope=note.sergey?.request?.work;
+   const scope=backlogScope(note);
    const stage=entries[scope?.stage];
    if (!stage || typeof scope.id!=='string' || stage.some(item=>item.id===scope.id)) continue;
    stage.push({
@@ -5206,7 +5196,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentChecks').classList.remove('primary');
   $('agentChecks').setAttribute('aria-pressed','false');
   workForm.hidden=false;
-  $('agentWorkHideDone').closest('label').hidden=false;
+  $('agentWorkHideDone').closest('label').hidden=true;
   $('agentWorkAdd').textContent='+ Задача';
   $('agentDeferLabel').hidden=true;
   $('sergeyBacklog').hidden=false;
@@ -5225,28 +5215,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workList.replaceChildren();
   const tasks=work[workStage].filter(item=>!utilityIds.includes(item.id) &&
    (!parentSelection[workStage] || item.source===parentSelection[workStage]));
-  const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$("agentWorkHideDone").checked);
+  const visibleTasks=tasks;
   const items=[work[workStage].find(item=>item.id==='general'),...tasks,
    ...work[workStage].filter(item=>item.id!=='general' && utilityIds.includes(item.id) &&
-    (item.body?.trim() || item.objective?.trim() || item.rawNotes?.trim() ||
-     annotations().some(note=>note.sergey.request?.work?.stage===workStage && note.sergey.request.work.id===item.id)))];
+    (item.body?.trim() || item.objective?.trim() || item.rawNotes?.trim()))];
   for (const item of items) {
-   if (item.done && item!==selected && $('agentWorkHideDone').checked) continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
-   if (item.id==='outside' || (item.id==='incoming' && $('agentWorkHideDone').checked && work[workStage].find(entry=>entry.id==='outside').done)) row.classList.add('is-utility-start');
-   {
-    const check=document.createElement('input');
-    check.type='checkbox';
-    check.checked=item.done;
-    check.setAttribute('aria-label','Выполнено · '+item.title);
-    check.onchange=()=>{
-     try {commitWork(()=>{item.done=check.checked;});}
-     catch(error) {check.checked=item.done;status.textContent=error.message;}
-    };
-    row.append(check);
-   }
-   const button=addText(row,'button',item.id==='general' ? stages[workStage] : item.title);
+   const button=addText(row,'button',item.id==='general' ? stages[workStage] : utilityIds.includes(item.id) ? 'Сохранённые заметки' : item.title);
    button.type='button';
    button.className='agent-work-title';
    button.setAttribute('aria-pressed',String(item===selected));
@@ -5786,7 +5762,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (!upperWork) return true;
   if(checksMode)return Boolean(checkId)&&note.sergey.request?.check?.id===checkId;
   if(note.sergey.request?.check)return false;
-  const scope=note.sergey.request?.work;
+  const scope=backlogScope(note);
   return scope ? scope.stage===workStage && scope.id===selectedWork().id &&
    (!scope.parentId || scope.id!=='general' || scope.parentId===parentSelection[workStage]) :
    workStage===3 && selectedWork().id==='general';
@@ -5808,7 +5784,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    [...history.querySelectorAll('details')].find(entry=>entry.dataset.agentNote===note.id)?.scrollIntoView({block:'nearest'});
    return;
   }
-  const scope=note.sergey.request?.work;
+  const scope=backlogScope(note);
   const stage=scope?.stage ?? 3;
   const item=work[stage]?.find(entry=>entry.id===scope?.id);
   $('sergeyLatest').checked=false;
@@ -5856,7 +5832,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    : [[],notes];
   for (const [index, group] of groups.entries()) {
    if (!group.length) continue;
-   addText(history, 'h3', index === 0 ? 'Абзац · '+(paragraph?.text.slice(0,70) || 'Без текста') : 'По рукописи');
+   if(index===0 && paragraph) addText(history,'h3','Абзац · '+paragraph.text.slice(0,70));
    for (const note of group) {
     const record = note.sergey;
     const reply = replies.get(note.id) || record.localReply;
@@ -6121,7 +6097,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeyFolder').onclick=()=>perform(()=>connectSergeyFolder(Boolean(directory || chooseNewFolder)));
  setupFolder();
 
- async function composeRequest(toBacklog,popup) {
+ async function composeRequest(toBacklog,popup,taskTitle='Новая задача') {
   if(libraryIsTrashed(articleId)) throw Error('Статья в корзине.');
   if ((!toBacklog || attachments.has(attachmentKey())) && !directory) throw Error('Сначала подключи папку обмена.');
   if(currentArticleId!==articleId || staleEditor || localStorage.getItem(storageKeyFor(articleId))!==loadedSnapshot ||
@@ -6147,7 +6123,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
    const stage=toBacklog ? 0 : workStage;
    const item=toBacklog
-    ? {...makeWorkItem(prompt('Название задачи в Бэклоге','Новая задача')?.trim() || 'Новая задача',request.message),id}
+    ? {...makeWorkItem(taskTitle,request.message),id}
     : selectedWork();
    request.work={...item,stage,stageName:stages[stage],parentId:toBacklog ? null : parentSelection[stage] || null};
    const prior=work?.[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
@@ -6165,12 +6141,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   draft.value='';
   if (toBacklog) {
    filter.value='backlog';
-   if (upperWork) {
-    work=readWork(articleId);
-    workBaseline=JSON.stringify(work);
-    parentSelection[0]='';
-    switchWork(0,request.work.id);
-   }
+   if (!upperWork) openSergey({target:null,quote:''},false);
+   work=readWork(articleId);
+   workBaseline=JSON.stringify(work);
+   checksMode=false;
+   workStage=0;parentSelection[0]='';workSelection[0]=request.work.id;
+   renderWork();
+   draft.value=drafts.get(attachmentKey())||'';
+   filter.value='backlog';
    status.textContent='Отложено в Бэклог · '+request.work.title;
   } else {
    filter.value='all';
@@ -6184,7 +6162,28 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('sergeySend').onclick=()=>perform(()=>directory
   ? withAgentQueue(popup=>composeRequest(false,popup))
   : composeRequest(false,null));
- $('sergeyBacklog').onclick=()=>perform(()=>composeRequest(true));
+ const deferDialog=document.createElement('dialog');
+ deferDialog.className='lb-compare-dialog';
+ deferDialog.innerHTML='<form><h2>Отложить в Бэклог</h2>'+
+  '<label class="field">Название задачи<input name="title" placeholder="Новая задача"></label>'+
+  '<div class="actions"><button class="btn primary" type="submit">Отложить</button>'+
+  '<button class="btn" type="button">Отмена</button></div></form>';
+ document.body.append(deferDialog);
+ const deferForm=deferDialog.querySelector('form');
+ $('sergeyBacklog').onclick=()=>{
+  deferForm.elements.title.value='';
+  deferDialog.showModal();
+  deferForm.elements.title.focus();
+ };
+ deferForm.querySelector('[type="button"]').onclick=()=>deferDialog.close();
+ deferDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+ deferForm.onsubmit=event=>{
+  event.preventDefault();
+  const title=deferForm.elements.title.value.trim()||'Новая задача';
+  deferDialog.close();
+  perform(()=>composeRequest(true,null,title));
+ };
+ view.addEventListener('close',()=>{if(deferDialog.open)deferDialog.close();});
 
  $('agentLoadDonor').onclick=()=>$('agentDonorFile').click();
  $('agentDonorFile').onchange=event=>{
