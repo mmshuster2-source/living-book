@@ -4803,8 +4803,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     <div class="actions">
      <button type="submit" class="btn agent-save-current" id="agentWorkSave">Сохранить</button>
      <button type="button" class="btn" id="agentWorkApply">Применить</button>
+     <button type="button" class="btn" id="agentRawToggle" aria-expanded="false" aria-controls="agentRawPanel" hidden>Сырьё</button>
      <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
      <label id="agentWorkReadyLabel"><input name="ready" type="checkbox"> Готово к передаче</label>
+    </div>
+    <div id="agentRawPanel" hidden>
+     <label class="field">Сырьё<textarea name="rawNotes" rows="8" placeholder="Резюме бесед, заметки и ссылки на полотна"></textarea></label>
     </div>
    </form>
   </div>
@@ -4857,6 +4861,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   checks=next;
  }
  function renderChecks(){
+  renderAgentRaw(null);
   const item=selectedCheck();
   for(const button of $('agentPanels').children){
    button.classList.remove('primary');button.setAttribute('aria-pressed','false');
@@ -4938,6 +4943,23 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const epicKey='living-book-agent-epic';
  const epicBox=$('agentEpic');
  const workForm=$('agentWorkForm');
+ const rawToggle=$('agentRawToggle');
+ const rawPanel=$('agentRawPanel');
+ let rawItem=null;
+ function showAgentRaw(open) {
+  rawPanel.hidden=!open;
+  rawToggle.setAttribute('aria-expanded',String(open));
+ }
+ function renderAgentRaw(item) {
+  rawToggle.hidden=!item;
+  if(!item || rawItem?.article!==articleId || rawItem?.id!==item.id)showAgentRaw(false);
+  rawItem=item ? {article:articleId,id:item.id} : null;
+  workForm.elements.rawNotes.value=item?.rawNotes||'';
+ }
+ rawToggle.onclick=()=>{
+  showAgentRaw(rawPanel.hidden);
+  if(!rawPanel.hidden)workForm.elements.rawNotes.focus();
+ };
  const workList=$('agentWorkList');
  const legacyWorkKey='living-book-agent-work-v1';
  const workKey=id=>'living-book-agent-work-v2:'+id;
@@ -5207,6 +5229,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentTitleRow').hidden=!workStage && utilityIds.includes(selected.id);
   workForm.elements.objective.value=selected.objective;
   workForm.elements.body.value=selected.body;
+  renderAgentRaw(workStage===0 ? selected : null);
   workForm.elements.ready.checked=selected.ready;
   $('agentWorkReadyLabel').hidden=workStage===3 || utilityIds.includes(selected.id);
   $('agentWorkPromote').hidden=$('agentWorkReadyLabel').hidden || !selected.ready;
@@ -5230,7 +5253,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(checksMode){const item=selectedCheck();return Boolean(item&&(fields.title.value!==item.title||fields.objective.value!==item.objective||fields.body.value!==item.body));}
   const item=selectedWork();
   return fields.title.value!==item.title || fields.objective.value!==item.objective ||
-   fields.body.value!==item.body || fields.ready.checked!==item.ready;
+   fields.body.value!==item.body || fields.ready.checked!==item.ready ||
+   (workStage===0 && fields.rawNotes.value!==(item.rawNotes||''));
  }
  function switchWork(stage,id=workSelection[stage]) {
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
@@ -5270,7 +5294,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if (!title) throw Error('Укажи название.');
    if(checksMode){saveChecks(checks.map(item=>item.id===checkId?{...item,title,objective:fields.objective.value,body:fields.body.value}:item));renderChecks();return;}
    commitWork(()=>Object.assign(selectedWork(),{
-    title,objective:fields.objective.value,body:fields.body.value,ready:fields.ready.checked
+    title,objective:fields.objective.value,body:fields.body.value,ready:fields.ready.checked,
+    ...(workStage===0 ? {rawNotes:fields.rawNotes.value} : {})
    }));
    renderWork();
   } catch(error) {status.textContent=error.message;}
