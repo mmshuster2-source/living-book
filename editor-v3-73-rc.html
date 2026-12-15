@@ -4874,7 +4874,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   parentSelect.hidden=true;
   for(const id of ['agentWorkReadyLabel','agentWorkPromote','agentWorkSource','agentDeferLabel','sergeyBacklog'])
    $(id).hidden=true;
-  $('agentWorkHideDone').closest('label').hidden=true;
+  $('agentWorkHideDone').closest('label').hidden=false;
   $('agentWorkAdd').textContent='+ Задача';
   $('agentTitleRow').hidden=false;
   $('agentWorkTitle').hidden=false;
@@ -4882,8 +4882,24 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workForm.hidden=!item;
   workList.replaceChildren();
   for(const check of checks){
+   if(check.done && check!==item && $('agentWorkHideDone').checked)continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
+   const done=document.createElement('input');
+   done.type='checkbox';
+   done.checked=Boolean(check.done);
+   done.setAttribute('aria-label','Выполнено · '+check.title);
+   done.onchange=()=>{
+    try {
+     saveChecks(checks.map(entry=>entry.id===check.id?{...entry,done:done.checked}:entry));
+    } catch(error) {
+     done.checked=Boolean(check.done);
+     status.textContent=error.message;
+     return;
+    }
+    if(!draftWorkChanged())renderChecks();
+   };
+   row.append(done);
    workList.append(row);
    const button=addText(row,'button',check.title);
    button.className='agent-work-title';
@@ -5196,7 +5212,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentChecks').classList.remove('primary');
   $('agentChecks').setAttribute('aria-pressed','false');
   workForm.hidden=false;
-  $('agentWorkHideDone').closest('label').hidden=true;
+  $('agentWorkHideDone').closest('label').hidden=false;
   $('agentWorkAdd').textContent='+ Задача';
   $('agentDeferLabel').hidden=true;
   $('sergeyBacklog').hidden=false;
@@ -5215,13 +5231,25 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workList.replaceChildren();
   const tasks=work[workStage].filter(item=>!utilityIds.includes(item.id) &&
    (!parentSelection[workStage] || item.source===parentSelection[workStage]));
-  const visibleTasks=tasks;
+  const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$('agentWorkHideDone').checked);
   const items=[work[workStage].find(item=>item.id==='general'),...tasks,
    ...work[workStage].filter(item=>item.id!=='general' && utilityIds.includes(item.id) &&
     (item.body?.trim() || item.objective?.trim() || item.rawNotes?.trim()))];
   for (const item of items) {
+   if(item.done && item!==selected && $('agentWorkHideDone').checked)continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
+   {
+    const check=document.createElement('input');
+    check.type='checkbox';
+    check.checked=item.done;
+    check.setAttribute('aria-label','Выполнено · '+item.title);
+    check.onchange=()=>{
+     try {commitWork(()=>{item.done=check.checked;});}
+     catch(error) {check.checked=item.done;status.textContent=error.message;}
+    };
+    row.append(check);
+   }
    const button=addText(row,'button',item.id==='general' ? stages[workStage] : utilityIds.includes(item.id) ? 'Сохранённые заметки' : item.title);
    button.type='button';
    button.className='agent-work-title';
