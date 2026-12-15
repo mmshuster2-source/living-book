@@ -4762,7 +4762,26 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 </style>
 <dialog id="sergeyDialog" class="lb-compare-dialog">
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button></div>
- <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
+ <div class="actions" id="agentNavigation">
+  <button type="button" class="btn" id="agentLoad" aria-expanded="false" aria-controls="agentLoadPanel">Load</button>
+  <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
+ </div>
+ <section id="agentLoadPanel" aria-label="Load" hidden>
+  <div class="actions">
+   <button type="button" class="btn" id="agentLoadChat">Чат</button>
+   <button type="button" class="btn" id="agentLoadDoc">Док</button>
+  </div>
+  <div id="agentLoadChatPane">
+   <a href="https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата" target="_blank" rel="noopener">Инструкция для нового чата</a>
+   <button type="button" class="btn" id="agentLoadChatApply">Применить</button>
+  </div>
+  <div id="agentLoadDocPane" hidden>
+   <button type="button" class="btn" id="agentLoadDirectory">Выбрать папку</button>
+   <select id="agentLoadFile" aria-label="Файл инструкции" hidden></select>
+   <label class="field">Инструкция для документа<textarea id="agentLoadInstruction" rows="4"></textarea></label>
+   <button type="button" class="btn" id="agentLoadDocApply">Применить</button>
+  </div>
+ </section>
  <section id="agentEpic" aria-label="План работы">
   <div class="agent-work-layout">
    <div>
@@ -4781,6 +4800,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     <label class="field">Содержание<textarea name="body" rows="4"></textarea></label>
     <div class="actions">
      <button type="submit" class="btn agent-save-current" id="agentWorkSave">Сохранить</button>
+     <button type="button" class="btn" id="agentWorkApply">Применить</button>
      <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
      <label id="agentWorkReadyLabel"><input name="ready" type="checkbox"> Готово к передаче</label>
     </div>
@@ -4820,6 +4840,60 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const status = $('sergeyStatus');
  const draft = $('sergeyDraft');
  const history = $('sergeyHistory');
+ const loadPanel=$('agentLoadPanel');
+ const docInstruction=$('agentLoadInstruction');
+ let instructionFiles=new Map();
+ function showLoadPanel(open) {
+  loadPanel.hidden=!open;
+  $('agentLoad').setAttribute('aria-expanded',String(open));
+ }
+ function selectLoadKind(chat) {
+  $('agentLoadChatPane').hidden=!chat;
+  $('agentLoadDocPane').hidden=chat;
+  $('agentLoadChat').setAttribute('aria-pressed',String(chat));
+  $('agentLoadDoc').setAttribute('aria-pressed',String(!chat));
+ }
+ function applyAgentInstruction(value) {
+  const instruction=value.trim();
+  if (!instruction) {status.textContent='Сначала добавь инструкцию.';return;}
+  if (!draft.value.split('\n\n').includes(instruction) && draft.value.trim()!==instruction)
+   draft.value=draft.value.trimEnd() ? draft.value.trimEnd()+'\n\n'+instruction : instruction;
+  draft.oninput();
+  showLoadPanel(false);
+  draft.focus();
+  status.textContent='Добавлено в черновик поручения.';
+ }
+ $('agentLoad').onclick=()=>showLoadPanel(loadPanel.hidden);
+ $('agentLoadChat').onclick=()=>selectLoadKind(true);
+ $('agentLoadDoc').onclick=()=>selectLoadKind(false);
+ selectLoadKind(true);
+ $('agentLoadChatApply').onclick=()=>applyAgentInstruction(
+  'Для работы в новом чате следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата');
+ $('agentLoadDocApply').onclick=()=>applyAgentInstruction(docInstruction.value);
+ $('agentWorkApply').onclick=()=>applyAgentInstruction($('agentWorkForm').elements.body.value);
+ $('agentLoadDirectory').onclick=()=>perform(async()=>{
+  if (!window.showDirectoryPicker) throw Error('Выбор папки доступен в обычном Chrome или Edge.');
+  const owner=currentArticleId;
+  let folder;
+  try {folder=await window.showDirectoryPicker({id:'living-book-agent-instructions',mode:'read'});}
+  catch(error){if(error.name==='AbortError')return;throw error;}
+  const files=new Map();
+  for await(const entry of folder.values()) if(entry.kind==='file' && /\.(md|txt)$/i.test(entry.name)) files.set(entry.name,entry);
+  if (owner!==currentArticleId || !view.open) return;
+  instructionFiles=files;
+  const picker=$('agentLoadFile');
+  picker.replaceChildren(new Option('Выбрать файл из '+folder.name,''),
+   ...[...files.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>new Option(name,name)));
+  picker.hidden=!files.size;
+  status.textContent=files.size ? 'Выбери файл инструкции.' : 'В папке нет файлов .md или .txt.';
+ });
+ $('agentLoadFile').onchange=event=>perform(async()=>{
+  const owner=currentArticleId;
+  const file=instructionFiles.get(event.target.value);
+  if (!file) return;
+  const value=await (await file.getFile()).text();
+  if (owner===currentArticleId && view.open && instructionFiles.get(file.name)===file)docInstruction.value=value;
+ });
  const epicKey='living-book-agent-epic';
  const epicBox=$('agentEpic');
  const workForm=$('agentWorkForm');
@@ -5786,6 +5860,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
+  if(view.dataset.articleId!==articleId){
+   showLoadPanel(false);selectLoadKind(true);docInstruction.value='';instructionFiles=new Map();$('agentLoadFile').hidden=true;
+  }
+  $('agentNavigation').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
