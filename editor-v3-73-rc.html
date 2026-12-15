@@ -4745,6 +4745,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  #agentNavigation,#agentPanels {align-items:center;gap:.35rem}
  #agentNavigation {padding:.35rem 0}
  #agentPanels {padding:0}
+ #agentTitleRow.is-check-title {grid-template-columns:max-content minmax(0,1fr)}
 .processor-donor-text {white-space:pre-wrap;overflow-wrap:anywhere}
 #processorDonors details {margin:.35rem 0 .35rem .25rem}
 #recentArticleNav {position:relative;display:inline-flex;align-items:center;gap:.2rem}
@@ -4869,11 +4870,15 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentWorkAdd').textContent='+ Задача';
   $('agentTitleRow').hidden=false;
   $('agentWorkTitle').hidden=false;
+  $('agentTitleRow').classList.add('is-check-title');
   workForm.hidden=!item;
   workList.replaceChildren();
   for(const check of checks){
-   const button=addText(workList,'button',check.title);
-   button.className='btn';
+   const row=document.createElement('div');
+   row.className='agent-work-list-row';
+   workList.append(row);
+   const button=addText(row,'button',check.title);
+   button.className='agent-work-title';
    button.type='button';
    button.setAttribute('aria-pressed',String(check.id===checkId));
    button.onclick=()=>openChecks(check.id);
@@ -5181,6 +5186,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    workList.append(row);
   }
   workForm.elements.title.value=selected.title;
+  $('agentTitleRow').classList.remove('is-check-title');
   $('agentWorkTitle').hidden=utilityIds.includes(selected.id);
   $('agentTitleRow').hidden=!workStage && utilityIds.includes(selected.id);
   workForm.elements.objective.value=selected.objective;
