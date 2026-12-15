@@ -4813,7 +4813,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  <div class="actions" id="agentNavigation">
   <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
   <button type="button" class="btn" id="agentChecks">Проверки</button>
-  <button type="button" class="btn" id="agentChat" title="Скопировать инструкцию для нового чата">Чат</button>
   <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
  </div>
  <section id="agentEpic" aria-label="План работы">
@@ -4854,7 +4853,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">Отложить</button>
   <label id="agentDeferLabel" hidden>В стадию <select id="agentDeferStage"></select></label>
-  <button type="button" class="btn" id="sergeyGpt" title="Скопировать черновик поручения" aria-label="Скопировать черновик поручения">GPT</button>
+  <button type="button" class="btn" id="sergeyGpt" title="Скопировать черновик или команду для нового чата" aria-label="Скопировать черновик или команду для нового чата">GPT</button>
   <button type="button" class="btn" id="sergeyReceiveReplies">Получить</button>
   <div class="actions" id="agentFilterSelectors">
   <select class="btn" id="sergeyScope" aria-label="Область" title="Область переписки"><option value="task">Задача</option><option value="fragment">Фрагмент</option><option value="article">Все</option><option value="recent">Последние</option></select>
@@ -4957,17 +4956,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   draw();
  }
  $('agentChecks').onclick=()=>openChecks();
- $('agentChat').onclick=()=>perform(async()=>{
-  if(!currentArticleId || articleId!==currentArticleId || view.dataset.articleId!==currentArticleId || data.id!==currentArticleId)
-   throw Error('Документ сменился. Открой Агент текущей статьи заново.');
-  const contents=draft.value.trim();
-  const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
-   'Следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата'+
-   '\n\nСначала через «Симбіот · Жива книга» открой очередь поручений (list_requests). Выведи список поручений только по ID этой статьи. Если поручение одно, открой его и снимок статьи (get_writing_request). Если их несколько, перечисли их и дождись моего выбора. Если очередь недоступна, поручений нет или снимок не открылся, явно сообщи о результате.'+
-   (contents?'\n\n'+contents:'');
-  await navigator.clipboard.writeText(command);
-  status.textContent='Инструкция для нового чата скопирована.';
- });
+ const agentChatSetup='Если очередь ещё не открыта в этом чате, следуй разделу «Инструкция для нового чата» в README (https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата). ';
  $('agentWorkApply').onclick=()=>{
   if(!checksMode || !selectedCheck())return;
   const instruction=$('agentWorkForm').elements.body.value.trim();
@@ -6063,7 +6052,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('sergeyBacklog').hidden=false;
   $('agentNavigation').hidden=false;
   $('agentChecks').hidden=local;
-  $('agentChat').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
@@ -6132,12 +6120,22 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  async function handOffRequest(note) {
   const request=note.sergey.request;
   const instruction='См. Агент. В «Симбіот · Жива книга» открой поручение '+note.id+
-   ' для статьи «'+request.article.title+'» ('+request.article.id+'). Используй снимок поручения. Верни ответ по тому же ID.';
+   ' для статьи «'+request.article.title+'» ('+request.article.id+'). '+agentChatSetup+
+   'Используй снимок поручения. Верни ответ по тому же ID. Если очередь, поручение или снимок недоступны, сообщи об этом.';
   await navigator.clipboard.writeText(instruction);
   status.textContent='Команда для поручения скопирована.';
  }
  $('sergeyGpt').onclick=()=>perform(async()=>{
-  if(!draft.value.trim())throw Error('В поле «Поручение» пока нет текста.');
+  if (!draft.value.trim()) {
+   if(!currentArticleId || articleId!==currentArticleId || view.dataset.articleId!==currentArticleId || data.id!==currentArticleId)
+    throw Error('Документ сменился. Открой Агент текущей статьи заново.');
+   const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
+    agentChatSetup+
+    '\n\nСначала через «Симбіот · Жива книга» открой очередь поручений (list_requests). Выведи список поручений только по ID этой статьи. Если поручение одно, открой его и снимок статьи (get_writing_request). Если их несколько, перечисли их и дождись моего выбора. Если очередь недоступна, поручений нет или снимок не открылся, явно сообщи о результате.';
+   await navigator.clipboard.writeText(command);
+   status.textContent='Инструкция для нового чата скопирована.';
+   return;
+  }
   await navigator.clipboard.writeText(draft.value);
   status.textContent='Черновик поручения скопирован.';
  });
