@@ -4866,7 +4866,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   for(const id of ['agentWorkReadyLabel','agentWorkPromote','agentWorkSource','agentDeferLabel','sergeyBacklog'])
    $(id).hidden=true;
   $('agentWorkHideDone').closest('label').hidden=true;
-  $('agentWorkAdd').textContent='+ Тип проверки';
+  $('agentWorkAdd').textContent='+ Задача';
+  $('agentTitleRow').hidden=false;
+  $('agentWorkTitle').hidden=false;
   workForm.hidden=!item;
   workList.replaceChildren();
   for(const check of checks){
@@ -5254,7 +5256,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('agentWorkAdd').onclick=()=>{
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
   try {
-   if(checksMode){const item=makeWorkItem('Новая проверка');saveChecks([...checks,item]);openChecks(item.id);workForm.elements.title.select();return;}
+   if(checksMode){const item=makeWorkItem('Новая задача');saveChecks([...checks,item]);openChecks(item.id);workForm.elements.title.select();return;}
    const source=parentSelection[workStage] || selectedWork().source;
    if (workStage && !source) throw Error('Сначала выбери задание предыдущей стадии.');
    const item=makeWorkItem('Новая задача','','',source || null);
