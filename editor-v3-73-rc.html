@@ -4747,7 +4747,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  #agentPanels {padding:0}
 .agent-content-heading {display:flex;align-items:center;gap:.35rem}
 .agent-content-heading #agentWorkSave {margin-left:auto;padding:.2rem .45rem}
-#agentCorrespondenceFilters select.btn {appearance:auto;text-align:left;cursor:pointer}
+#agentFilterSelectors {margin-left:auto;display:flex;align-items:center;gap:.35rem;padding-left:1rem}
+#agentFilterSelectors select.btn {appearance:auto;text-align:left;cursor:pointer}
 #agentWorkApply[hidden],#agentRawToggle[hidden] {display:none!important}
 #agentRawToggle {padding:0 .25rem;border:0;background:none;color:inherit;cursor:pointer}
 #agentRawDialog {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
@@ -4835,11 +4836,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <label id="agentDeferLabel" hidden>В стадию <select id="agentDeferStage"></select></label>
   <button type="button" class="btn" id="sergeyGpt" title="Скопировать черновик поручения" aria-label="Скопировать черновик поручения">GPT</button>
   <button type="button" class="btn" id="sergeyReceiveReplies">Получить</button>
+  <div class="actions" id="agentFilterSelectors">
+  <select class="btn" id="sergeyScope" aria-label="Область" title="Область переписки"><option value="task">Задача</option><option value="fragment">Фрагмент</option><option value="article">Все</option><option value="recent">Последние</option></select>
+  <select class="btn" id="sergeyFilter" aria-label="Статус" title="Статус поручения"><option value="all">Статус</option><option value="open">Открыты</option><option value="new">Ожидание</option><option value="answered">Отвечено</option><option value="done">Принято</option><option value="backlog">Отложено</option></select>
+  </div>
  </div>
  <p id="sergeyStatus" role="status"></p>
  <div class="actions" id="agentCorrespondenceFilters">
-  <select class="btn" id="sergeyScope" aria-label="Область" title="Область переписки"><option value="task">Задача</option><option value="fragment">Фрагмент</option><option value="article">Все</option><option value="recent">Последние</option></select>
-  <select class="btn" id="sergeyFilter" aria-label="Статус" title="Статус поручения"><option value="all">Статус</option><option value="open">Открыты</option><option value="new">Ожидание</option><option value="answered">Отвечено</option><option value="done">Принято</option><option value="backlog">Отложено</option></select>
   <button type="button" class="btn" id="sergeyFindReply" hidden>К новым ответам</button>
   <input id="sergeyLocalOnly" type="checkbox" hidden><input id="sergeyLatest" type="checkbox" hidden>
  </div>
