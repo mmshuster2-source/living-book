@@ -5689,6 +5689,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      },!directory);
      action(comparison,'Записать в папку',()=>transmit(note),!directory);
     }
+    if(canHandOffRequest(note)) action(comparison,'GPT',()=>handOffRequest(note));
     action(comparison,'Скачать JSON поручения',()=>exportAgentRequest(note));
     if (!reply) continue;
     if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
@@ -5872,28 +5873,33 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   view.style.top = Math.max(0, Math.min(event.clientY-dragging.y, innerHeight-header.offsetHeight))+'px';
  });
  header.addEventListener('lostpointercapture', () => {dragging = null;});
- $('sergeyGpt').onclick = async () => {
-  try {
-   const localRequest=annotations().filter(note=>note.sergey.sent && !note.sergey.backlog &&
-    !note.sergey.decision && !note.sergey.localReply && !replies.has(note.id) &&
-    (upperWork ? inAgentSelection(note) : note.sergey.request?.anchor?.paragraphId===target))
-    .sort((left,right)=>right.sergey.request.createdAt-left.sergey.request.createdAt)[0];
-   const instruction=localRequest ? 'См. Агент. Открой поручение '+localRequest.id+
-    ' для статьи '+localRequest.sergey.request.article.id+' через приложение «Симбіот · Жива книга». Используй снимок из поручения.' : 'См. Агент.';
-   const copy=navigator.clipboard.writeText(instruction).then(()=>true,()=>false);
-   const delivery=localRequest && withAgentQueue(popup=>sendToAgentQueue(localRequest.sergey.request,popup))
-    .then(()=>'',error=>error.message);
-   const copied=await copy;
-   const help=copied?'Команда скопирована.':'Для чата: '+instruction;
-   status.textContent=help;
-   if (!localRequest)return;
-   const error=await delivery;
-   status.textContent=error ? help+' '+error+' Поручение сохранено локально.' :
-    help+' Очередь подтвердила приём · '+localRequest.id;
-  } catch {
-   status.textContent = 'Вставь в чат команду «См. Агент».';
+ function canHandOffRequest(note) {
+  return note.sergey.sent && !note.sergey.backlog && !note.sergey.decision &&
+   !note.sergey.localReply && !replies.has(note.id) && note.state!=='resolved' &&
+   note.sergey.request?.article?.id===currentArticleId;
+ }
+ async function handOffRequest(note) {
+  const request=note.sergey.request;
+  const instruction='См. Агент. В «Симбіот · Жива книга» открой поручение '+note.id+
+   ' для статьи «'+request.article.title+'» ('+request.article.id+'). Используй снимок поручения. Верни ответ по тому же ID.';
+  const copy=navigator.clipboard?.writeText(instruction).then(()=>true,()=>false);
+  const delivery=withAgentQueue(popup=>sendToAgentQueue(request,popup)).then(()=>'',error=>error.message);
+  const help=await copy ? 'Команда скопирована.' : 'Для чата: '+instruction;
+  const error=await delivery;
+  status.textContent=error ? help+' '+error+' Поручение сохранено локально.' :
+   help+' Очередь подтвердила приём · '+note.id;
+ }
+ $('sergeyGpt').onclick=()=>perform(async()=>{
+  const candidates=annotations().filter(note=>canHandOffRequest(note) &&
+   (upperWork || note.sergey.request.anchor?.paragraphId===target));
+  if (candidates.length===1) return handOffRequest(candidates[0]);
+  status.textContent=candidates.length ? 'Открыто несколько поручений. Выбери «GPT» в карточке нужного.' :
+   'Нет открытых отправленных поручений в этой области.';
+  if (candidates.length && upperWork) {
+   $('sergeyLatest').checked=true;
+   filter.value='all';
   }
- };
+ });
  function selectAgentAnchor(fragment) {
   if (!view.open || busy || currentArticleId !== articleId || !fragment.target) return;
   if (target===fragment.target && quote===fragment.quote) return;
