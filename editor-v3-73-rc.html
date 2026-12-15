@@ -4589,7 +4589,7 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:4.5rem}
 
 .processor-draft-marker {color:#825927;font-size:.8rem}
 body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:2.55rem 3.45rem}
-#sergeyDialog {position:fixed;margin:0;left:max(8px,calc(100vw - min(92vw,680px) - 16px));right:auto;top:68px;width:min(92vw,680px);z-index:80;resize:vertical;box-shadow:0 12px 45px #243d3038}
+#sergeyDialog {position:fixed;margin:0;left:16px;right:auto;top:68px;width:min(92vw,680px);z-index:80;resize:both;overflow:auto;box-shadow:0 12px 45px #243d3038}
 #sergeyDialog .lb-compare-head {position:sticky;top:0;touch-action:none;user-select:none;cursor:move;background:var(--bg);z-index:1}
 #sergeyGpt {border-radius:999px;font-weight:700}
 
@@ -4640,11 +4640,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
 .library-titlebar h2 {margin:.25rem 0}
 .library-file-menu {position:relative}
 .library-file-actions {position:absolute;top:calc(100% + 4px);left:0;z-index:2;width:max-content;max-width:75vw;background:var(--bg);border:1px solid var(--line);padding:8px;border-radius:8px}
-#sergeyWidthGrip {
- position:sticky;top:1.4rem;float:left;margin-left:-13px;margin-right:4px;
- border-radius:4px;padding:.25rem .08rem;cursor:ew-resize;touch-action:none;
- color:var(--muted);background:var(--bg);border:1px solid var(--line);z-index:3;
-}
 
 
 body:not(.reader-mode) #article {max-width:none;background:#fff}
@@ -4657,11 +4652,6 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:0}
 @media(max-width:700px) {
  body:not(.reader-mode) main {padding-inline:3.1rem}
  body:not(.reader-mode) #article {--processor-rail:2.65rem}
-}
-#sergeyWidthGrip {
- position:static;float:none;margin:0;flex:none;
- padding:.25rem .5rem;cursor:ew-resize;touch-action:none;
- color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:5px;
 }
 #sergeyDialog .lb-compare-head strong {margin-right:auto}
 #sergeyAttachmentPreview:not([hidden]) {display:block;max-width:100%;height:auto;margin:.5rem 0;cursor:default}
@@ -4761,7 +4751,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #sergeyHistory .agent-question {font-style:italic;font-size:.67rem}
 </style>
 <dialog id="sergeyDialog" class="lb-compare-dialog">
- <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong><button type="button" id="sergeyWidthGrip" title="Потяни влево или вправо, чтобы изменить ширину" aria-label="Изменить ширину окна Агента">↔</button></div>
+ <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong></div>
  <div class="actions" id="agentNavigation">
   <button type="button" class="btn" id="agentLoad" aria-expanded="false" aria-controls="agentLoadPanel">Load</button>
   <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
@@ -5863,7 +5853,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(view.dataset.articleId!==articleId){
    showLoadPanel(false);selectLoadKind(true);docInstruction.value='';instructionFiles=new Map();$('agentLoadFile').hidden=true;
   }
-  $('agentNavigation').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
@@ -5909,32 +5898,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  $('openSergey').onclick = () => openSergey({target:null,quote:''},false);
  $('article').addEventListener('sergey-open',event=>openSergey(event.detail,true));
- const widthGrip=$('sergeyWidthGrip');
- let widthDrag;
- function resizeSergey(nextWidth,right) {
-  const limit=Math.max(1,Math.min(innerWidth-16,right-8));
-  const minimum=Math.min(340,limit);
-  const width=Math.max(minimum,Math.min(nextWidth,limit));
-  view.style.width=width+'px';
-  view.style.left=Math.max(8,right-width)+'px';
- }
- widthGrip.addEventListener('pointerdown',event=>{
-  if (event.button!==0) return;
-  const box=view.getBoundingClientRect();
-  widthDrag={id:event.pointerId,right:box.right,width:box.width,x:event.clientX};
-  widthGrip.setPointerCapture(event.pointerId);
-  event.preventDefault();
- });
- widthGrip.addEventListener('pointermove',event=>{
-  if(widthDrag?.id===event.pointerId)resizeSergey(widthDrag.width + widthDrag.x - event.clientX,widthDrag.right);
- });
- widthGrip.addEventListener('lostpointercapture',()=>{widthDrag=null;});
- widthGrip.addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
-  event.preventDefault();
-  const box=view.getBoundingClientRect();
-  resizeSergey(box.width+(event.key==='ArrowLeft'?24:-24),box.right);
- });
 
  let dragging;
  const header = view.querySelector('.lb-compare-head');
