@@ -4938,7 +4938,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    button.className='agent-work-title';
    button.type='button';
    button.setAttribute('aria-pressed',String(check.id===checkId));
-   button.onclick=()=>openChecks(check.id);
+   row.dataset.agentTaskId=check.id;
+   button.onclick=()=>{openChecks(check.id);focusAgentTask(check.id);};
    if(check!==articleUploadCheck)addTaskDelete(row,check,true);
   }
   if(item){
@@ -5249,26 +5250,42 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   localStorage.setItem(workKey(articleId),snapshot);
   workBaseline=snapshot;
  }
+ function focusAgentTask(id){
+  const row=[...workList.children].find(entry=>entry.dataset.agentTaskId===id);
+  row?.querySelector('.agent-work-title')?.focus();
+ }
  view.addEventListener('keydown',event=>{
-  if(!view.open || checksMode || !isCtrlArrow(event) ||
+  if(!view.open || !isCtrlArrow(event) ||
      !['ArrowUp','ArrowDown'].includes(event.key) ||
-     event.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+     event.target.closest('input:not([type="checkbox"]),textarea,select,[contenteditable="true"]'))return;
   const row=event.target.closest('.agent-work-list-row') ||
    workList.querySelector('.agent-work-title[aria-pressed="true"]')?.closest('.agent-work-list-row');
-  const offset=event.key==='ArrowUp'?-1:1;
-  const move=row?.querySelector('[data-agent-task-offset="'+offset+'"]');
-  if(!move)return;
+  const taskId=row?.dataset.agentTaskId;
+  if(!taskId)return;
   event.preventDefault();
-  if(event.repeat || move.disabled || draftWorkChanged()) {
-   if(!event.repeat && !move.disabled)status.textContent='Сначала сохрани изменения содержания.';
+  if(event.repeat)return;
+  if(draftWorkChanged()){
+   status.textContent='Сначала сохрани изменения содержания.';
    return;
   }
-  const title=row.querySelector('.agent-work-title');
-  // The move can cross rows from a different parent, so find the same task by ID.
-  const taskId=row.dataset.agentTaskId;
-  move.click();
-  const moved=[...workList.children].find(entry=>entry.dataset.agentTaskId===taskId);
-  (moved?.querySelector('.agent-work-title') || title)?.focus();
+  const offset=event.key==='ArrowUp'?-1:1;
+  if(checksMode){
+   const visible=checks.filter(check=>!check.removed &&
+    (!check.done || check.id===checkId || !$('agentWorkHideDone').checked));
+   const index=visible.findIndex(check=>check.id===taskId);
+   const neighbor=visible[index+offset];
+   if(index<0 || !neighbor)return;
+   const next=[...checks];
+   const from=next.indexOf(visible[index]),to=next.indexOf(neighbor);
+   [next[from],next[to]]=[next[to],next[from]];
+   try{saveChecks(next);renderChecks();}
+   catch(error){status.textContent=error.message;}
+  }else{
+   const move=row.querySelector('[data-agent-task-offset="'+offset+'"]');
+   if(!move || move.disabled)return;
+   move.click();
+  }
+  focusAgentTask(taskId);
  });
  function addTaskDelete(row,item,isCheck=false) {
   const remove=addText(row,'button','×');
@@ -5339,7 +5356,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    button.type='button';
    button.className='agent-work-title';
    button.setAttribute('aria-pressed',String(item===selected));
-   button.onclick=()=>switchWork(workStage,item.id);
+   button.onclick=()=>{switchWork(workStage,item.id);focusAgentTask(item.id);};
    if (!utilityIds.includes(item.id)) {
     const siblings=visibleTasks.filter(entry=>entry.source===item.source);
     const index=siblings.indexOf(item);
