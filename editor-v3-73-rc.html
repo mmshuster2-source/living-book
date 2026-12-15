@@ -5720,7 +5720,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    else {
     agentQueueUsers.delete(popup);
     if (agentQueueWindow===popup) agentQueueWindow=null;
-    if (!popup.closed) popup.close();
+    popup.close();
    }
   }
  }
@@ -6235,9 +6235,16 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    } catch(error) {status.textContent='Сохранено локально · '+error.message+' Кнопка GPT повторит передачу сохранённого снимка.';}
   }
  }
- $('sergeySend').onclick=()=>perform(()=>directory
-  ? withAgentQueue(popup=>composeRequest(false,popup))
-  : composeRequest(false,null));
+ $('sergeySend').onclick=()=>perform(async()=>{
+  const folder=directory;
+  if (!folder) throw Error('Сначала подключи папку обмена.');
+  const mode={mode:'readwrite'};
+  if (await folder.queryPermission(mode)!=='granted' &&
+      await folder.requestPermission(mode)!=='granted')
+   throw Error('Разреши запись в подключённую папку обмена.');
+  if (folder!==directory) throw Error('Папка обмена изменилась. Повтори отправку.');
+  return withAgentQueue(popup=>composeRequest(false,popup));
+ });
  const deferDialog=document.createElement('dialog');
  deferDialog.className='lb-compare-dialog';
  deferDialog.innerHTML='<form><h2>Отложить в Бэклог</h2>'+
