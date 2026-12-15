@@ -4745,6 +4745,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  #agentNavigation,#agentPanels {align-items:center;gap:.35rem}
  #agentNavigation {padding:.35rem 0}
  #agentPanels {padding:0}
+#agentWorkApply[hidden],#agentRawToggle[hidden] {display:none!important}
+#agentRawToggle {padding:0 .25rem;border:0;background:none;color:inherit;cursor:pointer}
 #agentRawDialog {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 #agentRawDialog::backdrop {background:#182a3459}
 #agentRawDialog form {display:flex;flex-direction:column;height:100%;gap:12px}
@@ -4804,11 +4806,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     </div>
     <div id="agentWorkSource" hidden></div>
     <label class="field">Замысел<textarea name="objective" rows="1"></textarea></label>
-    <label class="field">Содержание<textarea name="body" rows="4"></textarea></label>
+    <div class="field"><div><label for="agentWorkContent">Содержание</label>
+      <button type="button" id="agentRawToggle" aria-label="Сырьё" title="Сырьё" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>▤</button>
+     </div><textarea id="agentWorkContent" name="body" rows="4"></textarea></div>
     <div class="actions">
      <button type="submit" class="btn agent-save-current" id="agentWorkSave">Сохранить</button>
      <button type="button" class="btn" id="agentWorkApply" hidden>Применить</button>
-     <button type="button" class="btn" id="agentRawToggle" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>Сырьё</button>
+     
      <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
      <label id="agentWorkReadyLabel"><input name="ready" type="checkbox"> Готово к передаче</label>
     </div>
@@ -4883,6 +4887,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workForm.hidden=!item;
   workList.replaceChildren();
   for(const check of checks){
+   if(check.removed)continue;
    if(check.done && check!==item && $('agentWorkHideDone').checked)continue;
    const row=document.createElement('div');
    row.className='agent-work-list-row';
@@ -4907,6 +4912,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    button.type='button';
    button.setAttribute('aria-pressed',String(check.id===checkId));
    button.onclick=()=>openChecks(check.id);
+   addTaskDelete(row,check,true);
   }
   if(item){
    const fields=workForm.elements;
@@ -4921,7 +4927,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if(checks.length && !(localStorage.getItem(checksKey)||'').startsWith('['))saveChecks(checks);
   }
   checksMode=true;
-  checkId=id||selectedCheck()?.id||checks[0]?.id||null;
+  checkId=id||(!selectedCheck()?.removed && selectedCheck()?.id)||checks.find(item=>!item.removed)?.id||null;
   $('sergeyLatest').checked=false;
   renderChecks();
   draft.value=drafts.get(attachmentKey())||'';
@@ -5092,7 +5098,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    {id:'checks',text:'Проверки текста и паспортов: дубли, ракурсы, повторы и опыт со сборным паспортом.',done:false}
   ]
  };
- const stages=['Бэклог','Эпик','Спринт','Процесс'];
+ const stages=['Бэклог','Эпик','Спринт'];
  const workSelection=stages.map(()=> 'general');
  const parentSelection=stages.map(()=> '');
  const utilityIds=['general','outside','incoming'];
@@ -5132,11 +5138,23 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  function backlogScope(note) {
   const scope=note.sergey?.request?.work;
+  if(scope?.stage===3)return {...scope,stage:2,stageName:'Спринт',
+   id:utilityIds.includes(scope.id)?'former-process-'+scope.id:scope.id,parentId:null,source:null};
   if (scope?.id!=='incoming' && scope?.id!=='outside' && (scope || !note.sergey?.backlog))return scope;
   return {id:note.id,stage:0,title:note.text?.trim().split('\n')[0].slice(0,72)||'Новая задача',
    body:note.text||'',objective:'',source:null};
  }
  function restoreWorkScopes(entries,annotations) {
+  if(entries[3]){
+   for(const item of entries[3]){
+    const special=utilityIds.includes(item.id);
+    if(special && !(item.body?.trim()||item.objective?.trim()||item.rawNotes?.trim()))continue;
+    const id=special?'former-process-'+item.id:item.id;
+    if(!entries[2].some(entry=>entry.id===id))
+     entries[2].push({...item,id,source:null,title:item.id==='general'?'Заметки из «Процесса»':item.title});
+   }
+   entries.length=3;
+  }
   for (const note of annotations) {
    const scope=backlogScope(note);
    const stage=entries[scope?.stage];
@@ -5211,6 +5229,26 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   localStorage.setItem(workKey(articleId),snapshot);
   workBaseline=snapshot;
  }
+ function addTaskDelete(row,item,isCheck=false) {
+  const remove=addText(row,'button','×');
+  remove.type='button';
+  remove.className='agent-work-move';
+  remove.title='Удалить';
+  remove.setAttribute('aria-label','Удалить · '+item.title);
+  remove.onclick=()=>{
+   if(draftWorkChanged()){status.textContent='Сначала сохрани изменения содержания.';return;}
+   if(!confirm('Удалить «'+item.title+'» из списка? Переписка останется в «Последних».'))return;
+   try{
+    if(isCheck){
+     saveChecks(checks.map(entry=>entry.id===item.id?{...entry,removed:true}:entry));
+     openChecks();
+    }else{
+     commitWork(()=>{item.removed=true;});
+     switchWork(workStage,workSelection[workStage]===item.id?'general':workSelection[workStage]);
+    }
+   }catch(error){status.textContent=error.message;}
+  };
+ }
  function renderWork() {
   if(checksMode){renderChecks();return;}
   $('agentWorkApply').hidden=true;
@@ -5234,7 +5272,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   parentSelect.hidden=!workStage;
   $('agentDeferStage').value=String(workStage);
   workList.replaceChildren();
-  const tasks=work[workStage].filter(item=>!utilityIds.includes(item.id) &&
+  const tasks=work[workStage].filter(item=>!item.removed && !utilityIds.includes(item.id) &&
    (!parentSelection[workStage] || item.source===parentSelection[workStage]));
   const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$('agentWorkHideDone').checked);
   const items=[work[workStage].find(item=>item.id==='general'),...tasks,
@@ -5283,6 +5321,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      };
     }
    }
+   if(!utilityIds.includes(item.id))addTaskDelete(row,item);
    workList.append(row);
   }
   workForm.elements.title.value=selected.title;
@@ -5293,7 +5332,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workForm.elements.body.value=selected.body;
   renderAgentRaw(workStage===0 ? selected : null);
   workForm.elements.ready.checked=selected.ready;
-  $('agentWorkReadyLabel').hidden=workStage===3 || utilityIds.includes(selected.id);
+  $('agentWorkReadyLabel').hidden=workStage===stages.length-1 || utilityIds.includes(selected.id);
   $('agentWorkPromote').hidden=$('agentWorkReadyLabel').hidden || !selected.ready;
   const source=$('agentWorkSource');
   const prior=work[workStage-1]?.find(item=>item.id===selected.source);
@@ -5377,7 +5416,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
   try {
    const selected=selectedWork();
-   if (workStage===3 || !selected.ready) return;
+   if (workStage===stages.length-1 || !selected.ready) return;
    const next=workStage+1;
    const item=work[next].find(entry=>entry.source===selected.id) ||
     makeWorkItem(selected.title,selected.body,selected.objective,selected.id);
@@ -5798,7 +5837,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const scope=backlogScope(note);
   return scope ? scope.stage===workStage && scope.id===selectedWork().id &&
    (!scope.parentId || scope.id!=='general' || scope.parentId===parentSelection[workStage]) :
-   workStage===3 && selectedWork().id==='general';
+   workStage===stages.length-1 && selectedWork().id==='general';
  }
  function updateReplyShortcut() {
   const count=annotations().filter(note=>unreadReplies.has(note.id)).length;
@@ -5818,7 +5857,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    return;
   }
   const scope=backlogScope(note);
-  const stage=scope?.stage ?? 3;
+  const stage=scope?.stage ?? stages.length-1;
   const item=work[stage]?.find(entry=>entry.id===scope?.id);
   $('sergeyLatest').checked=false;
   filter.value='all';
@@ -6028,9 +6067,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     work=readWork(articleId);
     if (workArticleId!==articleId) {
      const position=workPositions.get(articleId);
-     workStage=position?.stage ?? 0;
+     workStage=Math.min(position?.stage ?? 0,stages.length-1);
      for (const [index,stage] of work.entries()) {
-      workSelection[index]=stage.some(item=>item.id===position?.items[index]) ? position.items[index] : 'general';
+      workSelection[index]=stage.some(item=>!item.removed && item.id===position?.items[index]) ? position.items[index] : 'general';
       parentSelection[index]=work[index-1]?.some(item=>item.id===position?.parents[index]) ? position.parents[index] : '';
      }
      workArticleId=articleId;
