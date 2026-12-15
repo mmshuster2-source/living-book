@@ -2886,11 +2886,12 @@ $('pubFbDownload').onclick=async()=>{
 const libraryDialog=document.createElement('dialog');
 libraryDialog.id='libraryDialog';
 libraryDialog.setAttribute('aria-labelledby','libraryTitle');
-libraryDialog.innerHTML='<div id="libraryHeader"><div class="row library-titlebar"><h2 id="libraryTitle">Библиотека</h2><button type="button" class="btn" id="libraryFloatingClose">Закрыть</button></div></div><div class="actions" id="libraryPrimary"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><label class="field library-type-filter">Тип <select id="libType"><option value="">Все</option><option value="donor">Донор</option><option value="framework">Каркас</option><option value="synthesis">Синтез</option><option value="collection">Подборки</option></select></label><button type="button" class="btn" id="libraryBackground" aria-pressed="true">Фон</button></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
+libraryDialog.innerHTML='<div id="libraryHeader"><div class="row library-titlebar"><h2 id="libraryTitle">Библиотека</h2><button type="button" class="btn" id="libraryFloatingClose">Закрыть</button></div></div><div class="actions" id="libraryPrimary"><button class="btn primary" id="libNew">+ Статья</button><button class="btn primary" id="libNewAssembly">+ Сборка</button><button class="btn" id="libImport">Импорт</button><input id="libRestoreFile" type="file" accept=".json,application/json" hidden><select id="libType" class="btn" aria-label="Тип статьи" title="Тип статьи"><option value="">Тип</option><option value="donor">Донор</option><option value="framework">Каркас</option><option value="synthesis">Синтез</option><option value="collection">Подборки</option></select><button type="button" class="btn" id="libraryBackground" aria-pressed="true">Фон</button></div><span id="libRestoreStatus" role="status"></span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center"><label class="field" style="margin:0;flex:1;min-width:200px">Поиск по паспорту<input id="libSearch" placeholder="Название или содержание"></label><label class="field" style="margin:0">Вид<select id="libView"><option value="table">Таблица</option><option value="tiles">Плитки</option></select></label><label class="field" style="margin:0">Порядок<select id="libSort"><option value="updated">Недавно изменённые</option><option value="title">По названию</option><option value="manual">Вручную ↑↓</option></select></label></div><div id="libCount" class="msg" style="margin-top:9px"></div><div id="libCards" style="margin-top:10px"></div>';
 document.body.appendChild(libraryDialog);
 const libraryActions=$('libraryActions');
 const libraryPrimary=$('libraryPrimary');
-$('libraryHeader').append(libraryPrimary,libraryActions);
+$('libraryHeader').append(libraryPrimary);
+libraryPrimary.append(libraryActions);
 libraryPrimary.insertBefore(libraryActions.querySelector('.library-file-menu'),$('libraryBackground'));
 libraryActions.appendChild($('publicationJournalOpen'));
 libraryActions.hidden=false;
@@ -3467,8 +3468,6 @@ articlePassportDialog.innerHTML='<h2 id="libEditHeading">Паспорт стат
  '<label class="field">Тип <select id="libEditRole"><option value="">Без типа</option>'+Object.entries(libraryRoleNames).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
  '<label class="field">Краткое содержание<textarea id="libEditSummary" rows="3"></textarea></label>'+
  '<label class="field">Комментарий автора<textarea id="libEditComment" rows="3"></textarea></label>'+
- '<label class="field">Инструкция Агента <input type="file" id="libAgentInstruction" accept=".md,.txt"></label>'+
- '<p class="msg" id="libAgentInstructionStatus" role="status"></p>'+
  '<div class="actions"><button type="button" class="btn primary" id="libEditSave">Сохранить</button><button type="button" class="btn" id="libEditCancel">Отмена</button></div>';
 document.body.appendChild(articlePassportDialog);
 let articlePassportId=null,articlePassportSnapshot=null;
@@ -3482,8 +3481,6 @@ function fillLibraryPassport(obj,id=null,raw=null){
  articlePassportId=id;articlePassportSnapshot=raw;
  $('libEditHeading').textContent=id?'Паспорт статьи':'Создать статью';
  $('libEditSave').textContent=id?'Сохранить':'Создать';
- $('libAgentInstruction').value='';
- $('libAgentInstructionStatus').textContent=obj.agentInstruction?.name || 'Файл инструкции можно выбрать сейчас или позже.';
  $('libEditTitle').value=obj.title||'';
  $('libEditShort').value=obj.shortTitle||'';
  $('libEditRole').value=libraryRoleNames[obj.libraryRole] ? obj.libraryRole : '';
@@ -3494,20 +3491,9 @@ function fillLibraryPassport(obj,id=null,raw=null){
 $('libEditCancel').onclick=()=>articlePassportDialog.close();
 $('libEditSave').onclick=async()=>{
  const id=articlePassportId,raw=id && localStorage.getItem(storageKeyFor(id));
- const file=$('libAgentInstruction').files[0];
  const title=$('libEditTitle').value.trim();if(!title){alert('Полное название не может быть пустым.');return}
- let instruction;
- if(file){
-  try {
-   const value=(await file.text()).trim();
-   if (!value) throw Error('Файл инструкции пуст.');
-   instruction={name:file.name,text:value};
-  }catch(error){$('libAgentInstructionStatus').textContent=error.message;return}
-  if(!articlePassportDialog.open || articlePassportId!==id || $('libAgentInstruction').files[0]!==file)return;
- }
  if(id&&(!raw||raw!==articlePassportSnapshot||raw!==localStorage.getItem(storageKeyFor(id)))){alert('Статья изменилась после открытия паспорта. Данные не перезаписаны.');return}
  const obj=id ? JSON.parse(raw) : {...structuredClone(seed),sections:[],paragraphs:[],blocks:[],annotations:[],placeholders:[],publications:[]};
- if(instruction)obj.agentInstruction=instruction;
  obj.title=title;obj.shortTitle=$('libEditShort').value.trim()||title;
  obj.summary=$('libEditSummary').value;obj.comment=$('libEditComment').value;
  const role=$('libEditRole').value;
@@ -4676,6 +4662,8 @@ body:not(.reader-mode) #article > :is(h1,h2,h3) {margin-inline:var(--processor-m
 }
 #libraryHeader {position:sticky;top:0;background:var(--bg);padding-bottom:.5rem;z-index:1}
 #libraryPrimary {margin:.3rem 0}
+#libraryPrimary #libraryActions {margin-left:auto;padding-left:1rem;gap:5px}
+#libraryPrimary #libType {margin:0;appearance:auto;cursor:pointer}
 #libraryActions > [hidden] {display:none!important}
 #storyDialog {width:min(820px,94vw);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:16px}
 .story-layout {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:1rem;margin:.8rem 0}
@@ -4973,6 +4961,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const contents=draft.value.trim();
   const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
    'Следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата'+
+   '\n\nСначала через «Симбіот · Жива книга» открой очередь поручений (list_requests). Выведи список поручений только по ID этой статьи. Если поручение одно, открой его и снимок статьи (get_writing_request). Если их несколько, перечисли их и дождись моего выбора. Если очередь недоступна, поручений нет или снимок не открылся, явно сообщи о результате.'+
    (contents?'\n\n'+contents:'');
   await navigator.clipboard.writeText(command);
   status.textContent='Инструкция для нового чата скопирована.';
