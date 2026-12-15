@@ -5249,6 +5249,27 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   localStorage.setItem(workKey(articleId),snapshot);
   workBaseline=snapshot;
  }
+ view.addEventListener('keydown',event=>{
+  if(!view.open || checksMode || !isCtrlArrow(event) ||
+     !['ArrowUp','ArrowDown'].includes(event.key) ||
+     event.target.closest('input,textarea,select,[contenteditable="true"]'))return;
+  const row=event.target.closest('.agent-work-list-row') ||
+   workList.querySelector('.agent-work-title[aria-pressed="true"]')?.closest('.agent-work-list-row');
+  const offset=event.key==='ArrowUp'?-1:1;
+  const move=row?.querySelector('[data-agent-task-offset="'+offset+'"]');
+  if(!move)return;
+  event.preventDefault();
+  if(event.repeat || move.disabled || draftWorkChanged()) {
+   if(!event.repeat && !move.disabled)status.textContent='Сначала сохрани изменения содержания.';
+   return;
+  }
+  const title=row.querySelector('.agent-work-title');
+  // The move can cross rows from a different parent, so find the same task by ID.
+  const taskId=row.dataset.agentTaskId;
+  move.click();
+  const moved=[...workList.children].find(entry=>entry.dataset.agentTaskId===taskId);
+  (moved?.querySelector('.agent-work-title') || title)?.focus();
+ });
  function addTaskDelete(row,item,isCheck=false) {
   const remove=addText(row,'button','×');
   remove.type='button';
@@ -5313,6 +5334,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     };
     row.append(check);
    }
+   row.dataset.agentTaskId=item.id;
    const button=addText(row,'button',item.id==='general' ? stages[workStage] : utilityIds.includes(item.id) ? 'Сохранённые заметки' : item.title);
    button.type='button';
    button.className='agent-work-title';
@@ -5327,6 +5349,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      move.type='button';
      move.className='agent-work-move';
      move.setAttribute('aria-label',description+' · '+item.title);
+     move.dataset.agentTaskOffset=String(offset);
      move.disabled=!other;
      move.onclick=()=>{
       if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
