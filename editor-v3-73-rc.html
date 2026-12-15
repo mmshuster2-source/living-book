@@ -4842,29 +4842,60 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const draft = $('sergeyDraft');
  const history = $('sergeyHistory');
  const checksKey='living-book-agent-checks-v1';
- const checksDialog=document.createElement('dialog');
- checksDialog.className='lb-compare-dialog';
- checksDialog.innerHTML='<form><h2>Типовые проверки</h2>'+
-  '<label class="field">Инструкции<textarea rows="9" name="instructions"></textarea></label>'+
-  '<div class="actions"><button class="btn primary" type="submit">Сохранить</button>'+
-  '<button class="btn" type="button">Закрыть</button></div><p role="status"></p></form>';
- document.body.append(checksDialog);
- const checksForm=checksDialog.querySelector('form');
- const checksField=checksForm.elements.instructions;
- const checksStatus=checksDialog.querySelector('[role="status"]');
- $('agentChecks').onclick=()=>{
-  try {
-   checksField.value=localStorage.getItem(checksKey)||'';
-   checksStatus.textContent='';
-   checksDialog.showModal();
-  } catch(error){status.textContent=error.message;}
- };
- checksForm.querySelector('[type="button"]').onclick=()=>checksDialog.close();
- checksForm.onsubmit=event=>{
-  event.preventDefault();
-  try {localStorage.setItem(checksKey,checksField.value);checksDialog.close();}
-  catch(error){checksStatus.textContent=error.message;}
- };
+ let checksMode=false, checks=[], checkId=null;
+ const selectedCheck=()=>checks.find(item=>item.id===checkId);
+ function readChecks(){
+  const raw=localStorage.getItem(checksKey)||'';
+  let saved;
+  try{saved=JSON.parse(raw)}catch{}
+  if(Array.isArray(saved))return saved;
+  return raw.trim()?[makeWorkItem('Типовые проверки',raw)]:[];
+ }
+ function saveChecks(next){
+  localStorage.setItem(checksKey,JSON.stringify(next));
+  checks=next;
+ }
+ function renderChecks(){
+  const item=selectedCheck();
+  for(const button of $('agentPanels').children){
+   button.classList.remove('primary');button.setAttribute('aria-pressed','false');
+  }
+  $('agentChecks').classList.add('primary');
+  $('agentChecks').setAttribute('aria-pressed','true');
+  parentSelect.hidden=true;
+  for(const id of ['agentWorkReadyLabel','agentWorkPromote','agentWorkSource','agentDeferLabel','sergeyBacklog'])
+   $(id).hidden=true;
+  $('agentWorkHideDone').closest('label').hidden=true;
+  $('agentWorkAdd').textContent='+ Тип проверки';
+  workForm.hidden=!item;
+  workList.replaceChildren();
+  for(const check of checks){
+   const button=addText(workList,'button',check.title);
+   button.className='btn';
+   button.type='button';
+   button.setAttribute('aria-pressed',String(check.id===checkId));
+   button.onclick=()=>openChecks(check.id);
+  }
+  if(item){
+   const fields=workForm.elements;
+   fields.title.value=item.title;fields.objective.value=item.objective;fields.body.value=item.body;
+  }
+  updateWorkSave();
+ }
+ function openChecks(id){
+  if(draftWorkChanged()){status.textContent='Сначала сохрани изменения содержания.';return;}
+  if(!checksMode){
+   checks=readChecks();
+   if(checks.length && !(localStorage.getItem(checksKey)||'').startsWith('['))saveChecks(checks);
+  }
+  checksMode=true;
+  checkId=id||selectedCheck()?.id||checks[0]?.id||null;
+  $('sergeyLatest').checked=false;
+  renderChecks();
+  draft.value=drafts.get(attachmentKey())||'';
+  draw();
+ }
+ $('agentChecks').onclick=()=>openChecks();
  $('agentChat').onclick=()=>perform(async()=>{
   const contents=draft.value.trim();
   const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
@@ -5075,6 +5106,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workBaseline=snapshot;
  }
  function renderWork() {
+  if(checksMode){renderChecks();return;}
+  $('agentChecks').classList.remove('primary');
+  $('agentChecks').setAttribute('aria-pressed','false');
+  workForm.hidden=false;
+  $('agentWorkHideDone').closest('label').hidden=false;
+  $('agentWorkAdd').textContent='+ Задача';
+  $('agentDeferLabel').hidden=false;
+  $('sergeyBacklog').hidden=false;
   const selected=selectedWork();
   for (const [index,button] of [...$('agentPanels').children].entries()) {
    button.classList.toggle('primary',index===workStage);
@@ -5163,12 +5202,15 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  workForm.addEventListener('input',updateWorkSave);
  function draftWorkChanged() {
   if (!upperWork || !work) return false;
-  const item=selectedWork(), fields=workForm.elements;
+  const fields=workForm.elements;
+  if(checksMode){const item=selectedCheck();return Boolean(item&&(fields.title.value!==item.title||fields.objective.value!==item.objective||fields.body.value!==item.body));}
+  const item=selectedWork();
   return fields.title.value!==item.title || fields.objective.value!==item.objective ||
    fields.body.value!==item.body || fields.ready.checked!==item.ready;
  }
  function switchWork(stage,id=workSelection[stage]) {
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
+  checksMode=false;
   workStage=stage;
   workSelection[stage]=id;
   const item=selectedWork();
@@ -5201,7 +5243,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   event.preventDefault();
   try {
    const fields=workForm.elements, title=fields.title.value.trim();
-   if (!title) throw Error('Укажи название задачи.');
+   if (!title) throw Error('Укажи название.');
+   if(checksMode){saveChecks(checks.map(item=>item.id===checkId?{...item,title,objective:fields.objective.value,body:fields.body.value}:item));renderChecks();return;}
    commitWork(()=>Object.assign(selectedWork(),{
     title,objective:fields.objective.value,body:fields.body.value,ready:fields.ready.checked
    }));
@@ -5211,6 +5254,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  $('agentWorkAdd').onclick=()=>{
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
   try {
+   if(checksMode){const item=makeWorkItem('Новая проверка');saveChecks([...checks,item]);openChecks(item.id);workForm.elements.title.select();return;}
    const source=parentSelection[workStage] || selectedWork().source;
    if (workStage && !source) throw Error('Сначала выбери задание предыдущей стадии.');
    const item=makeWorkItem('Новая задача','','',source || null);
@@ -5341,7 +5385,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  let quote = '';
  let busy = false;
  const attachments = new Map();let previewFile,previewUrl;
- const attachmentKey = () => upperWork ? articleId+'|work|'+workStage+'|'+selectedWork().id+'|'+(selectedWork().id==='general' ? parentSelection[workStage] : '') : articleId+'|'+target;
+ const attachmentKey = () => checksMode ? articleId+'|check|'+(checkId||'') : upperWork ? articleId+'|work|'+workStage+'|'+selectedWork().id+'|'+(selectedWork().id==='general' ? parentSelection[workStage] : '') : articleId+'|'+target;
  function attach(file) {
   if (!file || !['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) {
    status.textContent = 'Выбери изображение PNG, JPEG, WebP или GIF.';
@@ -5639,6 +5683,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  function inAgentSelection(note) {
   if (!upperWork) return true;
+  if(checksMode)return Boolean(checkId)&&note.sergey.request?.check?.id===checkId;
+  if(note.sergey.request?.check)return false;
   const scope=note.sergey.request?.work;
   return scope ? scope.stage===workStage && scope.id===selectedWork().id &&
    (!scope.parentId || scope.id!=='general' || scope.parentId===parentSelection[workStage]) :
@@ -5655,6 +5701,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const note=annotations().find(entry=>unreadReplies.has(entry.id));
   if (!note || !upperWork) return;
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
+  const check=note.sergey.request?.check;
+  if(check && readChecks().some(item=>item.id===check.id)){
+   filter.value='all';openChecks(check.id);
+   [...history.querySelectorAll('details')].find(entry=>entry.dataset.agentNote===note.id)?.scrollIntoView({block:'nearest'});
+   return;
+  }
   const scope=note.sergey.request?.work;
   const stage=scope?.stage ?? 3;
   const item=work[stage]?.find(entry=>entry.id===scope?.id);
@@ -5847,6 +5899,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
+  checksMode=false;
+  $('sergeyBacklog').hidden=false;
   $('agentNavigation').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
@@ -5984,7 +6038,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
   if (article.agentInstruction?.text) request.documentInstruction=article.agentInstruction.text;
-  if (upperWork) {
+  if(checksMode){
+   if(!selectedCheck()||draftWorkChanged())throw Error('Выбери и сохрани тип проверки.');
+   request.check={id:checkId,title:selectedCheck().title};
+  } else if (upperWork) {
    if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
    const origin=selectedWork();
    const stage=toBacklog ? Number($('agentDeferStage').value) : workStage;
