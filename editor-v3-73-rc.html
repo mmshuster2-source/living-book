@@ -4745,6 +4745,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  #agentNavigation,#agentPanels {align-items:center;gap:.35rem}
  #agentNavigation {padding:.35rem 0}
  #agentPanels {padding:0}
+.agent-content-heading {display:flex;align-items:center;gap:.35rem}
+.agent-content-heading #agentWorkSave {margin-left:auto;padding:.2rem .45rem}
+#agentCorrespondenceFilters label {display:inline-flex;align-items:center;gap:.3rem}
 #agentWorkApply[hidden],#agentRawToggle[hidden] {display:none!important}
 #agentRawToggle {padding:0 .25rem;border:0;background:none;color:inherit;cursor:pointer}
 #agentRawDialog {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
@@ -4790,6 +4793,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
   <button type="button" class="btn" id="agentChecks">Проверки</button>
   <button type="button" class="btn" id="agentChat" title="Скопировать инструкцию для нового чата">Чат</button>
+  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
  </div>
  <section id="agentEpic" aria-label="План работы">
   <div class="agent-work-layout">
@@ -4806,11 +4810,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     </div>
     <div id="agentWorkSource" hidden></div>
     <label class="field">Замысел<textarea name="objective" rows="1"></textarea></label>
-    <div class="field"><div><label for="agentWorkContent">Содержание</label>
+    <div class="field"><div class="agent-content-heading"><label for="agentWorkContent">Содержание</label>
       <button type="button" id="agentRawToggle" aria-label="Сырьё" title="Сырьё" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>▤</button>
+      <button type="submit" class="btn agent-save-current" id="agentWorkSave" title="Сохранить задачу" aria-label="Сохранить задачу">💾</button>
      </div><textarea id="agentWorkContent" name="body" rows="4"></textarea></div>
     <div class="actions">
-     <button type="submit" class="btn agent-save-current" id="agentWorkSave">Сохранить</button>
+     
      <button type="button" class="btn" id="agentWorkApply" hidden>Применить</button>
      
      <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
@@ -4825,23 +4830,24 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  <label class="field">Поручение<textarea id="sergeyDraft"></textarea></label>
  <img id="sergeyAttachmentPreview" alt="Скриншот. Delete или Ctrl+Z убирает вложение." title="Delete или Ctrl+Z — убрать скриншот" width="180" tabindex="0" hidden>
  <div class="actions">
-  <button type="button" class="btn" id="sergeyFolder">Подключить папку</button>
+  
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">Отложить</button>
   <label id="agentDeferLabel" hidden>В стадию <select id="agentDeferStage"></select></label>
-  <button type="button" class="btn" id="sergeyGpt" title="Скопировать команду «См. Агент»" aria-label="Скопировать команду «См. Агент»">GPT</button>
+  <button type="button" class="btn" id="sergeyGpt" title="Скопировать черновик поручения" aria-label="Скопировать черновик поручения">GPT</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
- <button type="button" class="btn" id="sergeyFindReply" hidden>К новым ответам</button>
- 
- <label>Показать <select id="sergeyFilter"><option value="all">Все</option><option value="new">Новые</option><option value="answered">Есть ответ</option><option value="done">Отработано</option><option value="backlog">Бэклог</option></select></label>
- <label><input id="sergeyLocalOnly" type="checkbox"> Только текущий абзац</label>
- <label id="sergeyLatestLabel" hidden><input id="sergeyLatest" type="checkbox"> Последние</label>
+ <div class="actions" id="agentCorrespondenceFilters">
+  <label>Область <select id="sergeyScope"><option value="task">Выбранная задача</option><option value="fragment">Текущий фрагмент</option><option value="article">Весь документ</option></select></label>
+  <label>Состояние <select id="sergeyFilter"><option value="all">Все</option><option value="open">Открытые</option><option value="new">Ждут ответа</option><option value="answered">Есть ответ</option><option value="done">Выполнены</option><option value="backlog">Отложенные</option></select></label>
+  <button type="button" class="btn" id="sergeyFindReply" hidden>К новым ответам</button>
+  <input id="sergeyLocalOnly" type="checkbox" hidden><input id="sergeyLatest" type="checkbox" hidden>
+ </div>
  <div class="actions" id="sergeyBatchActions" hidden>
   <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
   <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
  </div>
-<h3>Переписка</h3>
-<button type="button" class="btn" id="sergeyReceiveReplies">Получить ответы</button>
+<div class="actions"><h3>Переписка</h3>
+<button type="button" class="btn" id="sergeyReceiveReplies">Получить ответы</button></div>
 <button type="button" class="btn" id="agentLoadDonor" hidden>Загрузить предложение донора…</button>
 <input type="file" id="agentDonorFile" accept=".json,application/json" hidden>
 <div id="sergeyHistory"></div>
@@ -5488,7 +5494,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   } else updateFolderControls();
  }
  function folderStatus() {
-  if (directory) return 'Папка подключена · '+directory.name;
+  if (directory) return '';
   if (rememberedDirectory) return 'Подключи папку снова, чтобы Chrome подтвердил доступ.';
   return 'Подключи папку обмена, чтобы отправлять поручения и читать ответы.';
  }
@@ -5657,6 +5663,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  const picked=new Set();
  const filter=$('sergeyFilter');
+ const scopeControl=$('sergeyScope');
+ scopeControl.onchange=()=>{
+  $('sergeyLocalOnly').checked=scopeControl.value==='fragment';
+  $('sergeyLatest').checked=scopeControl.value!=='task';
+  draw();
+ };
  filter.onchange=draw;
  $('sergeyLatest').onchange=draw;
  $('sergeyLocalOnly').onchange=draw;
@@ -5667,6 +5679,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const paragraphId=anchor && 'paragraphId' in anchor ? anchor.paragraphId : note.target;
   if (local && (!target || paragraphId!==target)) return false;
   if (state==='all') return true;
+  if (state==='open') return !item.decision && note.state!=='resolved';
   if (state==='backlog') return Boolean(item.backlog);
   if (state==='done') return Boolean(item.decision || note.state==='resolved');
   if (state==='answered') return replied && !item.decision && note.state!=='resolved' && !item.backlog;
@@ -5888,9 +5901,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   updateFolderControls();
   history.replaceChildren();
   const allNotes=annotations();
-  const latest=upperWork && $('sergeyLatest').checked;
+  scopeControl.options[0].hidden=!upperWork;
+  scopeControl.value=$('sergeyLocalOnly').checked?'fragment':$('sergeyLatest').checked || !upperWork?'article':'task';
+  const latest=$('sergeyLatest').checked || $('sergeyLocalOnly').checked || !upperWork;
   const notes=allNotes.filter(note=>(latest || inAgentSelection(note)) &&
-   noteMatches(note,filter.value,!latest && $('sergeyLocalOnly').checked)).reverse();
+   noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
   if (latest) {
    const activity=note=>Math.max(replyTimes.get(note.id) || 0,note.sergey.request?.createdAt || 0);
    notes.sort((a,b)=>activity(b)-activity(a));
@@ -5915,7 +5930,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     history.appendChild(comparison);
     const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.localFileVerified ? 'Записано локально' : record.sent ? 'Запись в папку не проверялась' : 'Ожидает записи');
     const scope=record.request?.work;
-    const origin=latest && scope ? stages[scope.stage]+' / '+(work[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
+    const origin=latest && scope ? stages[scope.stage]+' / '+(work?.[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
     const summary=addText(comparison,'summary',[origin,state].filter(Boolean).join(' · '));
     if (note.text) {
      summary.append(document.createTextNode(' · '));
@@ -6050,7 +6065,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   articleId=currentArticleId;
   checksMode=false;
   $('sergeyBacklog').hidden=false;
-  $('agentNavigation').hidden=local;
+  $('agentNavigation').hidden=false;
+  $('agentChecks').hidden=local;
+  $('agentChat').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
@@ -6084,7 +6101,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    }
   }
   $('sergeyLocalOnly').checked=local;
-  $('sergeyLatestLabel').hidden=!upperWork;
+  $('sergeyLatest').checked=false;
   $('agentLoadDonor').hidden=!upperWork;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
@@ -6121,23 +6138,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const request=note.sergey.request;
   const instruction='См. Агент. В «Симбіот · Жива книга» открой поручение '+note.id+
    ' для статьи «'+request.article.title+'» ('+request.article.id+'). Используй снимок поручения. Верни ответ по тому же ID.';
-  const copy=navigator.clipboard?.writeText(instruction).then(()=>true,()=>false);
-  const delivery=withAgentQueue(popup=>sendToAgentQueue(request,popup)).then(()=>'',error=>error.message);
-  const help=await copy ? 'Команда скопирована.' : 'Для чата: '+instruction;
-  const error=await delivery;
-  status.textContent=error ? help+' '+error+' Поручение сохранено локально.' :
-   help+' Очередь подтвердила приём · '+note.id;
+  await navigator.clipboard.writeText(instruction);
+  status.textContent='Команда для поручения скопирована.';
  }
  $('sergeyGpt').onclick=()=>perform(async()=>{
-  const candidates=annotations().filter(note=>canHandOffRequest(note) &&
-   (upperWork || note.sergey.request.anchor?.paragraphId===target));
-  if (candidates.length===1) return handOffRequest(candidates[0]);
-  status.textContent=candidates.length ? 'Открыто несколько поручений. Выбери «GPT» в карточке нужного.' :
-   'Нет открытых отправленных поручений в этой области.';
-  if (candidates.length && upperWork) {
-   $('sergeyLatest').checked=true;
-   filter.value='all';
-  }
+  if(!draft.value.trim())throw Error('В поле «Поручение» пока нет текста.');
+  await navigator.clipboard.writeText(draft.value);
+  status.textContent='Черновик поручения скопирован.';
  });
  function selectAgentAnchor(fragment) {
   if (!view.open || busy || currentArticleId !== articleId || !fragment.target) return;
