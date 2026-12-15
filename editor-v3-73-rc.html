@@ -4877,7 +4877,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const history = $('sergeyHistory');
  const checksKey='living-book-agent-checks-v1';
  let checksMode=false, checks=[], checkId=null;
- const selectedCheck=()=>checks.find(item=>item.id===checkId);
+ const articleUploadCheck={
+  id:'builtin-article-upload',title:'Загрузка',objective:'',
+  body:"Оформи приложенный Markdown как самостоятельную статью Процессора контекста. Если файла нет, попроси приложить его.\n\nСохрани смысл, порядок изложения, факты, цифры, ссылки и списки. Разбей материал на разделы, смысловые блоки и абзацы. Не добавляй сведений от себя.\n\nВерни отдельный файл .json для Library → Импорт. Используй формат одной статьи из образца ниже. Дай новой статье собственный ID с префиксом article-. Внутри статьи используй уникальные ID разделов, блоков и абзацев. Поле section должно ссылаться на раздел, а paragraphIds — перечислять абзацы этого блока в порядке чтения.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-primer","title":"Название статьи","summary":"Краткое содержание статьи","sections":[{"id":"s-1","title":"Название раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Название блока","summary":"Тезис блока","status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый абзац."},{"id":"p-2","section":"s-1","text":"Второй абзац."}]}},null,2)
+ };
+ const selectedCheck=()=>checkId===articleUploadCheck.id
+  ? articleUploadCheck : checks.find(item=>item.id===checkId);
  function readChecks(){
   const raw=localStorage.getItem(checksKey)||'';
   let saved;
@@ -4908,7 +4913,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentTitleRow').classList.add('is-check-title');
   workForm.hidden=!item;
   workList.replaceChildren();
-  for(const check of checks){
+  for(const check of [articleUploadCheck,...checks]){
    if(check.removed)continue;
    if(check.done && check!==item && $('agentWorkHideDone').checked)continue;
    const row=document.createElement('div');
@@ -4927,14 +4932,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     }
     if(!draftWorkChanged())renderChecks();
    };
-   row.append(done);
+   if(check!==articleUploadCheck)row.append(done);
    workList.append(row);
    const button=addText(row,'button',check.title);
    button.className='agent-work-title';
    button.type='button';
    button.setAttribute('aria-pressed',String(check.id===checkId));
    button.onclick=()=>openChecks(check.id);
-   addTaskDelete(row,check,true);
+   if(check!==articleUploadCheck)addTaskDelete(row,check,true);
   }
   if(item){
    const fields=workForm.elements;
@@ -4949,7 +4954,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if(checks.length && !(localStorage.getItem(checksKey)||'').startsWith('['))saveChecks(checks);
   }
   checksMode=true;
-  checkId=id||(!selectedCheck()?.removed && selectedCheck()?.id)||checks.find(item=>!item.removed)?.id||null;
+  checkId=id||(!selectedCheck()?.removed && selectedCheck()?.id)||articleUploadCheck.id;
   $('sergeyLatest').checked=false;
   renderChecks();
   draft.value=drafts.get(attachmentKey())||'';
@@ -5359,6 +5364,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  function updateWorkSave() {
   const dirty=draftWorkChanged();
   const button=$('agentWorkSave');
+  const builtIn=checksMode && selectedCheck()===articleUploadCheck;
+  workForm.elements.title.readOnly=builtIn;
+  workForm.elements.body.readOnly=builtIn;
+  button.hidden=builtIn;
   button.classList.toggle('primary',dirty);
   button.classList.toggle('agent-save-current',!dirty);
  }
