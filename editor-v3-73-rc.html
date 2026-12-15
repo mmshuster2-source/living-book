@@ -5140,7 +5140,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  function readWork(id) {
   const key=workKey(id);
   const raw=localStorage.getItem(key);
-  if (raw) return JSON.parse(raw);
+  if (raw) {
+   const entries=JSON.parse(raw);
+   restoreWorkScopes(entries,libraryStoredArticle(id)?.annotations || []);
+   return entries;
+  }
   const ownsProcessorPlan=id===processorPlanOwner();
   const legacy=ownsProcessorPlan && localStorage.getItem(legacyWorkKey);
   const entries=legacy ? JSON.parse(legacy) : emptyWork();
@@ -5204,7 +5208,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workForm.hidden=false;
   $('agentWorkHideDone').closest('label').hidden=false;
   $('agentWorkAdd').textContent='+ Задача';
-  $('agentDeferLabel').hidden=false;
+  $('agentDeferLabel').hidden=true;
   $('sergeyBacklog').hidden=false;
   const selected=selectedWork();
   for (const [index,button] of [...$('agentPanels').children].entries()) {
@@ -5223,7 +5227,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    (!parentSelection[workStage] || item.source===parentSelection[workStage]));
   const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$("agentWorkHideDone").checked);
   const items=[work[workStage].find(item=>item.id==='general'),...tasks,
-   ...utilityIds.slice(1).map(id=>work[workStage].find(item=>item.id===id))];
+   ...work[workStage].filter(item=>item.id!=='general' && utilityIds.includes(item.id) &&
+    (item.body?.trim() || item.objective?.trim() || item.rawNotes?.trim() ||
+     annotations().some(note=>note.sergey.request?.work?.stage===workStage && note.sergey.request.work.id===item.id)))];
   for (const item of items) {
    if (item.done && item!==selected && $('agentWorkHideDone').checked) continue;
    const row=document.createElement('div');
@@ -5352,7 +5358,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   try {
    if(checksMode){const item=makeWorkItem('Новая задача');saveChecks([...checks,item]);openChecks(item.id);workForm.elements.title.select();return;}
    const source=parentSelection[workStage] || selectedWork().source;
-   if (workStage && !source) throw Error('Сначала выбери задание предыдущей стадии.');
    const item=makeWorkItem('Новая задача','','',source || null);
    commitWork(()=>work[workStage].push(item));
    switchWork(workStage,item.id);
@@ -6003,7 +6008,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   ({target,quote}=fragment);
   upperWork=!local;
   $('agentPanels').hidden=local;
-  $('agentDeferLabel').hidden=local;
+  $('agentDeferLabel').hidden=true;
   epicBox.hidden=local;
   let workError='';
   if (upperWork) {
@@ -6137,14 +6142,15 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(checksMode){
    if(!selectedCheck()||draftWorkChanged())throw Error('Выбери и сохрани тип проверки.');
    request.check={id:checkId,title:selectedCheck().title};
-  } else if (upperWork) {
+  }
+  if (toBacklog || (upperWork && !checksMode)) {
    if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
-   const origin=selectedWork();
-   const stage=toBacklog ? Number($('agentDeferStage').value) : workStage;
-   const item=toBacklog ? work[stage].find(entry=>entry.id==='incoming') : origin;
-   request.work={...item,stage,stageName:stages[stage],parentId:parentSelection[stage] || null};
-   if (toBacklog) request.deferredFrom={stage:workStage,id:origin.id,title:origin.title};
-   const prior=work[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
+   const stage=toBacklog ? 0 : workStage;
+   const item=toBacklog
+    ? {...makeWorkItem(prompt('Название задачи в Бэклоге','Новая задача')?.trim() || 'Новая задача',request.message),id}
+    : selectedWork();
+   request.work={...item,stage,stageName:stages[stage],parentId:toBacklog ? null : parentSelection[stage] || null};
+   const prior=work?.[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
    if (prior) request.work.sourceContent=prior.body;
    request.replyFormat.workContent='Необязательное полное обновление содержания выбранного пункта';
    request.replyFormat.donor={id:'Стабильный идентификатор',title:'Название материала',source:'Документ или ссылка',blocks:[{title:'Название блока',summary:'Паспорт',provenance:'Как перенесён текст',paragraphs:['Текст абзаца']}]};
@@ -6159,8 +6165,13 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   draft.value='';
   if (toBacklog) {
    filter.value='backlog';
-   if (request.work) switchWork(request.work.stage,'incoming');
-   status.textContent=request.work ? 'Отложено · '+request.work.stageName+' → Новые' : 'Поручение отложено.';
+   if (upperWork) {
+    work=readWork(articleId);
+    workBaseline=JSON.stringify(work);
+    parentSelection[0]='';
+    switchWork(0,request.work.id);
+   }
+   status.textContent='Отложено в Бэклог · '+request.work.title;
   } else {
    filter.value='all';
    await transmit(note);
