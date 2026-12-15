@@ -4807,7 +4807,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     <label class="field">Содержание<textarea name="body" rows="4"></textarea></label>
     <div class="actions">
      <button type="submit" class="btn agent-save-current" id="agentWorkSave">Сохранить</button>
-     <button type="button" class="btn" id="agentWorkApply">Применить</button>
+     <button type="button" class="btn" id="agentWorkApply" hidden>Применить</button>
      <button type="button" class="btn" id="agentRawToggle" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>Сырьё</button>
      <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
      <label id="agentWorkReadyLabel"><input name="ready" type="checkbox"> Готово к передаче</label>
@@ -4866,6 +4866,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  function renderChecks(){
   renderAgentRaw(null);
   const item=selectedCheck();
+  $('agentWorkApply').hidden=!item;
   for(const button of $('agentPanels').children){
    button.classList.remove('primary');button.setAttribute('aria-pressed','false');
   }
@@ -4936,9 +4937,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   status.textContent='Инструкция для нового чата скопирована.';
  });
  $('agentWorkApply').onclick=()=>{
+  if(!checksMode || !selectedCheck())return;
   const instruction=$('agentWorkForm').elements.body.value.trim();
-  if (!instruction) {status.textContent='Сначала добавь содержание.';return;}
-  if(draft.value.trim()!==instruction)draft.value=[draft.value.trimEnd(),instruction].filter(Boolean).join('\n\n');
+  if (!instruction) {status.textContent='Сначала запиши инструкцию проверки.';return;}
+  const existing=draft.value.trim();
+  if(existing!==instruction && !existing.startsWith(instruction+'\n\n'))
+   draft.value=[instruction,existing].filter(Boolean).join('\n\n');
   draft.oninput();
   draft.focus();
   status.textContent='Добавлено в черновик поручения.';
@@ -5209,6 +5213,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  function renderWork() {
   if(checksMode){renderChecks();return;}
+  $('agentWorkApply').hidden=true;
   $('agentChecks').classList.remove('primary');
   $('agentChecks').setAttribute('aria-pressed','false');
   workForm.hidden=false;
@@ -6153,7 +6158,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    const item=toBacklog
     ? {...makeWorkItem(taskTitle,request.message),id}
     : selectedWork();
-   request.work={...item,stage,stageName:stages[stage],parentId:toBacklog ? null : parentSelection[stage] || null};
+   const {id,title,objective,body,source,done,ready}=item;
+   request.work={id,title,objective,body,source,done,ready,stage,stageName:stages[stage],
+    parentId:toBacklog ? null : parentSelection[stage] || null};
    const prior=work?.[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
    if (prior) request.work.sourceContent=prior.body;
    request.replyFormat.workContent='Необязательное полное обновление содержания выбранного пункта';
