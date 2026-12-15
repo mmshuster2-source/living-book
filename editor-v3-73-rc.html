@@ -4809,7 +4809,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      <input id="agentWorkTitle" name="title" aria-label="Название пункта" required>
     </div>
     <div id="agentWorkSource" hidden></div>
-    <label class="field">Замысел<textarea name="objective" rows="1"></textarea></label>
+    <textarea name="objective" hidden></textarea>
     <div class="field"><div class="agent-content-heading"><label for="agentWorkContent">Содержание</label>
       <button type="button" id="agentRawToggle" aria-label="Сырьё" title="Сырьё" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>▤</button>
       <button type="submit" class="btn agent-save-current" id="agentWorkSave" title="Сохранить задачу" aria-label="Сохранить задачу">💾</button>
@@ -4834,6 +4834,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn primary" id="sergeySend">Отправить</button><button type="button" class="btn" id="sergeyBacklog">Отложить</button>
   <label id="agentDeferLabel" hidden>В стадию <select id="agentDeferStage"></select></label>
   <button type="button" class="btn" id="sergeyGpt" title="Скопировать черновик поручения" aria-label="Скопировать черновик поручения">GPT</button>
+  <button type="button" class="btn" id="sergeyReceiveReplies">Получить</button>
  </div>
  <p id="sergeyStatus" role="status"></p>
  <div class="actions" id="agentCorrespondenceFilters">
@@ -4842,14 +4843,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   <button type="button" class="btn" id="sergeyFindReply" hidden>К новым ответам</button>
   <input id="sergeyLocalOnly" type="checkbox" hidden><input id="sergeyLatest" type="checkbox" hidden>
  </div>
- <div class="actions" id="sergeyBatchActions" hidden>
-  <button type="button" class="btn" id="sergeyBatchSend">Отправить отмеченные</button>
-  <button type="button" class="btn" id="sergeyBatchPlan">Что можно сделать за один раз?</button>
- </div>
-<div class="actions"><h3>Переписка</h3>
-<button type="button" class="btn" id="sergeyReceiveReplies">Получить ответы</button></div>
-<button type="button" class="btn" id="agentLoadDonor" hidden>Загрузить предложение донора…</button>
-<input type="file" id="agentDonorFile" accept=".json,application/json" hidden>
+<h3>Переписка</h3>
 <div id="sergeyHistory"></div>
  </section>
 </dialog>
@@ -5661,7 +5655,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
 
 
- const picked=new Set();
  const filter=$('sergeyFilter');
  const scopeControl=$('sergeyScope');
  scopeControl.onchange=()=>{
@@ -5686,27 +5679,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (item.backlog || item.decision || note.state==='resolved') return false;
   return !replied;
  }
- async function sendBacklogBatch(planning) {
-  if (!directory) throw Error('Сначала подключи папку обмена.');
-  const available=annotations().filter(note=>note.sergey.backlog && !note.sergey.sent && !note.sergey.request.batch);
-  const chosen=available.filter(note=>picked.has(note.id));
-  const notes=planning && !chosen.length ? available : chosen;
-  if (!notes.length) throw Error('В бэклоге нет поручений для отправки.');
-  const batch={id:crypto.randomUUID(),mode:planning?'plan':'execute-if-compatible',ids:notes.map(note=>note.id)};
-  saveChange(doc=>{
-   for (const note of doc.annotations.filter(item=>batch.ids.includes(item.id))) {
-    note.sergey.request.batch=batch;
-    note.sergey.backlog=false;
-   }
-  });
-  filter.value='all';
-  for (const id of batch.ids) picked.delete(id);
-  for (const id of batch.ids) await transmit(annotations().find(note=>note.id===id));
-  status.textContent=(planning?'Запрос на план':'Группа отправлена')+' · '+batch.ids.length+'. Файлы проверены в локальной папке обмена.';
- }
- $('sergeyBatchSend').onclick=()=>perform(()=>sendBacklogBatch(false));
- $('sergeyBatchPlan').onclick=()=>perform(()=>sendBacklogBatch(true));
-
  const agentQueueOrigin='https://symbiote-living-book.bestrose8.chatgpt.site';
  let agentQueueWindow=null;
  const agentQueueUsers=new WeakMap();
@@ -5886,9 +5858,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    : 'Поручение ко всей статье.';
   const attachment = attachments.get(attachmentKey());
   $('sergeySend').disabled = $('sergeyBacklog').disabled = busy || !currentArticleId || (!draft.value.trim() && !attachment);
-  $('sergeyBatchActions').hidden=upperWork || (filter.value!=='backlog' && filter.value!=='all');
-  $('sergeyBatchSend').disabled=busy || !annotations().some(note=>note.sergey.backlog && picked.has(note.id));
-  $('sergeyBatchPlan').disabled=busy || !annotations().some(note=>note.sergey.backlog);
   const preview = $('sergeyAttachmentPreview');
   if (previewFile !== attachment) {
    if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -5929,8 +5898,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
     const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.localFileVerified ? 'Записано локально' : record.sent ? 'Запись в папку не проверялась' : 'Ожидает записи');
-    const scope=record.request?.work;
-    const origin=latest && scope ? stages[scope.stage]+' / '+(work?.[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
+    const scope=backlogScope(note);
+    const origin=latest && scope ? (stages[scope.stage]||'Задача')+' / '+(work?.[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
     const summary=addText(comparison,'summary',[origin,state].filter(Boolean).join(' · '));
     if (note.text) {
      summary.append(document.createTextNode(' · '));
@@ -5943,37 +5912,32 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      view.close();
      $(note.target)?.scrollIntoView({block:'center'});
     });
-    if (record.backlog && upperWork) {
-     action(comparison,'Отправить',async()=>{
-      filter.value='all';
-      await transmit(note,true);
-     },!directory);
-    } else if (record.backlog) {
-     const label=addText(comparison,'label',' Включить в группу');
-     const checkbox=document.createElement('input');
-     checkbox.type='checkbox';
-     checkbox.checked=picked.has(note.id);
-     checkbox.onchange=()=>{
-      if(checkbox.checked) picked.add(note.id); else picked.delete(note.id);
-      $('sergeyBatchSend').disabled=!annotations().some(item=>item.sergey.backlog && picked.has(item.id));
-     };
-     label.prepend(checkbox);
-     comparison.open=true;
-    } else if (!reply && !record.localReply) {
-     action(comparison,'Проверить файл',async()=>{
-      const path=await checkLocalAgentRequest(note);
-      status.textContent='Файл найден и совпадает · '+path+'. Чтение чатом проверяется отдельно.';
-     },!directory);
-     action(comparison,'Записать в папку',()=>transmit(note),!directory);
-    }
+    if (record.backlog) action(comparison,'Отправить',async()=>{
+     filter.value='all';
+     await transmit(note,true);
+    },!directory);
     if(canHandOffRequest(note)) action(comparison,'GPT',()=>handOffRequest(note));
-    action(comparison,'Скачать JSON поручения',()=>exportAgentRequest(note));
-    if (!reply) continue;
     if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
      const item=doc.annotations.find(entry=>entry.id===note.id);
      item.sergey.decision='Отработано';
      item.state='resolved';
     }));
+    action(comparison,'×',()=>{
+     if (!confirm('Удалить эту запись из Переписки?')) return;
+     saveChange(doc=>{doc.annotations.find(entry=>entry.id===note.id).deleted=true;});
+     unreadReplies.delete(note.id);
+    });
+    comparison.lastElementChild.setAttribute('aria-label','Удалить запись');
+    const files=document.createElement('details');
+    addText(files,'summary','Файл поручения');
+    comparison.append(files);
+    if (record.sent && !reply) action(files,'Проверить файл',async()=>{
+     const path=await checkLocalAgentRequest(note);
+     status.textContent='Файл найден и совпадает · '+path;
+    },!directory);
+    if (!reply && !record.backlog) action(files,'Записать в папку',()=>transmit(note),!directory);
+    action(files,'Скачать JSON поручения',()=>exportAgentRequest(note));
+    if (!reply) continue;
     if (reply.message) addText(comparison, 'p', reply.message).style.whiteSpace='pre-wrap';
     if (reply.donor) {
      try {
@@ -6102,7 +6066,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   }
   $('sergeyLocalOnly').checked=local;
   $('sergeyLatest').checked=false;
-  $('agentLoadDonor').hidden=!upperWork;
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
   status.textContent=workError || folderStatus();
@@ -6265,36 +6228,6 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   perform(()=>composeRequest(true,null,title));
  };
  view.addEventListener('close',()=>{if(deferDialog.open)deferDialog.close();});
-
- $('agentLoadDonor').onclick=()=>$('agentDonorFile').click();
- $('agentDonorFile').onchange=event=>{
-  const file=event.target.files[0];
-  event.target.value='';
-  if (!file) return;
-  perform(async()=>{
-   const destination=articleId;
-   const proposal=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
-   if (!upperWork || articleId!==destination || currentArticleId!==destination) throw Error('Открой статью назначения и загрузи предложение снова.');
-   if (proposal?.schema!=='living-book/donor-proposal.v1') throw Error('Нужен файл предложения донора.');
-   if (proposal.articleTitle && proposal.articleTitle!==data.title) throw Error('Это предложение подготовлено для статьи «'+proposal.articleTitle+'».');
-   const donor=normalizeDonorProposal(proposal.donor);
-   if (!annotations().some(note=>note.sergey.localReply?.donor?.id===donor.id)) {
-    const selected=selectedWork();
-    const id=crypto.randomUUID().replaceAll('-','');
-    const request={
-     id,createdAt:Date.now(),message:donor.title,anchor:{paragraphId:null,quote:'',text:null},
-     work:{id:selected.id,title:selected.title,stage:workStage,parentId:parentSelection[workStage] || null}
-    };
-    saveChange(doc=>doc.annotations.push({
-     id,target:null,type:'Сергей',author:'author',text:donor.title,state:'open',
-     sergey:{request,sent:false,backlog:false,localReply:{donor,message:proposal.message || ''}}
-    }));
-   }
-   $('sergeyLatest').checked=true;
-   filter.value='all';
-   status.textContent='Предложение в переписке · '+donor.title;
-  });
- };
 
  let readingReplies=false;
  async function refreshSergeyReplies() {
