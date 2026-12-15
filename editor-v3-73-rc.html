@@ -4742,7 +4742,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 .maket-hide-background .maket-tile-footer,
 #maketBackgroundLabel[hidden],#maketLayer[hidden] {display:none!important}
 #agentEpic[hidden],#agentTuning[hidden],#agentPanels[hidden] {display:none!important}
-#agentPanels {padding:.35rem 0}
+ #agentNavigation,#agentPanels {align-items:center;gap:.35rem}
+ #agentNavigation {padding:.35rem 0}
+ #agentPanels {padding:0}
 .processor-donor-text {white-space:pre-wrap;overflow-wrap:anywhere}
 #processorDonors details {margin:.35rem 0 .35rem .25rem}
 #recentArticleNav {position:relative;display:inline-flex;align-items:center;gap:.2rem}
@@ -4778,6 +4780,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong></div>
  <div class="actions" id="agentNavigation">
   <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
+  <button type="button" class="btn" id="agentChecks">Проверки</button>
   <button type="button" class="btn" id="agentChat" title="Скопировать инструкцию для нового чата">Чат</button>
  </div>
  <section id="agentEpic" aria-label="План работы">
@@ -4838,6 +4841,30 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const status = $('sergeyStatus');
  const draft = $('sergeyDraft');
  const history = $('sergeyHistory');
+ const checksKey='living-book-agent-checks-v1';
+ const checksDialog=document.createElement('dialog');
+ checksDialog.className='lb-compare-dialog';
+ checksDialog.innerHTML='<form><h2>Типовые проверки</h2>'+
+  '<label class="field">Инструкции<textarea rows="9" name="instructions"></textarea></label>'+
+  '<div class="actions"><button class="btn primary" type="submit">Сохранить</button>'+
+  '<button class="btn" type="button">Закрыть</button></div><p role="status"></p></form>';
+ document.body.append(checksDialog);
+ const checksForm=checksDialog.querySelector('form');
+ const checksField=checksForm.elements.instructions;
+ const checksStatus=checksDialog.querySelector('[role="status"]');
+ $('agentChecks').onclick=()=>{
+  try {
+   checksField.value=localStorage.getItem(checksKey)||'';
+   checksStatus.textContent='';
+   checksDialog.showModal();
+  } catch(error){status.textContent=error.message;}
+ };
+ checksForm.querySelector('[type="button"]').onclick=()=>checksDialog.close();
+ checksForm.onsubmit=event=>{
+  event.preventDefault();
+  try {localStorage.setItem(checksKey,checksField.value);checksDialog.close();}
+  catch(error){checksStatus.textContent=error.message;}
+ };
  $('agentChat').onclick=()=>perform(async()=>{
   const contents=draft.value.trim();
   const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
