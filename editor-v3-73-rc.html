@@ -5350,6 +5350,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      move.className='agent-work-move';
      move.setAttribute('aria-label',description+' · '+item.title);
      move.dataset.agentTaskOffset=String(offset);
+     move.hidden=true;
      move.disabled=!other;
      move.onclick=()=>{
       if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
