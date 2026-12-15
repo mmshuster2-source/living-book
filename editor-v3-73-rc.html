@@ -3534,6 +3534,19 @@ libraryDialog.addEventListener('keydown',event=>{
  button.click();
  [...$('libCards').querySelectorAll('[data-lib-open]')].find(item=>item.dataset.libOpen===id)?.focus();
 });
+document.addEventListener('keydown',event=>{
+ if(event.defaultPrevented || !isCtrlArrow(event) ||
+    $('recentArticleNav').hidden || document.querySelector('dialog[open]') ||
+    (event.target.closest('input,textarea,select,[contenteditable="true"]') &&
+     !event.target.closest('.processor-canvas-field')))return;
+ const back=event.code==='Numpad4' && event.key==='ArrowLeft';
+ const forward=event.code==='Numpad6' && event.key==='ArrowRight';
+ if(!back && !forward)return;
+ const command=$(back?'recentArticleBack':'recentArticleForward');
+ if(command.disabled)return;
+ event.preventDefault();
+ if(!event.repeat)command.click();
+});
 function moveLibraryArticle(id,direction){
  if($('libSort').value!=='manual'||$('libSearch').value.trim())return;
  const idx=libraryList(),at=idx.findIndex(x=>x.id===id),next=at+direction;
