@@ -4748,7 +4748,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #agentRawDialog {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 #agentRawDialog::backdrop {background:#182a3459}
 #agentRawDialog form {display:flex;flex-direction:column;height:100%;gap:12px}
-#agentRawDialog h2 {margin:0}
+#agentRawDialog h2 {margin:0;cursor:move;touch-action:none;user-select:none}
 #agentRawDialog textarea {box-sizing:border-box;flex:1;min-height:0;width:100%;resize:none;font:inherit;line-height:1.5;padding:12px}
  #agentTitleRow.is-check-title {grid-template-columns:max-content minmax(0,1fr)}
 .processor-donor-text {white-space:pre-wrap;overflow-wrap:anywhere}
@@ -4952,8 +4952,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  rawDialog.setAttribute('aria-labelledby','agentRawHeading');
  rawDialog.innerHTML='<form><h2 id="agentRawHeading">Сырьё</h2>'+
   '<textarea name="notes" aria-label="Сырьё" placeholder="Резюме бесед, заметки и ссылки на полотна"></textarea>'+
-  '<div class="actions"><button class="btn primary" type="submit">Готово</button>'+
-  '<button class="btn" type="button">Отмена</button></div></form>';
+  '<div class="actions"><button class="btn primary" type="submit">Закрыть</button></div><div role="status"></div></form>';
  document.body.append(rawDialog);
  const rawForm=rawDialog.querySelector('form');
  let rawItem=null,openRawItem=null;
@@ -4970,16 +4969,43 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   rawDialog.showModal();
   rawForm.elements.notes.focus();
  };
- rawForm.onsubmit=event=>{
-  event.preventDefault();
-  if(openRawItem===rawItem && openRawItem.article===currentArticleId){
-   workForm.elements.rawNotes.value=rawForm.elements.notes.value;
+ const rawStatus=rawDialog.querySelector('[role="status"]');
+ function saveRawNotes(){
+  if(openRawItem!==rawItem || openRawItem.article!==currentArticleId)return false;
+  const item=selectedWork(), previous=item.rawNotes, value=rawForm.elements.notes.value;
+  if((previous||'')===value)return true;
+  try {
+   commitWork(()=>{item.rawNotes=value;});
+   workForm.elements.rawNotes.value=value;
    updateWorkSave();
+   rawStatus.textContent='Сохранено';
+   return true;
+  } catch(error) {
+   if(previous===undefined)delete item.rawNotes;else item.rawNotes=previous;
+   rawStatus.textContent=error.message;
+   return false;
   }
-  rawDialog.close();
- };
- rawForm.querySelector('[type="button"]').onclick=()=>rawDialog.close();
+ }
+ rawForm.elements.notes.oninput=saveRawNotes;
+ rawForm.onsubmit=event=>{event.preventDefault();if(saveRawNotes())rawDialog.close();};
  rawDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+ rawDialog.addEventListener('cancel',event=>{if(!saveRawNotes())event.preventDefault();});
+ const rawHeading=rawDialog.querySelector('h2');
+ let rawDrag;
+ rawHeading.onpointerdown=event=>{
+  if(event.button!==0)return;
+  const box=rawDialog.getBoundingClientRect();
+  rawDrag={id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top};
+  Object.assign(rawDialog.style,{position:'fixed',margin:'0',right:'auto',bottom:'auto',left:box.left+'px',top:box.top+'px'});
+  rawHeading.setPointerCapture(event.pointerId);
+  event.preventDefault();
+ };
+ rawHeading.onpointermove=event=>{
+  if(rawDrag?.id!==event.pointerId)return;
+  rawDialog.style.left=Math.max(0,Math.min(event.clientX-rawDrag.x,innerWidth-rawDialog.offsetWidth))+'px';
+  rawDialog.style.top=Math.max(0,Math.min(event.clientY-rawDrag.y,innerHeight-rawDialog.offsetHeight))+'px';
+ };
+ rawHeading.onlostpointercapture=()=>{rawDrag=null;};
  view.addEventListener('close',()=>{if(rawDialog.open)rawDialog.close();});
  const workList=$('agentWorkList');
  const legacyWorkKey='living-book-agent-work-v1';
@@ -5469,7 +5495,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   draw();
  }
  function pasteImage(event) {
-  if (!view.open || busy) return;
+  if (!view.open || busy || event.target!==draft) return;
   const clipboard = event.clipboardData;
   const types = Array.from(clipboard?.types || []);
   const file = Array.from(clipboard?.files || []).find(item=>item.type.startsWith('image/')) ||
