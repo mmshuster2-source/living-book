@@ -3455,13 +3455,14 @@ function renderLibrary(){
 /* V3.73 RC — article library: complete article passport, manual ordering, guarded deletion. */
 const articlePassportDialog=document.createElement('dialog');
 articlePassportDialog.style.cssText='width:min(640px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg);color:var(--ink)';
-articlePassportDialog.innerHTML='<h2>Паспорт статьи</h2>'+
+articlePassportDialog.innerHTML='<h2 id="libEditHeading">Паспорт статьи</h2>'+
  '<label class="field">Полное название<input id="libEditTitle"></label>'+
  '<label class="field">Краткое название (для дерева и библиотеки)<input id="libEditShort"></label>'+
  '<label class="field">Тип <select id="libEditRole"><option value="">Без типа</option>'+Object.entries(libraryRoleNames).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
  '<label class="field">Краткое содержание<textarea id="libEditSummary" rows="3"></textarea></label>'+
  '<label class="field">Комментарий автора<textarea id="libEditComment" rows="3"></textarea></label>'+
- '<p class="msg">Изменяется паспорт статьи. Блоки, абзацы, выпуски и публикации сохраняются без изменений.</p>'+
+ '<label class="field">Инструкция Агента <input type="file" id="libAgentInstruction" accept=".md,.txt"></label>'+
+ '<p class="msg" id="libAgentInstructionStatus" role="status"></p>'+
  '<div class="actions"><button type="button" class="btn primary" id="libEditSave">Сохранить</button><button type="button" class="btn" id="libEditCancel">Отмена</button></div>';
 document.body.appendChild(articlePassportDialog);
 let articlePassportId=null,articlePassportSnapshot=null;
@@ -3469,7 +3470,14 @@ function openLibraryPassport(id){
  const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');
  if(id===currentArticleId&&(staleEditor||raw!==loadedSnapshot))return alert('Открытая статья изменилась в другой вкладке. Сначала обнови страницу.');
  let obj;try{obj=JSON.parse(raw);if(!validArticle(obj))throw Error('Повреждена статья')}catch(e){return alert(e.message)}
+ fillLibraryPassport(obj,id,raw);
+}
+function fillLibraryPassport(obj,id=null,raw=null){
  articlePassportId=id;articlePassportSnapshot=raw;
+ $('libEditHeading').textContent=id?'Паспорт статьи':'Создать статью';
+ $('libEditSave').textContent=id?'Сохранить':'Создать';
+ $('libAgentInstruction').value='';
+ $('libAgentInstructionStatus').textContent=obj.agentInstruction?.name || 'Файл инструкции можно выбрать сейчас или позже.';
  $('libEditTitle').value=obj.title||'';
  $('libEditShort').value=obj.shortTitle||'';
  $('libEditRole').value=libraryRoleNames[obj.libraryRole] ? obj.libraryRole : '';
@@ -3478,16 +3486,32 @@ function openLibraryPassport(id){
  articlePassportDialog.showModal()
 }
 $('libEditCancel').onclick=()=>articlePassportDialog.close();
-$('libEditSave').onclick=()=>{
- const id=articlePassportId,raw=localStorage.getItem(storageKeyFor(id));
- if(!id||!raw||raw!==articlePassportSnapshot){alert('Статья изменилась после открытия паспорта. Данные не перезаписаны.');return}
+$('libEditSave').onclick=async()=>{
+ const id=articlePassportId,raw=id && localStorage.getItem(storageKeyFor(id));
+ const file=$('libAgentInstruction').files[0];
  const title=$('libEditTitle').value.trim();if(!title){alert('Полное название не может быть пустым.');return}
- const obj=JSON.parse(raw);
+ let instruction;
+ if(file){
+  try {
+   const value=(await file.text()).trim();
+   if (!value) throw Error('Файл инструкции пуст.');
+   instruction={name:file.name,text:value};
+  }catch(error){$('libAgentInstructionStatus').textContent=error.message;return}
+  if(!articlePassportDialog.open || articlePassportId!==id || $('libAgentInstruction').files[0]!==file)return;
+ }
+ if(id&&(!raw||raw!==articlePassportSnapshot||raw!==localStorage.getItem(storageKeyFor(id)))){alert('Статья изменилась после открытия паспорта. Данные не перезаписаны.');return}
+ const obj=id ? JSON.parse(raw) : {...structuredClone(seed),sections:[],paragraphs:[],blocks:[],annotations:[],placeholders:[],publications:[]};
+ if(instruction)obj.agentInstruction=instruction;
  obj.title=title;obj.shortTitle=$('libEditShort').value.trim()||title;
  obj.summary=$('libEditSummary').value;obj.comment=$('libEditComment').value;
  const role=$('libEditRole').value;
  if(role) obj.libraryRole=role;
  else delete obj.libraryRole;
+ if(!id){
+  try{const created=insertLibraryArticle(obj);articlePassportDialog.close();openLibraryArticle(created)}
+  catch(error){alert('Не удалось создать статью: '+error.message)}
+  return;
+ }
  const idx=libraryList(),entry=idx.find(x=>x.id===id);
  if(!entry)return alert('Статья исчезла из каталога. Данные не изменены.');
  const changed=JSON.stringify(obj),priorEntry=structuredClone(entry);
@@ -3614,7 +3638,7 @@ $('libraryOpen').onclick=()=>{renderLibrary();if(!libraryDialog.open)libraryDial
 // Shortcut entry: show the author library without altering the active manuscript.
 if(new URLSearchParams(location.search).get('view')==='library'){$('libraryOpen').click()}
 
-$('libNew').onclick=()=>{const title=prompt('Название новой статьи','Новая статья');if(title===null)return;const o=structuredClone(seed);o.title=title.trim()||'Новая статья';o.summary='';o.sections=[];o.paragraphs=[];o.blocks=[];o.annotations=[];o.placeholders=[];o.publications=[];try{const id=insertLibraryArticle(o);openLibraryArticle(id)}catch(err){alert('Не удалось создать статью: '+err.message)}};
+$('libNew').onclick=()=>fillLibraryPassport({});
 $('libImport').onclick=()=>$('libRestoreFile').click();
 
 function canonicalImportJson(value) {
@@ -4753,25 +4777,9 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 <dialog id="sergeyDialog" class="lb-compare-dialog">
  <div class="lb-compare-head"><strong id="sergeyDocumentTitle">Агент</strong></div>
  <div class="actions" id="agentNavigation">
-  <button type="button" class="btn" id="agentLoad" aria-expanded="false" aria-controls="agentLoadPanel">Load</button>
   <nav id="agentPanels" class="actions" aria-label="Стадии работы"></nav>
+  <button type="button" class="btn" id="agentChat" title="Скопировать инструкцию для нового чата">Чат</button>
  </div>
- <section id="agentLoadPanel" aria-label="Load" hidden>
-  <div class="actions">
-   <button type="button" class="btn" id="agentLoadChat">Чат</button>
-   <button type="button" class="btn" id="agentLoadDoc">Док</button>
-  </div>
-  <div id="agentLoadChatPane">
-   <a href="https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата" target="_blank" rel="noopener">Инструкция для нового чата</a>
-   <button type="button" class="btn" id="agentLoadChatApply">Применить</button>
-  </div>
-  <div id="agentLoadDocPane" hidden>
-   <button type="button" class="btn" id="agentLoadDirectory">Выбрать папку</button>
-   <select id="agentLoadFile" aria-label="Файл инструкции" hidden></select>
-   <label class="field">Инструкция для документа<textarea id="agentLoadInstruction" rows="4"></textarea></label>
-   <button type="button" class="btn" id="agentLoadDocApply">Применить</button>
-  </div>
- </section>
  <section id="agentEpic" aria-label="План работы">
   <div class="agent-work-layout">
    <div>
@@ -4830,60 +4838,22 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  const status = $('sergeyStatus');
  const draft = $('sergeyDraft');
  const history = $('sergeyHistory');
- const loadPanel=$('agentLoadPanel');
- const docInstruction=$('agentLoadInstruction');
- let instructionFiles=new Map();
- function showLoadPanel(open) {
-  loadPanel.hidden=!open;
-  $('agentLoad').setAttribute('aria-expanded',String(open));
- }
- function selectLoadKind(chat) {
-  $('agentLoadChatPane').hidden=!chat;
-  $('agentLoadDocPane').hidden=chat;
-  $('agentLoadChat').setAttribute('aria-pressed',String(chat));
-  $('agentLoadDoc').setAttribute('aria-pressed',String(!chat));
- }
- function applyAgentInstruction(value) {
-  const instruction=value.trim();
-  if (!instruction) {status.textContent='Сначала добавь инструкцию.';return;}
-  if (!draft.value.split('\n\n').includes(instruction) && draft.value.trim()!==instruction)
-   draft.value=draft.value.trimEnd() ? draft.value.trimEnd()+'\n\n'+instruction : instruction;
+ $('agentChat').onclick=()=>perform(async()=>{
+  const contents=draft.value.trim();
+  const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
+   'Следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата'+
+   (contents?'\n\n'+contents:'');
+  await navigator.clipboard.writeText(command);
+  status.textContent='Инструкция для нового чата скопирована.';
+ });
+ $('agentWorkApply').onclick=()=>{
+  const instruction=$('agentWorkForm').elements.body.value.trim();
+  if (!instruction) {status.textContent='Сначала добавь содержание.';return;}
+  if(draft.value.trim()!==instruction)draft.value=[draft.value.trimEnd(),instruction].filter(Boolean).join('\n\n');
   draft.oninput();
-  showLoadPanel(false);
   draft.focus();
   status.textContent='Добавлено в черновик поручения.';
- }
- $('agentLoad').onclick=()=>showLoadPanel(loadPanel.hidden);
- $('agentLoadChat').onclick=()=>selectLoadKind(true);
- $('agentLoadDoc').onclick=()=>selectLoadKind(false);
- selectLoadKind(true);
- $('agentLoadChatApply').onclick=()=>applyAgentInstruction(
-  'Для работы в новом чате следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата');
- $('agentLoadDocApply').onclick=()=>applyAgentInstruction(docInstruction.value);
- $('agentWorkApply').onclick=()=>applyAgentInstruction($('agentWorkForm').elements.body.value);
- $('agentLoadDirectory').onclick=()=>perform(async()=>{
-  if (!window.showDirectoryPicker) throw Error('Выбор папки доступен в обычном Chrome или Edge.');
-  const owner=currentArticleId;
-  let folder;
-  try {folder=await window.showDirectoryPicker({id:'living-book-agent-instructions',mode:'read'});}
-  catch(error){if(error.name==='AbortError')return;throw error;}
-  const files=new Map();
-  for await(const entry of folder.values()) if(entry.kind==='file' && /\.(md|txt)$/i.test(entry.name)) files.set(entry.name,entry);
-  if (owner!==currentArticleId || !view.open) return;
-  instructionFiles=files;
-  const picker=$('agentLoadFile');
-  picker.replaceChildren(new Option('Выбрать файл из '+folder.name,''),
-   ...[...files.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>new Option(name,name)));
-  picker.hidden=!files.size;
-  status.textContent=files.size ? 'Выбери файл инструкции.' : 'В папке нет файлов .md или .txt.';
- });
- $('agentLoadFile').onchange=event=>perform(async()=>{
-  const owner=currentArticleId;
-  const file=instructionFiles.get(event.target.value);
-  if (!file) return;
-  const value=await (await file.getFile()).text();
-  if (owner===currentArticleId && view.open && instructionFiles.get(file.name)===file)docInstruction.value=value;
- });
+ };
  const epicKey='living-book-agent-epic';
  const epicBox=$('agentEpic');
  const workForm=$('agentWorkForm');
@@ -5850,9 +5820,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
-  if(view.dataset.articleId!==articleId){
-   showLoadPanel(false);selectLoadKind(true);docInstruction.value='';instructionFiles=new Map();$('agentLoadFile').hidden=true;
-  }
+  $('agentNavigation').hidden=local;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
@@ -5988,6 +5956,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
+  if (article.agentInstruction?.text) request.documentInstruction=article.agentInstruction.text;
   if (upperWork) {
    if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
    const origin=selectedWork();
