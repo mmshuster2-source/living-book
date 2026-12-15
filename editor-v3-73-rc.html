@@ -4958,6 +4958,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  $('agentChecks').onclick=()=>openChecks();
  $('agentChat').onclick=()=>perform(async()=>{
+  if(!currentArticleId || articleId!==currentArticleId || view.dataset.articleId!==currentArticleId || data.id!==currentArticleId)
+   throw Error('Документ сменился. Открой Агент текущей статьи заново.');
   const contents=draft.value.trim();
   const command='Работаем со статьёй «'+data.title+'» ('+currentArticleId+'). '+
    'Следуй разделу «Инструкция для нового чата» в README: https://github.com/mmshuster2-source/living-book/blob/main/README.md#инструкция-для-нового-чата'+
@@ -6050,6 +6052,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  function openSergey(fragment,local) {
   if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
+  if (local && !annotations().some(note=>note.sergey.sent && note.sergey.request?.article?.id===currentArticleId)) {
+   alert('Для этой статьи ещё нет файла поручения. Отправь первое поручение через верхнюю кнопку «Агент».');
+   return;
+  }
   if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
