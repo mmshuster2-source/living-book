@@ -473,6 +473,9 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 
 /* V3.8: article and catalogue are different durability domains.
    Never report article-save failure after successfully committing article bytes. */
+function articleUploadInstruction(){
+ return "Подготовь приложенный текстовый документ как отдельную статью Процессора контекста. Подходит Markdown, документ Word, PDF или текст. Если файла нет, попроси приложить его.\n\nГлавное требование — сохранить авторский текст дословно. Не пересказывай, не редактируй, не сокращай, не исправляй опечатки и не переводь исходник. Сохрани порядок, оригинальные заголовки, абзацы, списки, формулы, цифры, цитаты, ссылки и сноски. Допускается техническое разбиение на элементы без изменения текста. Если часть источника невозможно прочитать или точно перенести, явно укажи это в чате и не выдавай неполный результат за дословный.\n\nРазбей текст на разделы и смысловые блоки. Заполни паспорт статьи (summary) и каждого блока (name и summary): кратко изложи тезис, смысл и область применения там, где она следует из текста. Это отдельные редакторские метаданные. Названия придуманных блоков помещай в name с showHeading:false, чтобы редакторские заголовки не выглядели частью оригинала. Не придумывай исходные заголовки, если их нет. Для технического раздела без исходного заголовка используй нейтральное обозначение и явно отметь его в чате.\n\nДля статьи стороннего автора установи libraryRole:'donor' и sourceProtected:true. Укажи известные сведения об авторе и источнике в source без домыслов. Если пользователь предоставил идентификатор уже зарегистрированной персоны, используй его в authorIds. В остальных случаях сообщи имя автора в чате, чтобы пользователь назначил его в паспорте после импорта. Для собственного редактируемого черновика sourceProtected можно не включать.\n\nВерни отдельный файл .json для Library → Импорт. Используй формат одной статьи из образца. Дай новой статье собственный ID с префиксом article-. Внутри используй уникальные ID разделов, блоков и абзацев. Поле section ссылается на раздел, paragraphIds перечисляет абзацы блока в порядке чтения. Каждому исходному абзацу соответствует ровно одна запись; проверь полноту и порядок перед выдачей файла.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-example","title":"Название оригинала","summary":"Краткое содержание (паспорт, подготовленный Агентом)","libraryRole":"donor","sourceProtected":true,"source":"Автор, название, ссылка или сведения об источнике — при наличии","sections":[{"id":"s-1","title":"Заголовок раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Смысловое название блока","summary":"Паспорт: тезис и область применения блока по авторскому тексту.","showHeading":false,"status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый дословный абзац оригинала."},{"id":"p-2","section":"s-1","text":"Второй дословный абзац оригинала."}]}},null,2);
+}
 function protectedSourceContent(article){
  const metadata=new Set(['status','creationStatus','layer','priority','marked','reviewed','needsReview','summary','intent','compositionLabel','passportAccepted','unpublished','omitFromPublication','disposition']);
  const original=items=>items.map(item=>Object.fromEntries(Object.entries(item).filter(([name])=>!metadata.has(name))));
@@ -3024,9 +3027,13 @@ const libraryAgentDialog=document.createElement('dialog');
 libraryAgentDialog.className='lb-compare-dialog';
 libraryAgentDialog.setAttribute('aria-labelledby','libraryAgentTitle');
 libraryAgentDialog.innerHTML='<div class="lb-compare-head"><strong id="libraryAgentTitle">Агент Библиотеки</strong><form method="dialog"><button class="btn">Закрыть</button></form></div>'+
- '<p>Работа с семействами и долгом Библиотеки пока не подключена.</p>';
+ '<div class="actions"><button type="button" class="btn" id="libraryAgentUpload">Загрузка · GPT</button></div><p id="libraryAgentStatus" role="status"></p><p>Работа с семействами и долгом Библиотеки пока не подключена.</p>';
 document.body.appendChild(libraryAgentDialog);
 $('libraryAgentOpen').onclick=()=>{if(!libraryAgentDialog.open)libraryAgentDialog.showModal();};
+$('libraryAgentUpload').onclick=async()=>{
+ try{await navigator.clipboard.writeText(articleUploadInstruction());$('libraryAgentStatus').textContent='Поручение скопировано. Вставь его в чат и приложи исходный файл.';}
+ catch(error){$('libraryAgentStatus').textContent=error.message;}
+};
 $('libraryFloatingClose').onclick=()=>libraryDialog.close();
 
 /* Story works with stored document identities and explicit links. */
@@ -5021,7 +5028,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  let checksMode=false, checks=[], checkId=null;
  const articleUploadCheck={
   id:'builtin-article-upload',title:'Загрузка',objective:'',
-  body:"Оформи приложенный Markdown как самостоятельную статью Процессора контекста. Если файла нет, попроси приложить его.\n\nСохрани смысл, порядок изложения, факты, цифры, ссылки и списки. Разбей материал на разделы, смысловые блоки и абзацы. Не добавляй сведений от себя.\n\nВерни отдельный файл .json для Library → Импорт. Используй формат одной статьи из образца ниже. Дай новой статье собственный ID с префиксом article-. Внутри статьи используй уникальные ID разделов, блоков и абзацев. Поле section должно ссылаться на раздел, а paragraphIds — перечислять абзацы этого блока в порядке чтения.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-primer","title":"Название статьи","summary":"Краткое содержание статьи","sections":[{"id":"s-1","title":"Название раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Название блока","summary":"Тезис блока","status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый абзац."},{"id":"p-2","section":"s-1","text":"Второй абзац."}]}},null,2)
+  body:articleUploadInstruction()
  };
  const selectedCheck=()=>checkId===articleUploadCheck.id
   ? articleUploadCheck : checks.find(item=>item.id===checkId);
