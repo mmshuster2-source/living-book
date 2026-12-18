@@ -1880,10 +1880,6 @@ function decorateAuthorParagraphs() {
     }
     row.appendChild(details);
    }
-   if(paragraphSources(data).length||paragraph.sourceIds?.length||data.libraryRole==='donor'){
-    const count=paragraph.sourceIds?.length||0;
-    button(right,'Исходники абзаца'+(count?' · '+count:''),count?'И'+count:'И',()=>openParagraphSources(paragraph.id));
-   }
    button(right,'Поручение Агенту','А',()=>{
     focusCanvasParagraph(paragraph,block);
     const field=element.querySelector('.processor-canvas-field');
@@ -2996,44 +2992,6 @@ function renderOriginalFiles(article){
   button.onclick=()=>openOriginalReference(ref);
   row.append(button);host.append(row);
  }
-}
-function openParagraphSources(paragraphId){
- const articleId=currentArticleId;
- const paragraph=data.paragraphs.find(item=>item.id===paragraphId);
- if(!paragraph)return;
- const choices=paragraphSources(data);
- const dialog=document.createElement('dialog');dialog.className='lb-compare-dialog';
- dialog.setAttribute('aria-label','Исходники абзаца');
- const heading=document.createElement('h2');heading.textContent='Исходники абзаца';
- const form=document.createElement('form');
- const selected=new Set(Array.isArray(paragraph.sourceIds)?paragraph.sourceIds:[]);
- const known=new Set(choices.map(ref=>ref.id));
- for(const ref of choices){
-  const line=document.createElement('div');line.className='actions';
-  const label=document.createElement('label');
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='source';checkbox.value=ref.id;
-  checkbox.checked=selected.has(ref.id);label.append(checkbox,document.createTextNode(' '+ref.name));
-  label.style.overflowWrap='anywhere';
-  const view=document.createElement('button');view.type='button';view.className='btn';view.textContent='↗';
-  view.title='Открыть исходник';view.onclick=()=>openOriginalReference(ref);
-  line.append(label,view);form.append(line);
- }
- if(!choices.length){const p=document.createElement('p');p.textContent='Добавь исходники в паспорт статьи.';form.append(p);}
- const buttons=document.createElement('div');buttons.className='actions';
- const saveButton=document.createElement('button');saveButton.type='submit';saveButton.className='btn primary';saveButton.textContent='Сохранить';
- const cancel=document.createElement('button');cancel.type='button';cancel.className='btn';cancel.textContent='Отмена';cancel.onclick=()=>dialog.close();
- buttons.append(saveButton,cancel);form.append(buttons);
- form.onsubmit=event=>{
-  event.preventDefault();
-  if(currentArticleId!==articleId){alert('Открой исходную статью.');return;}
-  const ids=[...new Set([...new FormData(form).getAll('source'),...[...selected].filter(id=>!known.has(id))])];
-  if(editorCommands.execute(doc=>{
-   const current=doc.paragraphs.find(item=>item.id===paragraphId);
-   if(!current)throw Error('Абзац больше недоступен.');
-   current.sourceIds=ids;
-  }))dialog.close();
- };
- dialog.onclose=()=>dialog.remove();dialog.append(heading,form);document.body.append(dialog);dialog.showModal();
 }
 function originalFileData(file){
  return new Promise((resolve,reject)=>{
