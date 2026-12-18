@@ -345,6 +345,11 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 }</script><script>
 'use strict';const seed=JSON.parse(document.getElementById('seed').textContent);const libraryPrefix='living-book-v3-0-article:',libraryIndexKey='living-book-v3-0-index',libraryActiveKey='living-book-v3-0-active';
 function validArticle(o){return o&&o.schema===seed.schema&&Array.isArray(o.paragraphs)&&Array.isArray(o.sections)&&Array.isArray(o.blocks)}
+function normalizeArticleShape(article){
+ for(const field of ['annotations','placeholders','publications','issues'])
+  if(!Array.isArray(article[field]))article[field]=[];
+ return article;
+}
 function articleId(){return 'article-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
 function readLibraryIndex() {
  const items=JSON.parse(localStorage.getItem(libraryIndexKey)||'[]');
@@ -468,7 +473,7 @@ function storageKeyFor(id){return libraryPrefix+id}
 
 let loadedSnapshot=localStorage.getItem(key);let staleEditor=false;window.addEventListener('storage',e=>{if(e.key===key&&e.newValue!==loadedSnapshot){staleEditor=true;const el=document.getElementById('saveState');if(el)el.textContent='Другая вкладка изменила данные — сохранение заблокировано';alert('Данные изменены в другой вкладке. Экспортируй несохранённую работу, затем обнови страницу. Сохранение здесь заблокировано.')}});let passportView=false,passportHeadings=true,passportEssence=true,showCompositionLabels=true;let moveSelected=new Set();let selected=new Set(),active=null,editingBoundaries=false,editingText=false,activePlaceholder=null,showPlaceholders=true,readerMode=false,focusedParagraph=null,assignMode=false,treeEditing=false,selectedSection=null;
 /* Demo annotations removed: empty annotation arrays remain empty. */
-if(!Array.isArray(data.blocks))data.blocks=[];if(!Array.isArray(data.placeholders))data.placeholders=[];if(!Array.isArray(data.annotations))data.annotations=[];
+normalizeArticleShape(data);
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* V3.8: article and catalogue are different durability domains.
@@ -3377,7 +3382,7 @@ function insertLibraryArticle(src,importFingerprint) {
  if (typeof id!=='string' || !/^article-[\w-]+$/.test(id) || inUse(id)) {
   do {id=articleId();} while (inUse(id));
  }
- const copy=structuredClone(src);
+ const copy=normalizeArticleShape(structuredClone(src));
  mergePeople(copy.people);
  copy.id=id;
  copy.summary=copy.summary || '';
@@ -3400,7 +3405,7 @@ function insertLibraryArticle(src,importFingerprint) {
   throw error;
  }
 }
-function openLibraryArticle(id,remember=true){if(libraryIsTrashed(id))return alert('Статья в корзине. Сначала восстанови её.');if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');if(remember)rememberLibraryArticle(id);currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=parsed;loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;selectingNewBlock=false;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;document.body.classList.remove('reader-mode');pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
+function openLibraryArticle(id,remember=true){if(libraryIsTrashed(id))return alert('Статья в корзине. Сначала восстанови её.');if(editingText||editingBoundaries||$('textDialog').open){alert('Заверши редактирование перед переключением.');return}const raw=localStorage.getItem(storageKeyFor(id));if(!raw)return alert('Статья не найдена');const parsed=JSON.parse(raw);if(!validArticle(parsed))return alert('Данные статьи повреждены');if(currentArticleId&&staleEditor)return alert('Вкладка устарела — сначала экспортируй данные и обнови страницу.');if(remember)rememberLibraryArticle(id);currentArticleId=id;key=storageKeyFor(id);localStorage.setItem(libraryActiveKey,id);data=normalizeArticleShape(parsed);loadedSnapshot=raw;staleEditor=false;selected.clear();moveSelected.clear();active=null;selectedSection=null;focusedParagraph=null;selectingNewBlock=false;editingBoundaries=false;editingText=false;readerMode=false;passportView=false;document.body.classList.remove('reader-mode');pendingPublication=null;libraryDialog.close();render();$('saveState').textContent='Открыта: '+data.title;return true}
 
 
 function createRevisionCopy(source,id,createdAt) {
@@ -3423,7 +3428,7 @@ function libraryStoredArticle(id) {
  if(libraryIsTrashed(id))return null;
  try {
   const article=JSON.parse(localStorage.getItem(storageKeyFor(id)) || 'null');
-  return validArticle(article) ? article : null;
+  return validArticle(article) ? normalizeArticleShape(article) : null;
  } catch {return null;}
 }
 function libraryRevisionsOf(id) {
@@ -3812,7 +3817,7 @@ function canonicalImportJson(value) {
  });
 }
 function articleImportContent(article) {
- const {id,people,...content}=article;
+ const {id,people,...content}=normalizeArticleShape({...article});
  content.summary=content.summary || '';
  return canonicalImportJson(content);
 }
@@ -3855,7 +3860,7 @@ function mergeLibraryBackup(backup) {
    if (identical(id) && !items.some(item=>item.id===id)) {items.push({...entry});added++;continue;}
    do {id=articleId();} while (occupied(id)!==null || items.some(item=>item.id===id));
   }
-  pending.set(id,JSON.stringify({...article,id}));
+  pending.set(id,JSON.stringify(normalizeArticleShape({...article,id})));
   items.push(id===entry.id ? {...entry} : {...entry,id,importedFrom:entry.id});
   added++;
  }
@@ -3933,6 +3938,7 @@ $('libRestoreFile').onchange=async event=>{
    const result=await importOneLibraryArticle(backup);
    $('libType').value='';
    $('libSearch').value='';$('libAuthor').value='';
+   librarySelectedId=result.id;
    renderLibrary();
    const title=libraryStoredArticle(result.id)?.title || backup.title;
    status.textContent=(result.added ? 'Добавлена статья · ' : 'Статья уже в Библиотеке · ')+title;
