@@ -479,7 +479,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 /* V3.8: article and catalogue are different durability domains.
    Never report article-save failure after successfully committing article bytes. */
 function articleUploadInstruction(){
- return "Подготовь источник как отдельную статью Процессора контекста — рабочий Донор. Источник может быть файлом (Markdown, Word, PDF и др.), ссылкой на статью на сайте или в Facebook либо текстом, вставленным прямо в чат. По ссылке открой исходную публикацию. Если полный источник недоступен, сообщи об этом и запроси файл или текст.\n\nРазличай оригинал автора и рабочий Донор. Оригинал сохраняется отдельно в паспорте без изменений; рабочий Донор свободно редактируется. Если пользователь поручил отбор, сокращение или обработку, выполняй его требования, сохраняя происхождение материала и не приписывая автору новые редакторские формулировки. Если поручено только загрузить статью, перенеси её первоначально дословно, включая исходные заголовки, порядок, цифры, ссылки и списки. Явно укажи любые недоступные элементы.\n\nРазбей рабочий текст на разделы и смысловые блоки. Заполни паспорт статьи (summary) и паспорта блоков (name, summary), указав тезис и область применения там, где они следуют из материала. Придуманные редактором заголовки блоков помещай в name с showHeading:false. Не выдавай добавленный редактором текст за цитату автора.\n\nДля внешней статьи установи libraryRole:'donor'. Укажи достоверные сведения об авторе и происхождении в source. Если есть ссылка на исходную публикацию, добавь originalSource:{url:'фактическая ссылка'}. Если пользователь предоставил ID зарегистрированной персоны, используй его в authorIds; иначе сообщи имя автора для назначения в паспорте. При источнике-файле не превращай его в сгенерированный суррогат оригинала — пользователь прикрепит тот же исходный файл к паспорту после импорта. Если оригинал предоставлен вставленным текстом без ссылки, верни также отдельный .txt с его дословной копией для прикрепления.\n\nВерни отдельный файл .json для Library → Импорт. Используй схему одной статьи из образца. Дай новой статье собственный ID с префиксом article-, уникальные ID разделов, блоков и абзацев. Поле section ссылается на раздел; paragraphIds перечисляет абзацы блока в порядке чтения.\n\nПосле выдачи JSON напомни: импортировать файл, назначить автора, прикрепить фактический исходный файл или проверить ссылку в поле «Исходник» паспорта. Затем открыть новую статью, вызвать её Агент, оставить поле «Поручение» пустым, нажать GPT и вставить команду в этот же чат.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-example","title":"Название Донора","summary":"Краткое содержание рабочего текста","libraryRole":"donor","source":"Автор, название, ссылка или сведения об источнике — при наличии","originalSource":{"url":"https://example.org/original"},"sections":[{"id":"s-1","title":"Заголовок раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Смысловое название блока","summary":"Тезис и область применения блока.","showHeading":false,"status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый абзац рабочего текста."},{"id":"p-2","section":"s-1","text":"Второй абзац рабочего текста."}]}},null,2);
+ return "Подготовь источник как отдельную статью Процессора контекста — рабочий Донор. Источник может быть файлом (Markdown, Word, PDF и др.), ссылкой на статью на сайте или в Facebook либо текстом, вставленным прямо в чат. По ссылке открой исходную публикацию. Если полный источник недоступен, сообщи об этом и запроси файл или текст.\n\nРазличай оригинал автора и рабочий Донор. Оригинал сохраняется отдельно в паспорте без изменений; рабочий Донор свободно редактируется. Если пользователь поручил отбор, сокращение или обработку, выполняй его требования, сохраняя происхождение материала и не приписывая автору новые редакторские формулировки. Если поручено только загрузить статью, перенеси её первоначально дословно, включая исходные заголовки, порядок, цифры, ссылки и списки. Явно укажи любые недоступные элементы.\n\nРазбей рабочий текст на разделы и смысловые блоки. Заполни паспорт статьи (summary) и паспорта блоков (name, summary), указав тезис и область применения там, где они следуют из материала. Придуманные редактором заголовки блоков помещай в name с showHeading:false. Не выдавай добавленный редактором текст за цитату автора.\n\nДля внешней статьи установи libraryRole:'donor'. Укажи достоверные сведения об авторе и происхождении в source. Если есть ссылки на исходные публикации, добавь originalSource:{urls:[{id:'source-url-уникальный-ID',url:'фактическая ссылка'}]}. Указывай в sourceIds каждого рабочего абзаца идентификаторы именно тех исходников, на которых он основан. Несколько источников можно указать одновременно. Используй устойчивые уникальные ID источников в пределах статьи. Не выдумывай связи. Если пользователь предоставил ID зарегистрированной персоны, используй его в authorIds; иначе сообщи имя автора для назначения в паспорте. При источнике-файле не превращай его в сгенерированный суррогат оригинала — пользователь прикрепит тот же исходный файл к паспорту после импорта. Если оригинал предоставлен вставленным текстом без ссылки, верни также отдельный .txt с его дословной копией для прикрепления.\n\nВерни отдельный файл .json для Library → Импорт. Используй схему одной статьи из образца. Дай новой статье собственный ID с префиксом article-, уникальные ID разделов, блоков и абзацев. Поле section ссылается на раздел; paragraphIds перечисляет абзацы блока в порядке чтения.\n\nПосле выдачи JSON напомни: импортировать файл, назначить автора, прикрепить фактический исходный файл или проверить ссылку в поле «Исходник» паспорта. Затем открыть новую статью, вызвать её Агент, оставить поле «Поручение» пустым, нажать GPT и вставить команду в этот же чат.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-example","title":"Название Донора","summary":"Краткое содержание рабочего текста","libraryRole":"donor","source":"Автор, название, ссылка или сведения об источнике — при наличии","originalSource":{"urls":[{"id":"source-url-example","url":"https://example.org/original"}]},"sections":[{"id":"s-1","title":"Заголовок раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Смысловое название блока","summary":"Тезис и область применения блока.","showHeading":false,"status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый абзац рабочего текста.","sourceIds":["source-url-example"]},{"id":"p-2","section":"s-1","text":"Второй абзац рабочего текста.","sourceIds":["source-url-example"]}]}},null,2);
 }
 function persistArticleSnapshot(storage,articleKey,expectedSnapshot,article){
  let actual,next;
@@ -1878,6 +1878,10 @@ function decorateAuthorParagraphs() {
     }
     row.appendChild(details);
    }
+   if(paragraphSources(data).length||paragraph.sourceIds?.length||data.libraryRole==='donor'){
+    const count=paragraph.sourceIds?.length||0;
+    button(right,'Исходники абзаца'+(count?' · '+count:''),count?'И'+count:'И',()=>openParagraphSources(paragraph.id));
+   }
    button(right,'Поручение Агенту','А',()=>{
     focusCanvasParagraph(paragraph,block);
     const field=element.querySelector('.processor-canvas-field');
@@ -2937,30 +2941,97 @@ function safeSourceUrl(value){
  try{const url=new URL(value.trim());return ['https:','http:'].includes(url.protocol)?url.href:'';}
  catch{return '';}
 }
+function originalLinks(article){
+ const links=[];
+ const unique=new Set();
+ function add(value,id){
+  const url=safeSourceUrl(value);
+  if(!url||unique.has(url))return;
+  unique.add(url);
+  links.push({id:typeof id==='string'&&id?id:'source-url-'+encodeURIComponent(url),url});
+ }
+ for(const ref of article.originalSource?.urls||[])add(ref.url,ref.id);
+ add(article.originalSource?.url);
+ if(!links.length)add(article.source);
+ return links;
+}
+function paragraphSources(article){
+ return [...originalLinks(article).map(ref=>({...ref,name:ref.url})),
+  ...(article.originalSource?.files||[])];
+}
+function mergeOriginalLinks(article,input){
+ const links=originalLinks(article);
+ for(const line of input.split(/\r?\n/)){
+  if(!line.trim())continue;
+  const url=safeSourceUrl(line.trim());
+  if(!url)throw Error('Некорректная ссылка: '+line.trim());
+  if(!links.some(ref=>ref.url===url))links.push({id:'source-url-'+encodeURIComponent(url),url});
+ }
+ return links;
+}
 async function storeOriginalFile(file){
  const id='source-'+crypto.randomUUID();
  await storyArtifactStorage('readwrite',files=>files.add(file,id));
  return {id,name:file.name,type:file.type,size:file.size};
 }
+function openOriginalReference(ref){
+ if(ref.url){
+  window.open(ref.url,'_blank','noopener,noreferrer');
+  return;
+ }
+ storyArtifactStorage('readonly',files=>files.get(ref.id)).then(file=>{
+  if(!file)throw Error('Файл исходника отсутствует в этом браузере.');
+  const url=URL.createObjectURL(file),download=document.createElement('a');
+  download.href=url;download.download=ref.name;download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }).catch(error=>alert(error.message));
+}
 function renderOriginalFiles(article){
  const host=$('libSourceSaved');host.replaceChildren();
- const link=safeSourceUrl(article.originalSource?.url||article.source);
- if(link){
-  const button=document.createElement('a');button.className='btn';button.textContent='Открыть публикацию';
-  button.href=link;button.target='_blank';button.rel='noopener noreferrer';host.append(button);
+ for(const ref of paragraphSources(article)){
+  const row=document.createElement('div');row.className='actions';
+  const button=document.createElement('button');button.type='button';button.className='btn';
+  button.textContent=ref.name;button.style.overflowWrap='anywhere';
+  button.onclick=()=>openOriginalReference(ref);
+  row.append(button);host.append(row);
  }
- for(const ref of article.originalSource?.files||[]){
-  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=ref.name;
-  button.onclick=async()=>{
-   try{
-    const file=await storyArtifactStorage('readonly',files=>files.get(ref.id));
-    if(!file)throw Error('Файл исходника отсутствует в этом браузере.');
-    const url=URL.createObjectURL(file),download=document.createElement('a');
-    download.href=url;download.download=ref.name;download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-   }catch(error){alert(error.message);}
-  };
-  host.append(button);
+}
+function openParagraphSources(paragraphId){
+ const articleId=currentArticleId;
+ const paragraph=data.paragraphs.find(item=>item.id===paragraphId);
+ if(!paragraph)return;
+ const choices=paragraphSources(data);
+ const dialog=document.createElement('dialog');dialog.className='lb-compare-dialog';
+ dialog.setAttribute('aria-label','Исходники абзаца');
+ const heading=document.createElement('h2');heading.textContent='Исходники абзаца';
+ const form=document.createElement('form');
+ const selected=new Set(Array.isArray(paragraph.sourceIds)?paragraph.sourceIds:[]);
+ const known=new Set(choices.map(ref=>ref.id));
+ for(const ref of choices){
+  const line=document.createElement('div');line.className='actions';
+  const label=document.createElement('label');
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='source';checkbox.value=ref.id;
+  checkbox.checked=selected.has(ref.id);label.append(checkbox,document.createTextNode(' '+ref.name));
+  label.style.overflowWrap='anywhere';
+  const view=document.createElement('button');view.type='button';view.className='btn';view.textContent='↗';
+  view.title='Открыть исходник';view.onclick=()=>openOriginalReference(ref);
+  line.append(label,view);form.append(line);
  }
+ if(!choices.length){const p=document.createElement('p');p.textContent='Добавь исходники в паспорт статьи.';form.append(p);}
+ const buttons=document.createElement('div');buttons.className='actions';
+ const saveButton=document.createElement('button');saveButton.type='submit';saveButton.className='btn primary';saveButton.textContent='Сохранить';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn';cancel.textContent='Отмена';cancel.onclick=()=>dialog.close();
+ buttons.append(saveButton,cancel);form.append(buttons);
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(currentArticleId!==articleId){alert('Открой исходную статью.');return;}
+  const ids=[...new Set([...new FormData(form).getAll('source'),...[...selected].filter(id=>!known.has(id))])];
+  if(editorCommands.execute(doc=>{
+   const current=doc.paragraphs.find(item=>item.id===paragraphId);
+   if(!current)throw Error('Абзац больше недоступен.');
+   current.sourceIds=ids;
+  }))dialog.close();
+ };
+ dialog.onclose=()=>dialog.remove();dialog.append(heading,form);document.body.append(dialog);dialog.showModal();
 }
 function originalFileData(file){
  return new Promise((resolve,reject)=>{
@@ -3627,7 +3698,7 @@ function renderLibrary(){
   const role=libraryRoleNames[libraryStoredArticle(x.id)?.libraryRole] || 'Без типа';
   const date=new Date(x.updatedAt);
   const article=libraryStoredArticle(x.id);
-  const info=[role,authorNames(article,people),article?.originalSource?.url||article?.originalSource?.files?.length?'Исходник':'',Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU') : ''].filter(Boolean).join(' · ');
+  const info=[role,authorNames(article,people),paragraphSources(article||{}).length?'Исходники · '+paragraphSources(article||{}).length:'',Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU') : ''].filter(Boolean).join(' · ');
   return '<strong>'+esc(x.shortTitle||x.title)+'</strong>'+
    (x.shortTitle&&x.shortTitle!==x.title?'<div class="small library-full-title">'+esc(x.title)+'</div>':'')+
    '<div class="small">'+esc(info)+'</div>'+(x.id===currentArticleId?'<span class="pill">Открыта</span>':'');
@@ -3657,7 +3728,7 @@ articlePassportDialog.innerHTML='<h2 id="libEditHeading">Паспорт стат
  '<label class="field">Краткое название (для дерева и библиотеки)<input id="libEditShort"></label>'+
  '<label class="field">Тип <select id="libEditRole"><option value="">Без типа</option>'+Object.entries(libraryRoleNames).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
  '<label class="field">Авторы<select id="libEditAuthors" multiple size="4"></select></label>'+
- '<fieldset><legend>Исходник</legend><label class="field">Ссылка на публикацию<input id="libSourceUrl" type="url" placeholder="https://…"></label><label class="field">Файл<input id="libSourceFiles" type="file" multiple></label><div id="libSourceSaved" class="actions"></div></fieldset>'+
+ '<fieldset><legend>Исходник</legend><label class="field">Добавить ссылки на публикации<textarea id="libSourceUrl" rows="3" placeholder="По одной ссылке на строку"></textarea></label><label class="field">Файл<input id="libSourceFiles" type="file" multiple></label><div id="libSourceSaved"></div></fieldset>'+
  '<label class="field">Краткое содержание<textarea id="libEditSummary" rows="3"></textarea></label>'+
  '<label class="field">Комментарий автора<textarea id="libEditComment" rows="3"></textarea></label>'+
  '<div class="actions"><button type="button" class="btn primary" id="libEditSave">Сохранить</button><button type="button" class="btn" id="libEditCancel">Отмена</button></div>';
@@ -3680,7 +3751,7 @@ function fillLibraryPassport(obj,id=null,raw=null){
  const records=authors().map(person=>new Option(person.name,person.id,false,chosen.has(person.id)));
  for(const id of chosen)if(!records.some(option=>option.value===id))records.push(new Option('Неизвестный автор',id,false,true));
  $('libEditAuthors').replaceChildren(...records);
- $('libSourceUrl').value=obj.originalSource?.url||safeSourceUrl(obj.source)||'';
+ $('libSourceUrl').value='';
  $('libSourceFiles').value='';renderOriginalFiles(obj);
  $('libEditSummary').value=obj.summary||'';
  $('libEditComment').value=obj.comment||'';
@@ -3698,15 +3769,16 @@ $('libEditSave').onclick=async()=>{
  const authorIds=[...$('libEditAuthors').selectedOptions].map(option=>option.value);
  if(authorIds.length || obj.authorIds)obj.authorIds=authorIds;
  delete obj.sourceProtected;
- const input=$('libSourceUrl').value.trim(),url=safeSourceUrl(input);
- if(input&&!url)return alert('Укажи ссылку http:// или https://.');
+ const input=$('libSourceUrl').value;
+ let links;
+ try{links=mergeOriginalLinks(obj,input);}catch(error){alert(error.message);return;}
  const files=[...$('libSourceFiles').files];
  const saveButton=$('libEditSave');saveButton.disabled=true;
  try{
   const original={...(obj.originalSource||{}),files:[...(obj.originalSource?.files||[])]};
-  if(url)original.url=url;else delete original.url;
+  delete original.url;original.urls=links;
   for(const file of files)original.files.push(await storeOriginalFile(file));
-  if(original.url||original.files.length)obj.originalSource=original;else delete obj.originalSource;
+  if(original.urls.length||original.files.length)obj.originalSource=original;else delete obj.originalSource;
  }catch(error){alert('Не удалось сохранить исходник: '+error.message);return;}
  finally{saveButton.disabled=false;}
  if(!articlePassportDialog.open||articlePassportId!==id)return;
@@ -6461,7 +6533,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const id=crypto.randomUUID().replaceAll('-','');
   const request={
    schema:'living-book-sergey-v1',id,createdAt:Date.now(),message:draft.value.trim() || 'Скриншот',
-   article:{id:articleId,title:article.title,revision:article.revision,sections:article.sections,paragraphs:article.paragraphs,blocks:article.blocks,authorIds:articleAuthorIds(article),people:articleWithPeople(article).people,source:article.source,originalSource:article.originalSource},
+   article:{id:articleId,title:article.title,revision:article.revision,sections:article.sections,paragraphs:article.paragraphs,blocks:article.blocks,authorIds:articleAuthorIds(article),people:articleWithPeople(article).people,source:article.source,originalSource:{...article.originalSource,urls:originalLinks(article)}},
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
