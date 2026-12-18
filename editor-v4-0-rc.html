@@ -1,5 +1,4 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Живая книга V4.0 RC · Процессор контекста</title><style>
-#sourceProtectionLabel{display:none}.source-protected #sourceProtectionLabel{display:inline}
 #libraryPeoplePanel{padding:14px 0;display:grid;grid-template-columns:minmax(140px,1fr) minmax(240px,2fr);gap:16px}
 #libraryPeoplePanel[hidden],#libraryArticleFilters[hidden],#libraryDialog [hidden]{display:none}
 #libraryPeopleList{display:grid;align-content:start;gap:4px}
@@ -234,7 +233,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 .lb-image-extra{margin:10px 0;padding:5px 0;border-top:1px solid var(--line);font:12px system-ui,Arial,sans-serif;color:var(--blue)}
 .lb-image-extra>summary{cursor:pointer}
 @media(max-width:980px){aside.left{position:static!important;height:auto!important;overflow:visible!important;display:block!important}aside.left>#tree{max-height:55vh;overflow:auto;min-height:120px}.lb-tree-options>summary{padding:6px}}#operationsBody .lb-image-operations .btn:first-child{font-weight:650;border-color:#b8ccca}
-</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V4.0 RC</span> <span class="sub"> / Процессор контекста</span> <span id="sourceProtectionLabel" class="sub">🔒 Исходник</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen" hidden>Монтаж</button><button class="btn" id="publicationOpen" hidden>Версия</button><button class="btn" id="issuesOpen" hidden>Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><button type="button" class="btn" id="libraryTrashOpen">Корзина</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
+</style></head><body class="show-blocks show-review"><header><div><div class="brand">Живая книга <span class="editor-version">V4.0 RC</span> <span class="sub"> / Процессор контекста</span></div><div id="saveState" class="sub">Локальная рабочая версия</div></div><div class="controls" id="libraryActions" hidden><button class="btn" id="assemblyOpen" hidden>Монтаж</button><button class="btn" id="publicationOpen" hidden>Версия</button><button class="btn" id="issuesOpen" hidden>Выпуски</button><button type="button" class="btn" id="libraryAgentOpen">Агент</button><button type="button" class="btn" id="libraryTrashOpen">Корзина</button><details class="author-only library-file-menu"><summary class="btn">Файлы</summary><div class="controls library-file-actions"><button class="btn primary" id="export" title="Экспорт статьи в JSON">json</button><button class="btn" id="libBackup" title="Экспорт всей библиотеки">library</button><button class="btn" id="publicationJournalOpen" title="Журнал публикаций">Журнал</button><button class="btn" id="exportMarkdown" title="Экспорт статьи в Markdown">.md</button></div></details></div></header>
 <div class="layout"><aside class="left" id="maketStructure"><div class="processor-left-tabs" role="group" aria-label="Левая панель"><button type="button" class="btn" id="leftTreeTab" aria-pressed="true">Дерево</button><button type="button" class="btn" id="leftDonorsTab" aria-pressed="false">Донор</button><button type="button" class="btn" id="leftBufferTab" aria-pressed="false">Буфер</button></div><div class="lb-tree-fixed-head"><div class="lb-tree-headrow"><button type="button" class="lb-link-action" id="createFromTree">+ Создать…</button><details class="lb-tree-options"><summary title="Настройки дерева">Настройки</summary><div class="lb-tree-option-list"><label class="check tree-toggle"><input type="checkbox" id="treeEditing"> Редактировать дерево</label><label class="check"><input id="showSubblocks" type="checkbox" checked> Показывать субблоки</label><label class="check"><input type="checkbox" id="showPlaceholders" checked> Показывать болванки</label><label class="check"><input type="checkbox" id="layerBlocks" checked> Границы блоков</label><label class="check"><input type="checkbox" id="layerReview" checked> Замечания</label></div></details></div><button class="btn" id="addSection" hidden title="Добавить раздел в конец статьи">+ Раздел</button><details class="box lb-layer-panel" id="layersFilterPanel"><summary><strong id="layersFilterSummary">Слои · Все</strong></summary><div id="layerChecks"><label class="check"><input type="checkbox" id="allLayers"> Все</label><label class="check"><input type="checkbox" data-layer-show="popular"> Основное</label><label class="check"><input type="checkbox" data-layer-show="details"> Детали</label><label class="check"><input type="checkbox" data-layer-show="examples"> Примеры</label><label class="check"><input type="checkbox" data-layer-show="data"> Данные</label></div></details><section class="lb-search-panel"><div class="lb-search-line"><input id="articleSearch" type="search" aria-label="Поиск по статье" placeholder="Текст или ID блока" autocomplete="off"><button class="btn" type="button" id="articleSearchClear" title="Очистить поиск">×</button></div><div class="small" id="articleSearchStatus" role="status" aria-live="polite">Все слова в одном фрагменте</div><div id="articleSearchResults" class="lb-search-results"></div></section></div><div id="tree"></div><div id="processorDonors" hidden></div><div id="processorBufferLeft" class="processor-buffer" hidden></div></aside>
 <main><div class="passport-toolbar author-only"><button class="btn" id="viewText">Текст</button><div id="recentArticleNav" hidden><button class="btn" type="button" id="recentArticleBack" hidden aria-label="Предыдущий документ">←</button> <button class="btn" type="button" id="recentArticleFilter" aria-label="Фильтр перелистывания" aria-controls="recentArticleChoices" aria-expanded="false" title="Фильтр перелистывания">≡</button> <button class="btn" type="button" id="recentArticleForward" hidden aria-label="Следующий документ">→</button><div id="recentArticleChoices" hidden></div></div><button class="btn" id="viewPassport">Макет</button><button class="btn" type="button" id="openSergey">Агент</button><button class="btn" type="button" id="paragraphDetails" aria-pressed="false" title="Показать служебные данные абзацев" aria-label="Показать служебные данные абзацев">⋯</button><label class="check" id="passportHeadingsLabel" hidden><input type="checkbox" id="passportHeadings" checked> Заголовок</label><label class="check" id="passportEssenceLabel" hidden><input type="checkbox" id="passportEssence" checked> Суть</label><label class="check" id="maketBackgroundLabel" hidden><input type="checkbox" id="maketBackground"> Фон</label><label class="check" id="compositionLabelsControl" hidden><input type="checkbox" id="compositionLabels" checked> Этикетки</label><button class="btn" id="editCompositionLabel" hidden>Этикетка…</button><select id="moveDestination" hidden aria-label="Целевой раздел"></select><button class="btn" id="moveTiles" hidden>Перенести (0)</button><select id="maketLayer" aria-label="Слой" title="Фильтр слоёв пока недоступен" disabled hidden><option>Слой</option></select><span class="small" id="passportTileCount"></span><div class="selection-toolbar"><div class="controls"><button type="button" class="btn" id="selectNewBlock">+ Блок</button><div id="operationsBody" class="v3-operations"></div><button type="button" class="btn" id="selectBlockBounds">− Блок</button><button type="button" class="btn" id="clear">× Блок</button><span class="status" id="selectStatus" hidden></span><button type="button" class="btn primary" id="create" hidden>Создать</button><button type="button" class="btn" id="cancelBlockSelection" hidden>Отмена</button></div></div><button class="btn" type="button" id="libraryOpen">Library</button></div><div id="inlineEditActions" class="text-edit-actions" hidden><span class="small">Редактирование текста выбранного блока</span> <button class="btn primary" id="saveInlineText">Сохранить текст</button> <button class="btn" id="cancelInlineText">Отмена</button></div><article class="article" id="article"></article><div class="passport-board" id="passportBoard" hidden></div></main>
 <aside class="right" id="maketPassport"><div class="processor-left-tabs" role="group" aria-label="Правая панель"><button type="button" class="btn" id="rightPassportTab" aria-pressed="true">Паспорт</button><button type="button" class="btn" id="rightAcceptTab" aria-pressed="false">Акцепт</button><button type="button" class="btn" id="rightReviewsTab" aria-pressed="false">Замечания</button></div><section id="operationsPanel"><div class="v337-panel-body"><div class="lb-passport-title">Паспорт</div><div id="passport" class="box msg">Создайте блок или выберите его в дереве.</div></div></section><div id="processorBufferRight" class="processor-buffer" hidden></div><details id="revisionPanel" open hidden><summary title="Замечания">Замеч. <span id="reviewCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addAuthorNote" title="Записать собственное замечание к абзацу">+ Замечание</button></div><div class="actions"><button class="btn" id="importReviewBtn">Загрузить замечания JSON…</button><input id="importReviewFile" type="file" accept=".json,application/json" style="display:none"></div><div id="reviewControls" class="v337-filters"><div class="v337-filter-field"><span>Тип замечания</span><select id="reviewTypeFilter"><option value="all">Все типы</option></select></div><div class="v337-filter-field"><span>Решение</span><select id="decisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="reviewStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="showDeleted"> Удалённые</label><label><input type="checkbox" id="showAuthor" checked> Авторские</label><label><input type="checkbox" id="showOther" checked> ИИ / внешние</label></div></div><div id="reviews"></div><details id="integrityPanel"><summary title="Вопросы целостности статьи">Вопросы целостности <span id="integrityCount"></span></summary><div class="v337-panel-body"><div class="box"><div class="actions"><button class="btn" id="addIntegrityNote" type="button">+ Замечание</button></div><div class="v337-filters"><div class="v337-filter-field"><span>Решение</span><select id="integrityDecisionFilter"><option value="all">Все</option><option>не рассмотрено</option><option>исправить</option><option>обосновать</option><option>развить</option><option>отклонить</option><option>отложить</option></select></div><div class="v337-filter-field"><span>Состояние</span><select id="integrityStatusFilter"><option value="open">Открытые</option><option value="resolved">Отработанные</option><option value="all">Все</option></select></div><div class="v337-filter-checks"><label><input type="checkbox" id="integrityShowAuthor" checked> Авторские</label><label><input type="checkbox" id="integrityShowOther" checked> ИИ / внешние</label><label><input type="checkbox" id="integrityShowDeleted"> Удалённые</label></div></div><div id="integrityItems" class="v3-integrity-list"></div></div></div></details></div></div></details></aside></div>
@@ -346,6 +345,7 @@ aside.right>details[open]>.v337-panel-body{top:calc(10px + var(--v338-row) + var
 'use strict';const seed=JSON.parse(document.getElementById('seed').textContent);const libraryPrefix='living-book-v3-0-article:',libraryIndexKey='living-book-v3-0-index',libraryActiveKey='living-book-v3-0-active';
 function validArticle(o){return o&&o.schema===seed.schema&&Array.isArray(o.paragraphs)&&Array.isArray(o.sections)&&Array.isArray(o.blocks)}
 function normalizeArticleShape(article){
+ delete article.sourceProtected;
  for(const field of ['annotations','placeholders','publications','issues'])
   if(!Array.isArray(article[field]))article[field]=[];
  return article;
@@ -479,21 +479,13 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 /* V3.8: article and catalogue are different durability domains.
    Never report article-save failure after successfully committing article bytes. */
 function articleUploadInstruction(){
- return "Подготовь источник как отдельную статью Процессора контекста. Источник может быть приложенным файлом (Markdown, Word, PDF и др.), ссылкой на статью на сайте или в Facebook либо текстом, вставленным прямо в чат. По ссылке открой именно исходную публикацию. Если полного текста нет, он недоступен или виден лишь фрагмент, сообщи об этом и попроси прислать оригинал файлом или текстом. Если пользователь не предоставил ни файл, ни ссылку, ни текст, попроси один из этих вариантов.\n\nГлавное требование — сохранить авторский текст дословно. Не пересказывай, не редактируй, не сокращай, не исправляй опечатки и не переводь исходник. Сохрани порядок, оригинальные заголовки, абзацы, списки, формулы, цифры, цитаты, ссылки и сноски. Допускается техническое разбиение на элементы без изменения текста. Если часть источника невозможно прочитать или точно перенести, явно укажи это в чате и не выдавай неполный результат за дословный.\n\nРазбей текст на разделы и смысловые блоки. Заполни паспорт статьи (summary) и каждого блока (name и summary): кратко изложи тезис, смысл и область применения там, где она следует из текста. Это отдельные редакторские метаданные. Названия придуманных блоков помещай в name с showHeading:false, чтобы редакторские заголовки не выглядели частью оригинала. Не придумывай исходные заголовки, если их нет. Для технического раздела без исходного заголовка используй нейтральное обозначение и явно отметь его в чате.\n\nДля статьи стороннего автора установи libraryRole:'donor' и sourceProtected:true. Укажи известные сведения об авторе и источнике в source без домыслов. Если пользователь предоставил идентификатор уже зарегистрированной персоны, используй его в authorIds. В остальных случаях сообщи имя автора в чате, чтобы пользователь назначил его в паспорте после импорта. Для собственного редактируемого черновика sourceProtected можно не включать.\n\nВерни отдельный файл .json для Library → Импорт. Используй формат одной статьи из образца. Дай новой статье собственный ID с префиксом article-. Внутри используй уникальные ID разделов, блоков и абзацев. Поле section ссылается на раздел, paragraphIds перечисляет абзацы блока в порядке чтения. Каждому исходному абзацу соответствует ровно одна запись; проверь полноту и порядок перед выдачей файла.\n\nПосле выдачи JSON напомни автору порядок привязки этого же чата: импортировать файл через Library → Импорт, назначить автора в паспорте, открыть созданную статью, вызвать её Агент, оставить поле «Поручение» пустым и нажать GPT. Полученную команду нужно вставить в этот же чат. Если поручений в очереди пока нет, явно сообщи об этом и ожидай первого поручения из статьи.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-example","title":"Название оригинала","summary":"Краткое содержание (паспорт, подготовленный Агентом)","libraryRole":"donor","sourceProtected":true,"source":"Автор, название, ссылка или сведения об источнике — при наличии","sections":[{"id":"s-1","title":"Заголовок раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Смысловое название блока","summary":"Паспорт: тезис и область применения блока по авторскому тексту.","showHeading":false,"status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый дословный абзац оригинала."},{"id":"p-2","section":"s-1","text":"Второй дословный абзац оригинала."}]}},null,2);
-}
-function protectedSourceContent(article){
- const metadata=new Set(['status','creationStatus','layer','priority','marked','reviewed','needsReview','summary','intent','compositionLabel','passportAccepted','unpublished','omitFromPublication','disposition']);
- const original=items=>items.map(item=>Object.fromEntries(Object.entries(item).filter(([name])=>!metadata.has(name))));
- return JSON.stringify([article.title,original(article.sections),original(article.paragraphs),original(article.blocks)]);
+ return "Подготовь источник как отдельную статью Процессора контекста — рабочий Донор. Источник может быть файлом (Markdown, Word, PDF и др.), ссылкой на статью на сайте или в Facebook либо текстом, вставленным прямо в чат. По ссылке открой исходную публикацию. Если полный источник недоступен, сообщи об этом и запроси файл или текст.\n\nРазличай оригинал автора и рабочий Донор. Оригинал сохраняется отдельно в паспорте без изменений; рабочий Донор свободно редактируется. Если пользователь поручил отбор, сокращение или обработку, выполняй его требования, сохраняя происхождение материала и не приписывая автору новые редакторские формулировки. Если поручено только загрузить статью, перенеси её первоначально дословно, включая исходные заголовки, порядок, цифры, ссылки и списки. Явно укажи любые недоступные элементы.\n\nРазбей рабочий текст на разделы и смысловые блоки. Заполни паспорт статьи (summary) и паспорта блоков (name, summary), указав тезис и область применения там, где они следуют из материала. Придуманные редактором заголовки блоков помещай в name с showHeading:false. Не выдавай добавленный редактором текст за цитату автора.\n\nДля внешней статьи установи libraryRole:'donor'. Укажи достоверные сведения об авторе и происхождении в source. Если есть ссылка на исходную публикацию, добавь originalSource:{url:'фактическая ссылка'}. Если пользователь предоставил ID зарегистрированной персоны, используй его в authorIds; иначе сообщи имя автора для назначения в паспорте. При источнике-файле не превращай его в сгенерированный суррогат оригинала — пользователь прикрепит тот же исходный файл к паспорту после импорта. Если оригинал предоставлен вставленным текстом без ссылки, верни также отдельный .txt с его дословной копией для прикрепления.\n\nВерни отдельный файл .json для Library → Импорт. Используй схему одной статьи из образца. Дай новой статье собственный ID с префиксом article-, уникальные ID разделов, блоков и абзацев. Поле section ссылается на раздел; paragraphIds перечисляет абзацы блока в порядке чтения.\n\nПосле выдачи JSON напомни: импортировать файл, назначить автора, прикрепить фактический исходный файл или проверить ссылку в поле «Исходник» паспорта. Затем открыть новую статью, вызвать её Агент, оставить поле «Поручение» пустым, нажать GPT и вставить команду в этот же чат.\n\nОбразец JSON:\n"+JSON.stringify({schema:seed.schema,...{"id":"article-example","title":"Название Донора","summary":"Краткое содержание рабочего текста","libraryRole":"donor","source":"Автор, название, ссылка или сведения об источнике — при наличии","originalSource":{"url":"https://example.org/original"},"sections":[{"id":"s-1","title":"Заголовок раздела"}],"blocks":[{"id":"b-1","section":"s-1","name":"Смысловое название блока","summary":"Тезис и область применения блока.","showHeading":false,"status":"черновик","paragraphIds":["p-1","p-2"]}],"paragraphs":[{"id":"p-1","section":"s-1","text":"Первый абзац рабочего текста."},{"id":"p-2","section":"s-1","text":"Второй абзац рабочего текста."}]}},null,2);
 }
 function persistArticleSnapshot(storage,articleKey,expectedSnapshot,article){
  let actual,next;
  try{actual=storage.getItem(articleKey);next=JSON.stringify(article)}
  catch(error){return {ok:false,reason:'storage',message:error.message}}
  if(actual!==expectedSnapshot)return {ok:false,reason:'conflict'};
- const prior=actual && JSON.parse(actual);
- if(prior?.sourceProtected && (!article.sourceProtected || protectedSourceContent(prior)!==protectedSourceContent(article)))
-  return {ok:false,reason:'protected',message:'Исходный текст защищён. Используй замечания или создай ответвление.'};
  try{
   storage.setItem(articleKey,next);
   if(storage.getItem(articleKey)!==next)return {ok:false,reason:'verification'};
@@ -506,7 +498,6 @@ function save(){
  if(staleEditor){alert('Данные изменены в другой вкладке. Сохранение заблокировано. Экспортируй JSON и обнови страницу.');return false}
  const result=persistArticleSnapshot(localStorage,key,loadedSnapshot,data);
  if(!result.ok){
-  if(result.reason==='protected'){data=JSON.parse(loadedSnapshot);alert(result.message);return false;}
   if(result.reason==='conflict'){
    staleEditor=true;
    $('saveState').textContent='Другая вкладка изменила статью — сохранение заблокировано';
@@ -724,7 +715,7 @@ function statusClass(b){return displayBlockStatus(b)==='Лакуна'?'lacuna':d
 function setBlockStatus(id,value){return editorCommands.blockStatus(id,value)}
 function paragraphStatus(p){if(['черновик','готово','болванка'].includes(p.status))return p.status;if(p.omitFromPublication)return 'черновик';const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));return b?.status==='готово'?'готово':b?.status==='болванка'?'болванка':'черновик'}
 function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
-function render(){document.body.classList.toggle('source-protected',Boolean(data.sourceProtected));const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRecentArticleNavigation();renderProcessorDonors();renderOuttakeBuffers();}
+function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRecentArticleNavigation();renderProcessorDonors();renderOuttakeBuffers();}
 let leftPanel='tree';
 let rightPanel='passport';
 const outtakeFilters={left:'active',right:'active'};
@@ -1774,7 +1765,6 @@ function makeCanvasField(paragraph,block) {
  const field=document.createElement('textarea');
  field.className='processor-canvas-field';
  field.value=paragraph.text;
- field.readOnly=Boolean(data.sourceProtected);
  field.rows=1;
  field.setAttribute('aria-label','Текст абзаца');
  field.placeholder='Новый абзац';
@@ -2511,7 +2501,7 @@ $('dialogSave').onclick=()=>{
  returnToReview();
 };
 $('showPlaceholders').onchange=e=>{showPlaceholders=e.target.checked;document.body.classList.toggle('show-placeholders',showPlaceholders);renderTree();renderArticle()};$('layerBlocks').onchange=e=>document.body.classList.toggle('show-blocks',e.target.checked);$('layerReview').onchange=e=>document.body.classList.toggle('show-review',e.target.checked);
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(articleWithPeople(data),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='new-npp-working.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=async()=>{try{downloadPublication('new-npp-working.json',JSON.stringify(await portableArticle(data),null,2),'application/json')}catch(error){alert(error.message)}};
 function exportMarkdownArticle(){const lines=['# '+data.title,''];for(const sec of data.sections){lines.push((sec.parentId?'### ':'## ')+sec.title,'');const paragraphs=data.paragraphs.filter(p=>p.section===sec.id);for(const p of paragraphs){const block=data.blocks.find(b=>b.paragraphIds[0]===p.id);if(block)lines.push((sec.parentId?'#### ':'### ')+(block.name||block.id),'');lines.push(p.text,'');}}const markdown=lines.join('\n').trimEnd()+'\n';const blob=new Blob([markdown],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='new-npp-working.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('exportMarkdown').onclick=exportMarkdownArticle;
 
@@ -2941,6 +2931,74 @@ function mergePeople(records){
  if(records.length)localStorage.setItem(peopleKey,JSON.stringify(people));
 }
 function articleAuthorIds(article){return Array.isArray(article?.authorIds)?article.authorIds:[];}
+/* Original documents are immutable blobs, referenced by article metadata. */
+function safeSourceUrl(value){
+ if(typeof value!=='string'||!value.trim())return '';
+ try{const url=new URL(value.trim());return ['https:','http:'].includes(url.protocol)?url.href:'';}
+ catch{return '';}
+}
+async function storeOriginalFile(file){
+ const id='source-'+crypto.randomUUID();
+ await storyArtifactStorage('readwrite',files=>files.add(file,id));
+ return {id,name:file.name,type:file.type,size:file.size};
+}
+function renderOriginalFiles(article){
+ const host=$('libSourceSaved');host.replaceChildren();
+ const link=safeSourceUrl(article.originalSource?.url||article.source);
+ if(link){
+  const button=document.createElement('a');button.className='btn';button.textContent='Открыть публикацию';
+  button.href=link;button.target='_blank';button.rel='noopener noreferrer';host.append(button);
+ }
+ for(const ref of article.originalSource?.files||[]){
+  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=ref.name;
+  button.onclick=async()=>{
+   try{
+    const file=await storyArtifactStorage('readonly',files=>files.get(ref.id));
+    if(!file)throw Error('Файл исходника отсутствует в этом браузере.');
+    const url=URL.createObjectURL(file),download=document.createElement('a');
+    download.href=url;download.download=ref.name;download.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   }catch(error){alert(error.message);}
+  };
+  host.append(button);
+ }
+}
+function originalFileData(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');
+  reader.onerror=()=>reject(reader.error);
+  reader.readAsDataURL(file);
+ });
+}
+async function portableArticle(article){
+ const result=articleWithPeople(article);
+ if(!article.originalSource?.files?.length)return result;
+ result.originalSource={...article.originalSource,files:[]};
+ for(const ref of article.originalSource.files){
+  const file=await storyArtifactStorage('readonly',files=>files.get(ref.id));
+  if(!file)throw Error('Исходник «'+ref.name+'» отсутствует. Экспорт отменён.');
+  result.originalSource.files.push({...ref,base64:await originalFileData(file)});
+ }
+ return result;
+}
+async function restoreOriginalFiles(article){
+ if(!article.originalSource?.files?.length)return;
+ for(const ref of article.originalSource.files){
+  if(typeof ref.id!=='string'||!ref.id.startsWith('source-')||typeof ref.name!=='string')throw Error('Некорректная запись об исходнике.');
+  const existing=await storyArtifactStorage('readonly',files=>files.get(ref.id));
+  if(typeof ref.base64==='string'){
+   const binary=atob(ref.base64),bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+   if(typeof ref.size==='number'&&bytes.length!==ref.size)throw Error('Размер исходника не совпадает.');
+   if(existing){
+    if(await originalFileData(existing)!==ref.base64)throw Error('Конфликт идентификатора исходника.');
+   }else{
+    const file=new Blob([bytes],{type:ref.type||'application/octet-stream'});
+    await storyArtifactStorage('readwrite',files=>files.add(file,ref.id));
+   }
+   delete ref.base64;
+  }else if(!existing)throw Error('В копии отсутствует файл исходника «'+ref.name+'».');
+ }
+}
 function articleWithPeople(article){
  const known=new Map(storedPeople().map(person=>[person.id,person]));
  for(const person of article.people||[])if(validPerson(person)&&!known.has(person.id))known.set(person.id,person);
@@ -3152,7 +3210,7 @@ function storySnapshot(article,id,label){
 }
 function storyBranch(snapshot,originId,id,title){
  return {...structuredClone(snapshot.content),id,title,shortTitle:title,storyOrigin:{articleId:originId,snapshotId:snapshot.id},
-  sourceProtected:undefined,processorRevision:undefined,assemblySource:undefined,storySnapshots:[],storyLinks:[],annotations:[]};
+  processorRevision:undefined,assemblySource:undefined,storySnapshots:[],storyLinks:[],annotations:[]};
 }
 function renderStory(){
  const article=libraryStoredArticle(storyArticleId);
@@ -3412,7 +3470,6 @@ function createRevisionCopy(source,id,createdAt) {
  if (!validArticle(source) || source.processorRevision) throw Error('Не удалось создать ревизию из этой записи.');
  const copy=structuredClone(source);
  copy.id=id;
- delete copy.sourceProtected;
  copy.title=source.title+' · Ревизия';
  copy.shortTitle=(source.shortTitle || source.title)+' · Ревизия';
  copy.publications=[];
@@ -3570,7 +3627,7 @@ function renderLibrary(){
   const role=libraryRoleNames[libraryStoredArticle(x.id)?.libraryRole] || 'Без типа';
   const date=new Date(x.updatedAt);
   const article=libraryStoredArticle(x.id);
-  const info=[role,authorNames(article,people),article?.sourceProtected?'🔒':'',Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU') : ''].filter(Boolean).join(' · ');
+  const info=[role,authorNames(article,people),article?.originalSource?.url||article?.originalSource?.files?.length?'Исходник':'',Number.isFinite(date.getTime()) ? date.toLocaleDateString('ru-RU') : ''].filter(Boolean).join(' · ');
   return '<strong>'+esc(x.shortTitle||x.title)+'</strong>'+
    (x.shortTitle&&x.shortTitle!==x.title?'<div class="small library-full-title">'+esc(x.title)+'</div>':'')+
    '<div class="small">'+esc(info)+'</div>'+(x.id===currentArticleId?'<span class="pill">Открыта</span>':'');
@@ -3600,7 +3657,7 @@ articlePassportDialog.innerHTML='<h2 id="libEditHeading">Паспорт стат
  '<label class="field">Краткое название (для дерева и библиотеки)<input id="libEditShort"></label>'+
  '<label class="field">Тип <select id="libEditRole"><option value="">Без типа</option>'+Object.entries(libraryRoleNames).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
  '<label class="field">Авторы<select id="libEditAuthors" multiple size="4"></select></label>'+
- '<label class="actions"><input type="checkbox" id="libEditProtected"> Защитить исходный текст</label>'+
+ '<fieldset><legend>Исходник</legend><label class="field">Ссылка на публикацию<input id="libSourceUrl" type="url" placeholder="https://…"></label><label class="field">Файл<input id="libSourceFiles" type="file" multiple></label><div id="libSourceSaved" class="actions"></div></fieldset>'+
  '<label class="field">Краткое содержание<textarea id="libEditSummary" rows="3"></textarea></label>'+
  '<label class="field">Комментарий автора<textarea id="libEditComment" rows="3"></textarea></label>'+
  '<div class="actions"><button type="button" class="btn primary" id="libEditSave">Сохранить</button><button type="button" class="btn" id="libEditCancel">Отмена</button></div>';
@@ -3623,14 +3680,13 @@ function fillLibraryPassport(obj,id=null,raw=null){
  const records=authors().map(person=>new Option(person.name,person.id,false,chosen.has(person.id)));
  for(const id of chosen)if(!records.some(option=>option.value===id))records.push(new Option('Неизвестный автор',id,false,true));
  $('libEditAuthors').replaceChildren(...records);
- $('libEditProtected').checked=Boolean(obj.sourceProtected);
- $('libEditTitle').readOnly=Boolean(obj.sourceProtected);
+ $('libSourceUrl').value=obj.originalSource?.url||safeSourceUrl(obj.source)||'';
+ $('libSourceFiles').value='';renderOriginalFiles(obj);
  $('libEditSummary').value=obj.summary||'';
  $('libEditComment').value=obj.comment||'';
  articlePassportDialog.showModal()
 }
 $('libEditCancel').onclick=()=>articlePassportDialog.close();
- $('libEditRole').onchange=()=>{if($('libEditRole').value==='donor')$('libEditProtected').checked=true;};
 $('libEditSave').onclick=async()=>{
  const id=articlePassportId,raw=id && localStorage.getItem(storageKeyFor(id));
  const title=$('libEditTitle').value.trim();if(!title){alert('Полное название не может быть пустым.');return}
@@ -3641,8 +3697,19 @@ $('libEditSave').onclick=async()=>{
  const role=$('libEditRole').value;
  const authorIds=[...$('libEditAuthors').selectedOptions].map(option=>option.value);
  if(authorIds.length || obj.authorIds)obj.authorIds=authorIds;
- if($('libEditProtected').checked)obj.sourceProtected=true;
- else if(obj.sourceProtected){if(!confirm('Снять защиту исходного текста?'))return;delete obj.sourceProtected;}
+ delete obj.sourceProtected;
+ const input=$('libSourceUrl').value.trim(),url=safeSourceUrl(input);
+ if(input&&!url)return alert('Укажи ссылку http:// или https://.');
+ const files=[...$('libSourceFiles').files];
+ const saveButton=$('libEditSave');saveButton.disabled=true;
+ try{
+  const original={...(obj.originalSource||{}),files:[...(obj.originalSource?.files||[])]};
+  if(url)original.url=url;else delete original.url;
+  for(const file of files)original.files.push(await storeOriginalFile(file));
+  if(original.url||original.files.length)obj.originalSource=original;else delete obj.originalSource;
+ }catch(error){alert('Не удалось сохранить исходник: '+error.message);return;}
+ finally{saveButton.disabled=false;}
+ if(!articlePassportDialog.open||articlePassportId!==id)return;
  if(role) obj.libraryRole=role;
  else delete obj.libraryRole;
  if(!id){
@@ -3650,10 +3717,10 @@ $('libEditSave').onclick=async()=>{
   catch(error){alert('Не удалось создать статью: '+error.message)}
   return;
  }
+ if(localStorage.getItem(storageKeyFor(id))!==raw)return alert('Статья изменилась при сохранении исходника. Открой паспорт заново.');
  const idx=libraryList(),entry=idx.find(x=>x.id===id);
  if(!entry)return alert('Статья исчезла из каталога. Данные не изменены.');
  if(id===currentArticleId&&(staleEditor||raw!==loadedSnapshot))return alert('Статья изменилась. Открой паспорт заново.');
- if(JSON.parse(raw).sourceProtected && JSON.parse(raw).title!==obj.title)return alert('Сначала сними защиту и сохрани паспорт.');
  const changed=JSON.stringify(obj),priorEntry=structuredClone(entry);
  try{
   localStorage.setItem(storageKeyFor(id),changed);
@@ -3934,6 +4001,7 @@ $('libRestoreFile').onchange=async event=>{
    return;
   }
   if (validArticle(backup)) {
+   await restoreOriginalFiles(backup);
    mergePeople(backup.people);
    const result=await importOneLibraryArticle(backup);
    $('libType').value='';
@@ -3946,14 +4014,20 @@ $('libRestoreFile').onchange=async event=>{
   }
   if (backup?.schema!=='living-book/library-backup.v1') throw Error('Выбери JSON статьи «Живой книги» или экспорт всей Библиотеки.');
   mergePeople(backup.people);
- for(const row of backup.articles||[])mergePeople(row.article?.people);
+ for(const row of backup.articles||[]){await restoreOriginalFiles(row.article);mergePeople(row.article?.people);}
  const added=mergeLibraryBackup(backup);
   renderLibrary();
   status.textContent='Добавлено: '+added+'. Уже в библиотеке: '+(backup.articles.length-added)+'.';
  } catch(error) {status.textContent='Импорт остановлен. '+error.message;}
 };
 
-$('libBackup').onclick=()=>{const items=libraryList();const articles=items.map(x=>({entry:x,article:articleWithPeople(JSON.parse(localStorage.getItem(storageKeyFor(x.id))||'null'))}));downloadPublication('living-book-library-backup.json',JSON.stringify({schema:'living-book/library-backup.v1',exportedAt:new Date().toISOString(),people:storedPeople(),articles},null,2),'application/json')};
+$('libBackup').onclick=async()=>{
+ try{
+  const articles=[];
+  for(const entry of libraryList())articles.push({entry,article:await portableArticle(JSON.parse(localStorage.getItem(storageKeyFor(entry.id))))});
+  downloadPublication('living-book-library-backup.json',JSON.stringify({schema:'living-book/library-backup.v1',exportedAt:new Date().toISOString(),people:storedPeople(),articles},null,2),'application/json');
+ }catch(error){alert(error.message);}
+};
 if(!currentArticleId){$('saveState').textContent='Выбери статью в библиотеке';}
 
 /* v2.2: non-destructive composition workbench */
@@ -6387,7 +6461,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const id=crypto.randomUUID().replaceAll('-','');
   const request={
    schema:'living-book-sergey-v1',id,createdAt:Date.now(),message:draft.value.trim() || 'Скриншот',
-   article:{id:articleId,title:article.title,revision:article.revision,sections:article.sections,paragraphs:article.paragraphs,blocks:article.blocks,authorIds:articleAuthorIds(article),people:articleWithPeople(article).people,sourceProtected:Boolean(article.sourceProtected)},
+   article:{id:articleId,title:article.title,revision:article.revision,sections:article.sections,paragraphs:article.paragraphs,blocks:article.blocks,authorIds:articleAuthorIds(article),people:articleWithPeople(article).people,source:article.source,originalSource:article.originalSource},
    anchor:{paragraphId:paragraph?.id ?? null,blockId:block?.id,quote,text:paragraph?.text ?? null},
    replyFormat:{id,message:'Ответ автору',...(paragraph?{replacement:'Необязательный полный текст абзаца',insertAfter:'Необязательный новый абзац после текущего'}:{})}
   };
