@@ -3,6 +3,7 @@
 #libraryPeoplePanel[hidden],#libraryArticleFilters[hidden],#libraryDialog [hidden]{display:none}
 #libraryPeopleList{display:grid;align-content:start;gap:4px}
 #libraryPeopleList button{text-align:left}
+.article-author-options{display:grid;gap:.4rem;max-height:12rem;overflow:auto}.article-author-options label{display:flex;align-items:center;gap:.55rem}
 #libraryPeoplePanel .field{margin:0 0 .7rem}
 :root{--bg:#f8f7f4;--ink:#262d31;--muted:#687477;--line:#dce0df;--blue:#335b68;--soft:#eaf0ef;--chosen:#edf1e2}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font-family:system-ui,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 20px;background:white;position:sticky;top:0;z-index:4}.brand{font-weight:650}.sub{color:var(--muted);font-size:12px}.controls{display:flex;flex-wrap:wrap;gap:7px}.btn{border:1px solid #bfc9c9;background:white;color:var(--ink);padding:7px 10px;border-radius:7px;font-size:13px}.btn.primary{background:var(--blue);color:white;border-color:var(--blue)}.layout{display:grid;grid-template-columns:262px minmax(360px,1fr) 290px;min-height:calc(100vh - 60px)}aside{padding:18px 14px;border-right:1px solid var(--line);position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;align-self:start;overscroll-behavior:contain}aside.right{border-left:1px solid var(--line);border-right:0}aside h2{font-size:13px;margin:0 0 14px}main{padding:36px clamp(22px,6vw,80px) 100px;max-width:1000px;width:100%;margin:auto}.article{font:19px/1.8 Georgia,'Times New Roman',serif}h1{font:normal 43px/1.18 Georgia,serif;margin:0 0 38px}.article h2{font:normal 30px/1.25 Georgia,serif;margin:44px 0 20px}.article p{margin:0 0 24px;padding:6px 10px;margin-left:-10px;border-left:3px solid transparent;border-radius:3px}.article p.marked{background:var(--chosen);border-color:#97aa84}.article p.inblock{border-color:#91b0bc}.article p:hover{background:#f0f2ee}.hint{font:12px/1.5 system-ui;color:var(--muted);margin:0 0 22px}.tree-row{display:block;text-align:left;width:100%;border:none;background:none;border-radius:6px;padding:8px;color:var(--ink);font-size:13px}.tree-row:hover,.tree-row.active{background:var(--soft)}.tree-child{padding-left:16px}.small{font-size:12px;color:var(--muted)}.box{background:white;border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:15px}.field{display:block;margin:12px 0;font-size:12px;color:var(--muted)}.field input,.field select,.field textarea{display:block;width:100%;margin-top:5px;border:1px solid #cbd4d3;border-radius:6px;padding:8px;color:var(--ink);background:white;font-size:13px}.field textarea{min-height:70px;resize:vertical}.check{display:inline-flex;align-items:center;gap:5px;font-size:12px}.pill{font-size:11px;background:var(--soft);padding:3px 6px;border-radius:4px;color:var(--blue)}.suggest{border-top:1px solid var(--line);padding:13px 0;font-size:13px}.suggest:first-child{border-top:0}.suggest p{font-size:12px;line-height:1.5;margin:7px 0}.actions{display:flex;flex-wrap:wrap;gap:5px}.actions button{font-size:12px}.msg{font-size:12px;line-height:1.5;color:var(--muted)}.notice{background:#fff5e5;padding:9px;border-radius:6px;font-size:12px;margin:10px 0}details summary{cursor:pointer}body:not(.show-blocks) .article p.inblock{border-color:transparent}body:not(.show-review) .article p.reviewed{box-shadow:none}.article p.reviewed{box-shadow:inset -3px 0 #bfad77}.mobile-head{display:none}@media(max-width:1050px){aside.right{position:static;height:auto;overflow:visible}.layout{grid-template-columns:185px minmax(330px,1fr)}aside.right{grid-column:1/-1;border-top:1px solid var(--line);border-left:0;display:grid;grid-template-columns:1fr 1fr;gap:18px}aside.right h2{grid-column:1/-1}}@media(max-width:720px){aside.left{position:static;height:auto;overflow:visible}header{position:static;align-items:flex-start;flex-direction:column}.layout{display:block}aside.left{border-right:0;border-bottom:1px solid var(--line)}aside.right{display:block}main{padding:25px 22px 65px}.article{font-size:18px}h1{font-size:36px}.article h2{font-size:26px}}
 main .selection-toolbar{position:sticky;top:58px;z-index:3;background:rgba(248,247,244,.98);border:1px solid var(--line);padding:10px 12px;border-radius:9px;margin-bottom:8px;box-shadow:0 3px 12px #00000010}.selection-toolbar .status{font-size:12px;color:var(--muted);margin:0 0 8px}.article p{cursor:pointer}.article p.marked{box-shadow:inset 0 0 0 1px #90a57e}.article p::selection{background:#c6d9cf}@media(max-width:720px){main .selection-toolbar{top:0}} body.editing-text .article p[contenteditable='true']{outline:1px dashed #74918a;background:#fff;cursor:text;min-height:2em}body.editing-text .article p[contenteditable='true']:focus{outline:2px solid #335b68}.text-edit-actions{position:sticky;top:136px;z-index:3;background:var(--bg);padding:10px;border:1px solid var(--line);border-radius:8px;margin:10px 0} body:not(.show-placeholders) .placeholder-inline{display:none}.placeholder-inline{border:1px dashed #9aa7a3;padding:10px 12px;border-radius:7px;background:#f1f2ea;font:14px/1.5 system-ui;margin:12px 0}.tree-placeholder{font-style:italic;color:#69756f}.placeholder-toolbar{margin:12px 0;font-size:12px} body.reader-mode header .author-only,body.reader-mode aside,body.reader-mode .selection-toolbar,body.reader-mode #inlineEditActions{display:none!important}
@@ -3727,7 +3728,7 @@ articlePassportDialog.innerHTML='<h2 id="libEditHeading">Паспорт стат
  '<label class="field">Полное название<input id="libEditTitle"></label>'+
  '<label class="field">Краткое название (для дерева и библиотеки)<input id="libEditShort"></label>'+
  '<label class="field">Тип <select id="libEditRole"><option value="">Без типа</option>'+Object.entries(libraryRoleNames).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
- '<label class="field">Авторы<select id="libEditAuthors" multiple size="4"></select></label>'+
+ '<fieldset><legend>Авторы</legend><div id="libEditAuthors" class="article-author-options"></div></fieldset>'+
  '<fieldset><legend>Исходник</legend><label class="field">Добавить ссылки на публикации<textarea id="libSourceUrl" rows="3" placeholder="По одной ссылке на строку"></textarea></label><label class="field">Файл<input id="libSourceFiles" type="file" multiple></label><div id="libSourceSaved"></div></fieldset>'+
  '<label class="field">Краткое содержание<textarea id="libEditSummary" rows="3"></textarea></label>'+
  '<label class="field">Комментарий автора<textarea id="libEditComment" rows="3"></textarea></label>'+
@@ -3748,9 +3749,15 @@ function fillLibraryPassport(obj,id=null,raw=null){
  $('libEditShort').value=obj.shortTitle||'';
  $('libEditRole').value=libraryRoleNames[obj.libraryRole] ? obj.libraryRole : '';
  const chosen=new Set(articleAuthorIds(obj));
- const records=authors().map(person=>new Option(person.name,person.id,false,chosen.has(person.id)));
- for(const id of chosen)if(!records.some(option=>option.value===id))records.push(new Option('Неизвестный автор',id,false,true));
- $('libEditAuthors').replaceChildren(...records);
+ const records=authors().map(person=>({id:person.id,name:person.name}));
+ for(const id of chosen)if(!records.some(person=>person.id===id))records.push({id,name:'Неизвестный автор'});
+ const authorOptions=$('libEditAuthors');authorOptions.replaceChildren();
+ for(const person of records){
+  const label=document.createElement('label');
+  const check=document.createElement('input');check.type='checkbox';check.value=person.id;check.checked=chosen.has(person.id);
+  label.append(check,document.createTextNode(person.name));authorOptions.append(label);
+ }
+ if(!records.length)authorOptions.textContent='Сначала зарегистрируй автора в Библиотеке.';
  $('libSourceUrl').value='';
  $('libSourceFiles').value='';renderOriginalFiles(obj);
  $('libEditSummary').value=obj.summary||'';
@@ -3766,7 +3773,7 @@ $('libEditSave').onclick=async()=>{
  obj.title=title;obj.shortTitle=$('libEditShort').value.trim()||title;
  obj.summary=$('libEditSummary').value;obj.comment=$('libEditComment').value;
  const role=$('libEditRole').value;
- const authorIds=[...$('libEditAuthors').selectedOptions].map(option=>option.value);
+ const authorIds=[...$('libEditAuthors').querySelectorAll('input:checked')].map(check=>check.value);
  if(authorIds.length || obj.authorIds)obj.authorIds=authorIds;
  delete obj.sourceProtected;
  const input=$('libSourceUrl').value;
