@@ -5091,7 +5091,18 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #recentArticleChoices {position:absolute;top:calc(100% + .25rem);left:0;z-index:6;min-width:14rem;max-width:calc(100vw - 2rem);max-height:45vh;overflow:auto;padding:.45rem;background:var(--bg);border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 20px #243d302b}
 #recentArticleChoices label {display:flex;align-items:baseline;gap:.45rem;padding:.25rem;cursor:pointer}
 #agentWorkForm textarea {min-height:3.2em}
-.agent-work-layout {display:grid;grid-template-columns:min(calc(25ch + 3.5rem),45%) minmax(0,1fr);gap:.75rem}
+.agent-work-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(10rem,34%);gap:.75rem}
+.agent-work-layout:not(.operations-mode) #agentWorkForm{grid-column:1;grid-row:1}
+.agent-work-layout:not(.operations-mode) #agentWorkChildren{grid-column:2;grid-row:1}
+.agent-work-layout.no-children{grid-template-columns:minmax(0,1fr)}
+.agent-work-layout.operations-mode{grid-template-columns:min(calc(25ch + 3.5rem),45%) minmax(0,1fr)}
+#agentChildHeading{font-weight:600;margin:.35rem 0}
+#agentWorkChildren[hidden],#agentChildHeading[hidden]{display:none!important}
+.agent-work-layout:not(.operations-mode) #agentWorkContent{min-height:12rem}
+#agentChildEditor{box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+#agentChildEditor form{display:flex;flex-direction:column;height:100%;gap:12px}
+#agentChildEditor textarea{flex:1;min-height:0;width:100%;resize:none;font:inherit;line-height:1.5}
+#agentChildEditor h2{margin:0;cursor:move;touch-action:none;user-select:none}
 .agent-title-row {display:flex;align-items:center;gap:.35rem;margin:.35rem 0}
 .agent-title-row [hidden],.agent-title-row[hidden] {display:none}
 .agent-title-row :is(input,select) {flex:1;min-width:0}
@@ -5124,7 +5135,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  </div>
  <section id="agentEpic" aria-label="План работы">
   <div class="agent-work-layout">
-   <div>
+   <div id="agentWorkChildren">
+    <div id="agentChildHeading"></div>
     <div id="agentWorkList"></div>
     <button type="button" class="btn" id="agentWorkAdd">+ Задача</button>
     <label class="agent-work-hide"><input type="checkbox" id="agentWorkHideDone"> Скрыть выполненные</label>
@@ -5132,7 +5144,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    <form id="agentWorkForm">
     <div class="agent-title-row" id="agentTitleRow">
      <span>Название</span>
-     <select id="agentWorkParent" aria-label="Задание предыдущей стадии"></select>
+     <select id="agentWorkParent" aria-label="Выбрать объект текущей стадии"></select>
      <input id="agentWorkTitle" name="title" aria-label="Название пункта" required>
     </div>
     <div id="agentWorkSource" hidden></div>
@@ -5146,8 +5158,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      
      <button type="button" class="btn" id="agentWorkApply" hidden>Применить</button>
      
-     <button type="button" class="btn" id="agentWorkPromote">На следующую стадию →</button>
-     <label id="agentWorkReadyLabel"><input name="ready" type="checkbox"> Готово к передаче</label>
+
     </div>
     <textarea name="rawNotes" hidden></textarea>
    </form>
@@ -5203,6 +5214,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   checks=next;
  }
  function renderChecks(){
+  const layout=workForm.closest('.agent-work-layout');layout.classList.add('operations-mode');layout.classList.remove('no-children');
+  $('agentWorkChildren').hidden=false;$('agentChildHeading').hidden=true;$('agentWorkAdd').hidden=false;
   renderAgentRaw(null);
   const item=selectedCheck();
   $('agentWorkApply').hidden=!item;
@@ -5212,7 +5225,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentChecks').classList.add('primary');
   $('agentChecks').setAttribute('aria-pressed','true');
   parentSelect.hidden=true;
-  for(const id of ['agentWorkReadyLabel','agentWorkPromote','agentWorkSource','agentDeferLabel','sergeyBacklog'])
+  for(const id of ['agentWorkSource','agentDeferLabel','sergeyBacklog'])
    $(id).hidden=true;
   $('agentWorkHideDone').closest('label').hidden=false;
   $('agentWorkAdd').textContent='+ Задача';
@@ -5655,104 +5668,116 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
      openChecks();
     }else{
      commitWork(()=>{item.removed=true;});
-     switchWork(workStage,workSelection[workStage]===item.id?'general':workSelection[workStage]);
+     renderWork();
     }
    }catch(error){status.textContent=error.message;}
   };
  }
+ function stageObjects(stage){
+  return work[stage].filter(item=>!item.removed && (!utilityIds.includes(item.id) || item.id==='general' ||
+   item.body?.trim()||item.objective?.trim()||item.rawNotes?.trim()));
+ }
+ function childrenFor(stage,parent){
+  if(stage===stages.length-1)return [];
+  const entries=work[stage+1].filter(item=>!item.removed&&!utilityIds.includes(item.id));
+  if(stage===0&&parent.id==='general')return entries;
+  return entries.filter(item=>item.source===parent.id ||
+   (parent.id==='general'&&!work[stage].some(owner=>owner.id===item.source&&!owner.removed)));
+ }
+ function openChildEditor(item=null){
+  if(draftWorkChanged()){status.textContent='Сначала сохрани изменения содержания.';return;}
+  const parent=selectedWork(),stage=workStage+1,article=currentArticleId;
+  const dialog=document.createElement('dialog');dialog.id='agentChildEditor';
+  dialog.setAttribute('aria-label',stages[stage]);
+  dialog.innerHTML='<form><h2>'+stages[stage]+'</h2><label class="field">Название<input name="title" required></label>'+
+   '<label class="field">Содержание</label><textarea name="body" aria-label="Содержание"></textarea>'+
+   '<div class="actions"><button class="btn primary" type="submit">Сохранить</button><button class="btn" type="button" data-close>Отмена</button></div><div role="status"></div></form>';
+  const form=dialog.querySelector('form');form.elements.title.value=item?.title||'';form.elements.body.value=item?.body||'';
+  const original=item&&JSON.stringify(item);
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const title=form.elements.title.value.trim();
+   if(!title)return;
+   if(currentArticleId!==article||workStage+1!==stage||selectedWork()?.id!==parent.id)return;
+   try{
+    commitWork(()=>{
+     if(item){
+      if(!work[stage].includes(item)||JSON.stringify(item)!==original)throw Error('Задача изменилась.');
+      item.title=title;item.body=form.elements.body.value;
+     }else{
+      item=makeWorkItem(title,form.elements.body.value,'',parent.id);
+      work[stage].push(item);
+     }
+    });
+    workSelection[stage]=item.id;
+    renderWork();dialog.close();focusAgentTask(item.id);
+   }catch(error){form.querySelector('[role="status"]').textContent=error.message;}
+  };
+  form.querySelector('[data-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  dialog.onclose=()=>dialog.remove();document.body.append(dialog);makeAgentTextDialogMovable(dialog);dialog.showModal();form.elements.title.focus();
+ }
  function renderWork() {
   if(checksMode){renderChecks();return;}
+  const layout=workForm.closest('.agent-work-layout');layout.classList.remove('operations-mode');
+  const hasChildren=workStage<stages.length-1;layout.classList.toggle('no-children',!hasChildren);
+  $('agentWorkChildren').hidden=!hasChildren;
+  $('agentChildHeading').hidden=false;$('agentChildHeading').textContent=workStage===0?'Эпики':'Спринты';
   $('agentWorkApply').hidden=true;
   $('agentChecks').classList.remove('primary');
   $('agentChecks').setAttribute('aria-pressed','false');
   workForm.hidden=false;
-  $('agentWorkHideDone').closest('label').hidden=false;
-  $('agentWorkAdd').textContent='+ Задача';
+  $('agentWorkHideDone').closest('label').hidden=!hasChildren;
+  $('agentWorkAdd').hidden=!hasChildren;$('agentWorkAdd').textContent=workStage===0?'+ Эпик':'+ Спринт';
   $('agentDeferLabel').hidden=true;
   $('sergeyBacklog').hidden=false;
-  const selected=selectedWork();
+  let selected=selectedWork();
+  if(!selected||selected.removed){workSelection[workStage]='general';selected=selectedWork();}
   for (const [index,button] of [...$('agentPanels').children].entries()) {
    button.classList.toggle('primary',index===workStage);
    button.setAttribute('aria-pressed',String(index===workStage));
   }
-  const parents=work[workStage-1]?.filter(item=>!utilityIds.includes(item.id)) || [];
-  parentSelect.replaceChildren();
-  parentSelect.add(new Option('Все задания',''));
-  for (const item of parents) parentSelect.add(new Option(item.title,item.id));
-  parentSelect.value=parentSelection[workStage];
-  parentSelect.hidden=!workStage;
+  const objects=stageObjects(workStage);
+  parentSelect.replaceChildren(...objects.map(item=>new Option(item.id==='general'?(workStage===0?'Замысел':'Общее обсуждение'):item.title,item.id)));
+  parentSelect.value=selected.id;parentSelect.hidden=workStage===0&&objects.length===1;
   $('agentDeferStage').value=String(workStage);
   workList.replaceChildren();
-  const tasks=work[workStage].filter(item=>!item.removed && !utilityIds.includes(item.id) &&
-   (!parentSelection[workStage] || item.source===parentSelection[workStage]));
-  const visibleTasks=tasks.filter(item=>!item.done || item===selected || !$('agentWorkHideDone').checked);
-  const items=[work[workStage].find(item=>item.id==='general'),...tasks,
-   ...work[workStage].filter(item=>item.id!=='general' && utilityIds.includes(item.id) &&
-    (item.body?.trim() || item.objective?.trim() || item.rawNotes?.trim()))];
-  for (const item of items) {
-   if(item.done && item!==selected && $('agentWorkHideDone').checked)continue;
-   const row=document.createElement('div');
-   row.className='agent-work-list-row';
-   {
-    const check=document.createElement('input');
-    check.type='checkbox';
-    check.checked=item.done;
-    check.setAttribute('aria-label','Выполнено · '+item.title);
-    check.onchange=()=>{
-     try {commitWork(()=>{item.done=check.checked;});}
-     catch(error) {check.checked=item.done;status.textContent=error.message;}
+  const tasks=childrenFor(workStage,selected);
+  const visibleTasks=tasks.filter(item=>!item.done||!$('agentWorkHideDone').checked);
+  for(const [index,item] of visibleTasks.entries()){
+   const row=document.createElement('div');row.className='agent-work-list-row';row.dataset.agentTaskId=item.id;
+   const check=document.createElement('input');check.type='checkbox';check.checked=item.done;
+   check.setAttribute('aria-label','Выполнено · '+item.title);
+   check.onchange=()=>{
+    try{commitWork(()=>{item.done=check.checked;});if($('agentWorkHideDone').checked&&!draftWorkChanged())renderWork();}
+    catch(error){check.checked=item.done;status.textContent=error.message;}
+   };
+   row.append(check);
+   const button=addText(row,'button',item.title);button.type='button';button.className='agent-work-title';
+   button.onclick=()=>openChildEditor(item);
+   for(const [offset,symbol,description] of [[-1,'↑','Выше'],[1,'↓','Ниже']]){
+    const other=visibleTasks[index+offset],move=addText(row,'button',symbol);
+    move.type='button';move.className='agent-work-move';move.hidden=true;move.disabled=!other;
+    move.dataset.agentTaskOffset=String(offset);move.setAttribute('aria-label',description+' · '+item.title);
+    move.onclick=()=>{
+     if(draftWorkChanged()){status.textContent='Сначала сохрани изменения содержания.';return;}
+     try{commitWork(()=>{
+      const entries=work[workStage+1],from=entries.indexOf(item),to=entries.indexOf(other);
+      [entries[from],entries[to]]=[entries[to],entries[from]];
+     });renderWork();}
+     catch(error){status.textContent=error.message;}
     };
-    row.append(check);
    }
-   row.dataset.agentTaskId=item.id;
-   const button=addText(row,'button',item.id==='general' ? stages[workStage] : utilityIds.includes(item.id) ? 'Сохранённые заметки' : item.title);
-   button.type='button';
-   button.className='agent-work-title';
-   button.setAttribute('aria-pressed',String(item===selected));
-   button.onclick=()=>{switchWork(workStage,item.id);focusAgentTask(item.id);};
-   if (!utilityIds.includes(item.id)) {
-    const siblings=visibleTasks.filter(entry=>entry.source===item.source);
-    const index=siblings.indexOf(item);
-    for (const [offset,symbol,description] of [[-1,'↑','Выше'],[1,'↓','Ниже']]) {
-     const other=siblings[index+offset];
-     const move=addText(row,'button',symbol);
-     move.type='button';
-     move.className='agent-work-move';
-     move.setAttribute('aria-label',description+' · '+item.title);
-     move.dataset.agentTaskOffset=String(offset);
-     move.hidden=true;
-     move.disabled=!other;
-     move.onclick=()=>{
-      if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
-      try {
-       commitWork(()=>{
-        const entries=work[workStage];
-        const from=entries.indexOf(item), to=entries.indexOf(other);
-        [entries[from],entries[to]]=[entries[to],entries[from]];
-       });
-       renderWork();
-      } catch(error) {status.textContent=error.message;}
-     };
-    }
-   }
-   if(!utilityIds.includes(item.id))addTaskDelete(row,item);
-   workList.append(row);
+   addTaskDelete(row,item);workList.append(row);
   }
   workForm.elements.title.value=selected.title;
   $('agentTitleRow').classList.remove('is-check-title');
   $('agentWorkTitle').hidden=utilityIds.includes(selected.id);
-  $('agentTitleRow').hidden=!workStage && utilityIds.includes(selected.id);
+  $('agentTitleRow').hidden=workStage===0&&objects.length===1;
   workForm.elements.objective.value=selected.objective;
   workForm.elements.body.value=selected.body;
   renderAgentRaw(workStage===0 ? selected : null);
-  workForm.elements.ready.checked=selected.ready;
-  $('agentWorkReadyLabel').hidden=workStage===stages.length-1 || utilityIds.includes(selected.id);
-  $('agentWorkPromote').hidden=$('agentWorkReadyLabel').hidden || !selected.ready;
-  const source=$('agentWorkSource');
-  const prior=work[workStage-1]?.find(item=>item.id===selected.source);
-  const parent=prior || parents.find(item=>item.id===parentSelection[workStage]);
-  source.hidden=!parent?.body;
-  source.textContent=parent?.body || '';
+  const source=$('agentWorkSource');source.hidden=true;source.textContent='';
   updateWorkSave();
  }
  function updateWorkSave() {
@@ -5772,7 +5797,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if(checksMode){const item=selectedCheck();return Boolean(item&&(fields.title.value!==item.title||fields.objective.value!==item.objective||fields.body.value!==item.body));}
   const item=selectedWork();
   return fields.title.value!==item.title || fields.objective.value!==item.objective ||
-   fields.body.value!==item.body || fields.ready.checked!==item.ready ||
+   fields.body.value!==item.body ||
    (workStage===0 && fields.rawNotes.value!==(item.rawNotes||''));
  }
  function switchWork(stage,id=workSelection[stage]) {
@@ -5781,7 +5806,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   workStage=stage;
   workSelection[stage]=id;
   const item=selectedWork();
-  if (!utilityIds.includes(item.id)) parentSelection[stage]=item.source || '';
+  parentSelection[stage]=item.source || '';
   renderWork();
   draft.value=drafts.get(attachmentKey()) || '';
   draw();
@@ -5794,13 +5819,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentDeferStage').add(new Option(stage,String(index)));
  }
  parentSelect.onchange=()=>{
-  if (draftWorkChanged()) {
-   parentSelect.value=parentSelection[workStage];
-   status.textContent='Сначала сохрани изменения содержания.';
-   return;
-  }
-  parentSelection[workStage]=parentSelect.value;
-  switchWork(workStage,'general');
+  if(draftWorkChanged()){parentSelect.value=selectedWork().id;status.textContent='Сначала сохрани изменения содержания.';return;}
+  switchWork(workStage,parentSelect.value);
  };
  $('agentWorkHideDone').onchange=()=>{
   if (!draftWorkChanged()) renderWork();
@@ -5813,7 +5833,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    if (!title) throw Error('Укажи название.');
    if(checksMode){saveChecks(checks.map(item=>item.id===checkId?{...item,title,objective:fields.objective.value,body:fields.body.value}:item));renderChecks();return;}
    commitWork(()=>Object.assign(selectedWork(),{
-    title,objective:fields.objective.value,body:fields.body.value,ready:fields.ready.checked,
+    title,objective:fields.objective.value,body:fields.body.value,
     ...(workStage===0 ? {rawNotes:fields.rawNotes.value} : {})
    }));
    renderWork();
@@ -5823,25 +5843,26 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
   try {
    if(checksMode){const item=makeWorkItem('Новая задача');saveChecks([...checks,item]);openChecks(item.id);workForm.elements.title.select();return;}
-   const source=parentSelection[workStage] || selectedWork().source;
-   const item=makeWorkItem('Новая задача','','',source || null);
-   commitWork(()=>work[workStage].push(item));
-   switchWork(workStage,item.id);
-   workForm.elements.title.select();
+   if(workStage<stages.length-1)openChildEditor();
   } catch(error) {status.textContent=error.message;}
  };
- $('agentWorkPromote').onclick=()=>{
-  if (draftWorkChanged()) {status.textContent='Сначала сохрани изменения содержания.';return;}
-  try {
-   const selected=selectedWork();
-   if (workStage===stages.length-1 || !selected.ready) return;
-   const next=workStage+1;
-   const item=work[next].find(entry=>entry.source===selected.id) ||
-    makeWorkItem(selected.title,selected.body,selected.objective,selected.id);
-   if (!work[next].includes(item)) commitWork(()=>work[next].push(item));
-   switchWork(next,item.id);
-  } catch(error) {status.textContent=error.message;}
- };
+ function applyWorkTasks(request,items){
+  if(!Array.isArray(items)||!items.length||items.some(item=>typeof item?.title!=='string'||!item.title.trim()||typeof item.body!=='string'))throw Error('Некорректный список задач.');
+  if(draftWorkChanged())throw Error('Сначала сохрани изменения содержания.');
+  const ref=request.work;
+  if(!ref||ref.stage<0||ref.stage>=stages.length-1)throw Error('Нет родительской задачи.');
+  commitWork(()=>{
+   const parent=work[ref.stage]?.find(item=>item.id===ref.id&&!item.removed);
+   if(!parent||parent.body!==ref.body)throw Error('Исходное содержание изменилось. Сверь предложение.');
+   const entries=work[ref.stage+1];
+   for(const [index,proposal] of items.entries()){
+    const origin=request.id+':'+index;
+    if(entries.some(item=>item.proposalOrigin===origin))continue;
+    entries.push({...makeWorkItem(proposal.title.trim(),proposal.body,'',parent.id),proposalOrigin:origin});
+   }
+  });
+  renderWork();
+ }
  function applyWorkContent(request,value) {
   if (typeof value!=='string' || !value.trim()) throw Error('Нет предложенного содержания.');
   if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
@@ -6382,6 +6403,17 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
       },Boolean(saved));
      } catch(error) {addText(comparison,'p',error.message);}
     }
+    if(upperWork&&Array.isArray(reply.workTasks)&&reply.workTasks.length&&record.request.work){
+     addText(comparison,'strong','Предложенные задачи');
+     for(const task of reply.workTasks)addText(comparison,'p',String(task.title||'')+'\n'+String(task.body||'')).style.whiteSpace='pre-wrap';
+     if(!record.decision&&note.state!=='resolved')action(comparison,'Принять задачи',()=>{
+      applyWorkTasks(record.request,reply.workTasks);
+      saveChange(doc=>{
+       const item=doc.annotations.find(entry=>entry.id===note.id);
+       item.sergey.decision='Задачи добавлены';item.state='resolved';
+      });
+     });
+    }
     if (upperWork && typeof reply.workContent==='string' && record.request.work) {
      addText(comparison,'strong','Предложение для содержания');
      addText(comparison,'pre',reply.workContent);
@@ -6617,11 +6649,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     ? {...makeWorkItem(taskTitle,request.message),id}
     : selectedWork();
    const {id,title,objective,body,source,done,ready}=item;
-   request.work={id,title,objective,body,source,done,ready,stage,stageName:stages[stage],
+   request.work={id,title,objective,body,source,done,stage,stageName:stages[stage],
     parentId:toBacklog ? null : parentSelection[stage] || null};
    const prior=work?.[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
    if (prior) request.work.sourceContent=prior.body;
    request.replyFormat.workContent='Необязательное полное обновление содержания выбранного пункта';
+   if(!toBacklog&&stage<stages.length-1){request.work.children=childrenFor(stage,item).map(({id,title,body,done})=>({id,title,body,done}));request.replyFormat.workTasks=[{title:'Название новой дочерней задачи',body:'Содержание задачи'}];}
    request.replyFormat.donor={id:'Стабильный идентификатор',title:'Название материала',source:'Документ или ссылка',blocks:[{title:'Название блока',summary:'Паспорт',provenance:'Как перенесён текст',paragraphs:['Текст абзаца']}]};
   }
   const attachment=attachments.get(attachmentKey());
