@@ -6079,7 +6079,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (!popup) return Promise.reject(Error('Браузер заблокировал окно очереди Агента.'));
   const nonce=crypto.randomUUID();
   return new Promise((resolve,reject)=>{
-   function send(){popup.postMessage({...payload,nonce},agentQueueOrigin);}
+   function send(){try{popup.postMessage({...payload,nonce},agentQueueOrigin);}catch(error){finish(error.message);}}
    function finish(error,result) {
     clearInterval(retry);
     clearTimeout(timeout);
@@ -6099,9 +6099,14 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    send();
   });
  }
- function sendToAgentQueue(snapshot,popup) {
-  return exchangeWithAgentQueue({type:'living-book-agent-request',snapshot},'living-book-agent-ack',popup,
-   result=>result.requestId===snapshot.id && result.articleId===snapshot.article.id);
+ async function sendToAgentQueue(snapshot,popup) {
+  const result=await exchangeWithAgentQueue({type:'living-book-agent-request',snapshot},'living-book-agent-ack',popup,
+   reply=>reply.requestId===snapshot.id && reply.articleId===snapshot.article.id);
+  if(currentArticleId===snapshot.article.id)saveChange(doc=>{
+   const record=doc.annotations.find(item=>item.id===snapshot.id)?.sergey;
+   if(record)record.queueAcknowledged=true;
+  });
+  return result;
  }
  let readingAgentQueue=false;
  async function receiveAgentReplies(popup,manual=false) {
@@ -6271,7 +6276,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     comparison.dataset.agentNote=note.id;
     comparison.open = index === 0 || filter.value==='answered' || Boolean(reply && !record.decision && note.state!=='resolved') || note===group[0];
     history.appendChild(comparison);
-    const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.localFileVerified ? 'Записано локально' : record.sent ? 'Запись в папку не проверялась' : 'Ожидает записи');
+    const state = record.decision || (note.state==='resolved' ? 'Отработано' : reply ? 'Есть ответ' : record.backlog ? 'Бэклог' : record.queueAcknowledged ? 'В очереди' : record.localFileVerified ? 'Записано локально' : record.sent ? 'Запись в папку не проверялась' : 'Ожидает записи');
     const scope=backlogScope(note);
     const origin=latest && scope ? (stages[scope.stage]||'Задача')+' / '+(work?.[scope.stage]?.find(item=>item.id===scope.id)?.title || scope.title) : '';
     const summary=addText(comparison,'summary',[origin,state].filter(Boolean).join(' · '));
@@ -6288,7 +6293,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     });
     if (record.backlog) action(comparison,'Отправить',async()=>{
      filter.value='all';
-     await transmit(note,true);
+     await withAgentQueue(async popup=>{await transmit(note,true);await sendToAgentQueue(note.sergey.request,popup);status.textContent='Снимок принят очередью Агента.';});
     },!directory);
     if(canHandOffRequest(note)) action(comparison,'GPT',()=>handOffRequest(note));
     if (!record.decision && note.state!=='resolved') action(comparison,'ОК',()=>saveChange(doc=>{
@@ -6476,11 +6481,22 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  async function handOffRequest(note) {
   const request=note.sergey.request;
+  let delivery=null;
+  if(!note.sergey.queueAcknowledged){
+   const popup=openAgentQueue();
+   if(popup)delivery=withAgentQueue(window=>sendToAgentQueue(request,window)).then(()=>null,error=>error);
+   else delivery=Promise.resolve(Error('Браузер заблокировал окно очереди Агента.'));
+  }
   const instruction='См. Агент. В «Симбіот · Жива книга» открой поручение '+note.id+
    ' для статьи «'+request.article.title+'» ('+request.article.id+'). '+agentChatSetup+
    'Используй снимок поручения. Верни ответ по тому же ID. Если очередь, поручение или снимок недоступны, сообщи об этом.';
   await navigator.clipboard.writeText(instruction);
   status.textContent='Команда для поручения скопирована.';
+  if(delivery){
+   const error=await delivery;
+   status.textContent=error?'Команда скопирована. Передача в очередь не подтверждена: '+error.message:
+    'Команда скопирована. Снимок принят очередью Агента.';
+  }
  }
  $('sergeyGpt').onclick=()=>perform(async()=>{
   if (!draft.value.trim()) {
@@ -6494,7 +6510,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    return;
   }
   await navigator.clipboard.writeText(draft.value);
-  status.textContent='Черновик поручения скопирован.';
+  status.textContent='Черновик поручения скопирован. Чтобы передать статью, отправь поручение и используй GPT из его карточки.';
  });
  function selectAgentAnchor(fragment) {
   if (!view.open || busy || currentArticleId !== articleId || !fragment.target) return;
