@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Перенос Библиотеки</title>
-<style>body{max-width:760px;margin:4rem auto;padding:0 1rem;font:18px/1.55 system-ui;color:#263948}button,a{font:inherit}button{padding:.5rem 1rem;margin-right:.6rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;background:#f0f4f5}label{display:block;margin:1rem 0}a{display:inline-block;margin-top:1rem}</style>
+<style>body{max-width:760px;margin:4rem auto;padding:0 1rem;font:18px/1.55 system-ui;color:#263948}button,a{font:inherit}button{padding:.5rem 1rem;margin-right:.6rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;background:#f0f4f5}label{display:block;margin:1rem 0}[hidden]{display:none!important}a{display:inline-block;margin-top:1rem}</style>
 <h1>Перенос Библиотеки</h1>
 <p>Копия содержит статьи, Корзину, авторов, настройки и файлы Story. Файл сохраняется на компьютере.</p>
 <button id="export">Экспорт полной копии</button>
@@ -60,18 +60,21 @@ async function writeFiles(files){
  try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');const store=tx.objectStore('files');for(const [id,blob] of files)store.add(blob,id);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
 }
 async function restore(copy){
+ if(location.origin!==targetOrigin)throw Error('Импорт разрешён только на новом адресе.');
  validate(copy);
  const current=readStorage();
- for(const [key,value] of Object.entries(current))if(copy.storage[key]!==value)throw Error('На новом адресе уже есть отличающиеся данные. Импорт отменён.');
+ const initialInterfaceKeys=new Set(['lb-editor-v3-0-accordion','lb-editor-v3-0-layers']);
+ const onlyInitialInterface=Object.keys(current).every(key=>initialInterfaceKeys.has(key));
+ for(const [key,value] of Object.entries(current))if(copy.storage[key]!==value&&!(onlyInitialInterface&&initialInterfaceKeys.has(key)&&Object.hasOwn(copy.storage,key)))throw Error('На новом адресе уже есть отличающиеся данные. Импорт отменён.');
  const files=new Map(await readFiles());
  for(const [id,blob] of files){const row=copy.files.find(file=>file.id===id);if(!row||row.base64!==await base64(blob))throw Error('На новом адресе уже есть другой файл Story.');}
  const incoming=copy.files.filter(file=>!files.has(file.id)).map(file=>[file.id,decode(file)]);
  const written=[];
  try{
-  for(const [key,value] of Object.entries(copy.storage))if(localStorage.getItem(key)===null){localStorage.setItem(key,value);written.push(key);}
+  for(const [key,value] of Object.entries(copy.storage))if(localStorage.getItem(key)!==value){localStorage.setItem(key,value);written.push(key);}
   if(JSON.stringify(readStorage())!==JSON.stringify(Object.fromEntries(Object.entries(copy.storage).sort(([a],[b])=>a<b?-1:a>b?1:0))))throw Error('Проверка записей не пройдена.');
   await writeFiles(incoming);
- }catch(error){for(const key of written)if(localStorage.getItem(key)===copy.storage[key])localStorage.removeItem(key);throw error;}
+ }catch(error){for(const key of written)if(localStorage.getItem(key)===copy.storage[key]){if(Object.hasOwn(current,key))localStorage.setItem(key,current[key]);else localStorage.removeItem(key);}throw error;}
  const checked=await snapshot();
  if(checked.files.length!==copy.files.length||checked.files.some(file=>!copy.files.some(row=>row.id===file.id&&row.base64===file.base64&&row.type===file.type&&row.size===file.size)))throw Error('Проверка файлов не пройдена.');
  return checked;
