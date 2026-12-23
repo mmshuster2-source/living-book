@@ -716,7 +716,40 @@ function displayBlockStatus(b){return b.status==='готово'?'Готово':(
 function statusClass(b){return displayBlockStatus(b)==='Лакуна'?'lacuna':displayBlockStatus(b)==='Готово'?'ready':'draft'}
 function setBlockStatus(id,value){return editorCommands.blockStatus(id,value)}
 function paragraphStatus(p){if(['черновик','готово','болванка'].includes(p.status))return p.status;if(p.omitFromPublication)return 'черновик';const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));return b?.status==='готово'?'готово':b?.status==='болванка'?'болванка':'черновик'}
-function publishParagraph(p){const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
+function isBacklogSection(article,sectionId){
+ const seen=new Set();
+ while(sectionId&&!seen.has(sectionId)){
+  seen.add(sectionId);
+  const section=article.sections.find(item=>item.id===sectionId);
+  if(!section)return false;
+  if(section.workingBacklog)return true;
+  sectionId=section.parentId;
+ }
+ return false;
+}
+function ensureArticleBacklog(article){
+ let section=article.sections.find(item=>item.workingBacklog);
+ if(!section){
+  section=article.sections.find(item=>!item.parentId&&item.title?.trim().toLocaleLowerCase('ru')==='бэклог');
+  if(section)section.workingBacklog=true;
+  else{section={id:'section-backlog-'+crypto.randomUUID(),title:'Бэклог',workingBacklog:true};article.sections.push(section);}
+ }
+ return section;
+}
+function appendBacklogBlock(article,title,texts,metadata){
+ const section=ensureArticleBacklog(article),blockId='block-'+crypto.randomUUID(),paragraphIds=[];
+ for(const text of texts){
+  if(typeof text!=='string'||!text.trim())continue;
+  const id='p-'+crypto.randomUUID();
+  article.paragraphs.push({id,section:section.id,text,status:'черновик'});paragraphIds.push(id);
+ }
+ if(!paragraphIds.length){
+  const id='p-'+crypto.randomUUID();article.paragraphs.push({id,section:section.id,text:'',status:'черновик'});paragraphIds.push(id);
+ }
+ article.blocks.push({id:blockId,section:section.id,name:title,summary:'',status:'черновик',layer:'popular',paragraphIds,backlogOrigin:metadata});
+ return paragraphIds[0];
+}
+function publishParagraph(p){if(isBacklogSection(data,p.section))return false;const image=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const table=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));return image?image.status==='готово':table?table.status==='готово':paragraphStatus(p)==='готово'}
 function render(){const dialog=$('sergeyDialog');if(dialog?.open&&dialog.dataset.articleId!==currentArticleId)dialog.close();renderTree();renderArticle();renderPassport();enhancePassport();renderReviews();renderExpertiseSummary();renderPassportBoard();renderRecentArticleNavigation();renderProcessorDonors();renderOuttakeBuffers();}
 let leftPanel='tree';
 let rightPanel='passport';
@@ -1574,7 +1607,7 @@ editorCommands.addTreeParagraph=function(sec,text,id){return this.execute(doc=>m
 editorCommands.deleteTreeSection=function(id){return this.execute(doc=>modelOps.deleteTreeSection(doc,id))};
 editorCommands.deleteTreeSubsection=function(id){return this.execute(doc=>modelOps.deleteTreeSubsection(doc,id))};
 editorCommands.deleteEmptyTreeBlock=function(id){return this.execute(doc=>modelOps.deleteEmptyTreeBlock(doc,id))};
-function renderTree(){$('showSubblocks').checked=showSubblocks;$('tree').closest('aside').classList.toggle('tree-editing',treeEditing);$('treeEditing').checked=treeEditing;let out='<button class="tree-row" title="'+esc(data.title)+'" data-top="1">'+(treeEditing?'▾ ':'')+esc(data.shortTitle||data.title)+'</button>';for(const sec of data.sections){if(sec.status==='болванка'&&!showPlaceholders)continue;out+='<div class="section-tree-row '+(selectedSection===sec.id?'selected-section':'')+'"><button class="tree-row tree-child" data-sec="'+sec.id+'" title="'+esc(sec.title)+'" style="padding-left:'+(sec.parentId?32:14)+'px">'+(treeEditing?(sec.parentId?'↳ ':'▾ '):'')+(sec.status==='болванка'?'<i>'+esc(sec.shortTitle||sec.title)+'</i>':esc(sec.shortTitle||sec.title))+'</button><button class="section-move" data-add-sub="'+sec.id+'" title="Добавить подраздел">⊕</button><button class="section-move" data-add-p="'+sec.id+'" title="Добавить абзац">＋</button>'+(sec.parentId?'<button class="section-move" data-move-sub="'+sec.id+'" title="Перенести подраздел в другой раздел">⇢</button><button class="section-move" data-delete-sub="'+sec.id+'" title="Удалить подраздел">×</button>':'<button class="section-move" data-delete-section="'+sec.id+'" title="Удалить пустой раздел">×</button>')+'<button class="section-move" data-up="'+sec.id+'" title="Раздел выше">↑</button><button class="section-move" data-down="'+sec.id+'" title="Раздел ниже">↓</button></div>';const blocks=data.blocks.filter(b=>b.section===sec.id).map((b,originalIndex)=>({b,originalIndex,position:Math.min(...b.paragraphIds.map(id=>data.paragraphs.findIndex(p=>p.id===id)).filter(i=>i>=0),Infinity)})).sort((x,y)=>x.position-y.position||x.originalIndex-y.originalIndex).map(x=>x.b);for(const b of blocks){if(b.type!=='table'&&(b.subblock||b.showHeading===false)&&(!treeEditing||!showSubblocks))continue;if(!b.paragraphIds.some(id=>{const p=data.paragraphs.find(x=>x.id===id);return p&&layerVisible(p)})&&!contentLayerFilter.has(b.layer||'popular'))continue;if((b.status==='болванка'||b.creationStatus==='болванка')&&!showPlaceholders)continue;out+='<div class="block-tree-row"><button class="tree-row tree-child '+(active===b.id?'active':'')+'" data-block="'+esc(b.id)+'" title="'+esc(b.name||b.id)+'" style="padding-left:35px">'+(treeEditing?(b.paragraphIds.length?'◦ ':'⚠ ПУСТО · '):'')+(b.creationStatus==='болванка'?'<i>'+esc(b.shortName||b.name||b.id)+'</i>':esc(b.shortName||b.name||b.id))+'</button><div class="block-tree-actions"><button data-block-up="'+esc(b.id)+'" title="Блок выше">↑</button><button data-block-down="'+esc(b.id)+'" title="Блок ниже">↓</button>'+(b.paragraphIds.length?'':'<button data-empty-delete="'+esc(b.id)+'" title="Удалить пустой блок">×</button>')+'</div></div>';if(showPlaceholders){for(const p of data.placeholders.filter(x=>x.parentBlockId===b.id)){out+='<button class="tree-row tree-placeholder" data-placeholder="'+esc(p.id)+'" style="padding-left:'+(p.placement==='inline'?45:52)+'px">'+(treeEditing?'◇ ':'')+esc(p.shortTitle||p.title)+' <span class="small">['+(p.priority||'—')+'] '+(p.placement==='inline'?'в тексте':'ниже')+'</span></button>'}}}}$('tree').innerHTML=out;document.querySelectorAll('[data-top],[data-sec],[data-block],[data-placeholder]').forEach(el=>{el.title=(el.hasAttribute('data-top')?data.title:el.hasAttribute('data-sec')?data.sections.find(x=>x.id===el.dataset.sec)?.title:el.hasAttribute('data-block')?data.blocks.find(x=>x.id===el.dataset.block)?.name:data.placeholders.find(x=>x.id===el.dataset.placeholder)?.title)||'Без названия';el.ondblclick=e=>{e.preventDefault();const kind=el.hasAttribute('data-top')?'article':el.hasAttribute('data-sec')?'section':el.hasAttribute('data-block')?'block':'placeholder';const obj=kind==='article'?data:kind==='section'?data.sections.find(x=>x.id===el.dataset.sec):kind==='block'?data.blocks.find(x=>x.id===el.dataset.block):data.placeholders.find(x=>x.id===el.dataset.placeholder);if(!obj)return;const full=kind==='block'?'name':'title',short=kind==='block'?'shortName':'shortTitle';const field=e.shiftKey?full:short;const next=prompt(e.shiftKey?'Полное название в статье':'Краткое название для дерева',obj[field]||obj[full]||'');if(next===null||!next.trim())return;if(e.shiftKey&&obj[short]===undefined)obj[short]=obj[full]||'';obj[field]=next.trim();save();render()}});document.querySelectorAll('[data-block-up],[data-block-down]').forEach(el=>el.onclick=()=>reorderBlock(el.dataset.blockUp||el.dataset.blockDown,el.hasAttribute('data-block-up')?-1:1));document.querySelectorAll('[data-empty-delete]').forEach(el=>el.onclick=()=>{const b=data.blocks.find(x=>x.id===el.dataset.emptyDelete);if(!b||b.paragraphIds.length)return;const children=data.placeholders.filter(p=>p.parentBlockId===b.id).length;if(!confirm('Удалить пустой блок «'+b.name+'» и его паспорт?'+(children?' Связанных болванок: '+children+'.':'')))return;if(!editorCommands.deleteEmptyTreeBlock(b.id))return;if(active===b.id){active=null;activePlaceholder=null}render()});document.querySelectorAll('[data-move-sub]').forEach(el=>el.onclick=()=>{const id=el.dataset.moveSub,sec=data.sections.find(x=>x.id===id),targets=data.sections.filter(x=>!x.parentId&&x.id!==sec.parentId);if(!targets.length)return alert('Нет другого раздела.');const pick=$('destinationSelect');pick.innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('');const dlg=$('destinationDialog');$('destinationOk').onclick=()=>{const to=pick.value;dlg.close();moveSubsectionToParent(id,to)};$('destinationCancel').onclick=()=>dlg.close();dlg.showModal()});document.querySelectorAll('[data-delete-section]').forEach(el=>el.onclick=()=>{const id=el.dataset.deleteSection,sec=data.sections.find(x=>x.id===id);if(!sec||sec.parentId)return;const children=data.sections.filter(x=>x.parentId===id),paragraphs=data.paragraphs.filter(p=>p.section===id),blocks=data.blocks.filter(b=>b.section===id);if(children.length||paragraphs.length||blocks.length)return alert('Раздел не пуст: '+children.length+' подразделов, '+blocks.length+' блоков, '+paragraphs.length+' абзацев. Сначала перенеси или удали содержимое.');if(!confirm('Удалить пустой раздел «'+sec.title+'»?'))return;if(!editorCommands.deleteTreeSection(id))return;if(selectedSection===id)selectedSection=null;render()});document.querySelectorAll('[data-delete-sub]').forEach(el=>el.onclick=()=>{const id=el.dataset.deleteSub,sec=data.sections.find(x=>x.id===id);if(!sec||!sec.parentId)return;const paragraphs=data.paragraphs.filter(p=>p.section===id),blocks=data.blocks.filter(b=>b.section===id);const hasContent=paragraphs.length||blocks.length;if(!confirm(hasContent?'Убрать подраздел «'+sec.title+'»? Его '+paragraphs.length+' абз. и '+blocks.length+' блок(ов) перейдут в родительский раздел без удаления текста. Порядок относительно других подразделов может измениться.':'Удалить пустой подраздел «'+sec.title+'»?'))return;if(editorCommands.deleteTreeSubsection(id))render()});document.querySelectorAll('[data-add-sub]').forEach(el=>el.onclick=()=>{const parentId=el.dataset.addSub;const parent=data.sections.find(x=>x.id===parentId);if(!parent||parent.parentId)return alert('Поддерживается один уровень подразделов.');const title=prompt('Название подраздела');if(!title||!title.trim())return;const id='subsection-'+Date.now()+'-'+Math.floor(Math.random()*10000);if(editorCommands.addTreeSubsection(parentId,title,id)){$(id)?.scrollIntoView({behavior:'smooth',block:'center'})}});document.querySelectorAll('[data-add-p]').forEach(el=>el.onclick=()=>{const secId=el.dataset.addP;const value=prompt('Текст нового абзаца');if(value===null||!value.trim())return;const id='p-added-'+Date.now()+'-'+Math.floor(Math.random()*10000);if(!editorCommands.addTreeParagraph(secId,value,id))return;selected.clear();active=null;activePlaceholder=null;render();$(id)?.scrollIntoView({behavior:'smooth',block:'center'})});document.querySelectorAll('[data-up],[data-down]').forEach(el=>{
+function renderTree(){$('showSubblocks').checked=showSubblocks;$('tree').closest('aside').classList.toggle('tree-editing',treeEditing);$('treeEditing').checked=treeEditing;let out='<button class="tree-row" title="'+esc(data.title)+'" data-top="1">'+(treeEditing?'▾ ':'')+esc(data.shortTitle||data.title)+'</button>';for(const sec of data.sections){if(readerMode&&isBacklogSection(data,sec.id))continue;if(sec.status==='болванка'&&!showPlaceholders)continue;out+='<div class="section-tree-row '+(selectedSection===sec.id?'selected-section':'')+'"><button class="tree-row tree-child" data-sec="'+sec.id+'" title="'+esc(sec.title)+'" style="padding-left:'+(sec.parentId?32:14)+'px">'+(treeEditing?(sec.parentId?'↳ ':'▾ '):'')+(sec.status==='болванка'?'<i>'+esc(sec.shortTitle||sec.title)+'</i>':esc(sec.shortTitle||sec.title))+'</button><button class="section-move" data-add-sub="'+sec.id+'" title="Добавить подраздел">⊕</button><button class="section-move" data-add-p="'+sec.id+'" title="Добавить абзац">＋</button>'+(sec.parentId?'<button class="section-move" data-move-sub="'+sec.id+'" title="Перенести подраздел в другой раздел">⇢</button><button class="section-move" data-delete-sub="'+sec.id+'" title="Удалить подраздел">×</button>':'<button class="section-move" data-delete-section="'+sec.id+'" title="Удалить пустой раздел">×</button>')+'<button class="section-move" data-up="'+sec.id+'" title="Раздел выше">↑</button><button class="section-move" data-down="'+sec.id+'" title="Раздел ниже">↓</button></div>';const blocks=data.blocks.filter(b=>b.section===sec.id).map((b,originalIndex)=>({b,originalIndex,position:Math.min(...b.paragraphIds.map(id=>data.paragraphs.findIndex(p=>p.id===id)).filter(i=>i>=0),Infinity)})).sort((x,y)=>x.position-y.position||x.originalIndex-y.originalIndex).map(x=>x.b);for(const b of blocks){if(b.type!=='table'&&(b.subblock||b.showHeading===false)&&(!treeEditing||!showSubblocks))continue;if(!b.paragraphIds.some(id=>{const p=data.paragraphs.find(x=>x.id===id);return p&&layerVisible(p)})&&!contentLayerFilter.has(b.layer||'popular'))continue;if((b.status==='болванка'||b.creationStatus==='болванка')&&!showPlaceholders)continue;out+='<div class="block-tree-row"><button class="tree-row tree-child '+(active===b.id?'active':'')+'" data-block="'+esc(b.id)+'" title="'+esc(b.name||b.id)+'" style="padding-left:35px">'+(treeEditing?(b.paragraphIds.length?'◦ ':'⚠ ПУСТО · '):'')+(b.creationStatus==='болванка'?'<i>'+esc(b.shortName||b.name||b.id)+'</i>':esc(b.shortName||b.name||b.id))+'</button><div class="block-tree-actions"><button data-block-up="'+esc(b.id)+'" title="Блок выше">↑</button><button data-block-down="'+esc(b.id)+'" title="Блок ниже">↓</button>'+(b.paragraphIds.length?'':'<button data-empty-delete="'+esc(b.id)+'" title="Удалить пустой блок">×</button>')+'</div></div>';if(showPlaceholders){for(const p of data.placeholders.filter(x=>x.parentBlockId===b.id)){out+='<button class="tree-row tree-placeholder" data-placeholder="'+esc(p.id)+'" style="padding-left:'+(p.placement==='inline'?45:52)+'px">'+(treeEditing?'◇ ':'')+esc(p.shortTitle||p.title)+' <span class="small">['+(p.priority||'—')+'] '+(p.placement==='inline'?'в тексте':'ниже')+'</span></button>'}}}}$('tree').innerHTML=out;document.querySelectorAll('[data-top],[data-sec],[data-block],[data-placeholder]').forEach(el=>{el.title=(el.hasAttribute('data-top')?data.title:el.hasAttribute('data-sec')?data.sections.find(x=>x.id===el.dataset.sec)?.title:el.hasAttribute('data-block')?data.blocks.find(x=>x.id===el.dataset.block)?.name:data.placeholders.find(x=>x.id===el.dataset.placeholder)?.title)||'Без названия';el.ondblclick=e=>{e.preventDefault();const kind=el.hasAttribute('data-top')?'article':el.hasAttribute('data-sec')?'section':el.hasAttribute('data-block')?'block':'placeholder';const obj=kind==='article'?data:kind==='section'?data.sections.find(x=>x.id===el.dataset.sec):kind==='block'?data.blocks.find(x=>x.id===el.dataset.block):data.placeholders.find(x=>x.id===el.dataset.placeholder);if(!obj)return;const full=kind==='block'?'name':'title',short=kind==='block'?'shortName':'shortTitle';const field=e.shiftKey?full:short;const next=prompt(e.shiftKey?'Полное название в статье':'Краткое название для дерева',obj[field]||obj[full]||'');if(next===null||!next.trim())return;if(e.shiftKey&&obj[short]===undefined)obj[short]=obj[full]||'';obj[field]=next.trim();save();render()}});document.querySelectorAll('[data-block-up],[data-block-down]').forEach(el=>el.onclick=()=>reorderBlock(el.dataset.blockUp||el.dataset.blockDown,el.hasAttribute('data-block-up')?-1:1));document.querySelectorAll('[data-empty-delete]').forEach(el=>el.onclick=()=>{const b=data.blocks.find(x=>x.id===el.dataset.emptyDelete);if(!b||b.paragraphIds.length)return;const children=data.placeholders.filter(p=>p.parentBlockId===b.id).length;if(!confirm('Удалить пустой блок «'+b.name+'» и его паспорт?'+(children?' Связанных болванок: '+children+'.':'')))return;if(!editorCommands.deleteEmptyTreeBlock(b.id))return;if(active===b.id){active=null;activePlaceholder=null}render()});document.querySelectorAll('[data-move-sub]').forEach(el=>el.onclick=()=>{const id=el.dataset.moveSub,sec=data.sections.find(x=>x.id===id),targets=data.sections.filter(x=>!x.parentId&&x.id!==sec.parentId);if(!targets.length)return alert('Нет другого раздела.');const pick=$('destinationSelect');pick.innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('');const dlg=$('destinationDialog');$('destinationOk').onclick=()=>{const to=pick.value;dlg.close();moveSubsectionToParent(id,to)};$('destinationCancel').onclick=()=>dlg.close();dlg.showModal()});document.querySelectorAll('[data-delete-section]').forEach(el=>el.onclick=()=>{const id=el.dataset.deleteSection,sec=data.sections.find(x=>x.id===id);if(!sec||sec.parentId)return;const children=data.sections.filter(x=>x.parentId===id),paragraphs=data.paragraphs.filter(p=>p.section===id),blocks=data.blocks.filter(b=>b.section===id);if(children.length||paragraphs.length||blocks.length)return alert('Раздел не пуст: '+children.length+' подразделов, '+blocks.length+' блоков, '+paragraphs.length+' абзацев. Сначала перенеси или удали содержимое.');if(!confirm('Удалить пустой раздел «'+sec.title+'»?'))return;if(!editorCommands.deleteTreeSection(id))return;if(selectedSection===id)selectedSection=null;render()});document.querySelectorAll('[data-delete-sub]').forEach(el=>el.onclick=()=>{const id=el.dataset.deleteSub,sec=data.sections.find(x=>x.id===id);if(!sec||!sec.parentId)return;const paragraphs=data.paragraphs.filter(p=>p.section===id),blocks=data.blocks.filter(b=>b.section===id);const hasContent=paragraphs.length||blocks.length;if(!confirm(hasContent?'Убрать подраздел «'+sec.title+'»? Его '+paragraphs.length+' абз. и '+blocks.length+' блок(ов) перейдут в родительский раздел без удаления текста. Порядок относительно других подразделов может измениться.':'Удалить пустой подраздел «'+sec.title+'»?'))return;if(editorCommands.deleteTreeSubsection(id))render()});document.querySelectorAll('[data-add-sub]').forEach(el=>el.onclick=()=>{const parentId=el.dataset.addSub;const parent=data.sections.find(x=>x.id===parentId);if(!parent||parent.parentId)return alert('Поддерживается один уровень подразделов.');const title=prompt('Название подраздела');if(!title||!title.trim())return;const id='subsection-'+Date.now()+'-'+Math.floor(Math.random()*10000);if(editorCommands.addTreeSubsection(parentId,title,id)){$(id)?.scrollIntoView({behavior:'smooth',block:'center'})}});document.querySelectorAll('[data-add-p]').forEach(el=>el.onclick=()=>{const secId=el.dataset.addP;const value=prompt('Текст нового абзаца');if(value===null||!value.trim())return;const id='p-added-'+Date.now()+'-'+Math.floor(Math.random()*10000);if(!editorCommands.addTreeParagraph(secId,value,id))return;selected.clear();active=null;activePlaceholder=null;render();$(id)?.scrollIntoView({behavior:'smooth',block:'center'})});document.querySelectorAll('[data-up],[data-down]').forEach(el=>{
  const id=el.dataset.up||el.dataset.down,sec=data.sections.find(x=>x.id===id);
  if(!sec)return;
  const peers=data.sections.filter(x=>(x.parentId||null)===(sec.parentId||null));
@@ -1921,7 +1954,7 @@ function renderBlockSelectionControls(){
  status.hidden=!selecting;
  status.textContent='Выбрано: '+selected.size;
 }
-function renderArticle(){renderBlockSelectionControls();let out='<h1>'+esc(data.title)+'</h1>';for(const sec of data.sections){out+='<'+(sec.parentId?'h3':'h2')+' id="'+esc(sec.id)+'" class="'+(sec.parentId?'subsection-heading':'')+'">'+esc(sec.title)+'</'+(sec.parentId?'h3':'h2')+'>';for(const p of data.paragraphs.filter(p=>p.section===sec.id)){if(readerMode&&!publishParagraph(p))continue;if(!layerVisible(p))continue;const firstBlock=data.blocks.find(b=>b.paragraphIds[0]===p.id||(readerMode&&b.paragraphIds.filter(id=>{const q=data.paragraphs.find(q=>q.id===id);return q&&publishParagraph(q)})[0]===p.id));if(firstBlock&&(firstBlock.type==='table'||firstBlock.showHeading!==false)&&(!readerMode||!firstBlock.subblock))out+='<h3 class="block-heading" data-block-heading="'+esc(firstBlock.id)+'"'+(firstBlock.showHeading===false?' hidden':'')+'>'+esc(firstBlock.name||firstBlock.id)+' <span class="block-status status-'+statusClass(firstBlock)+'">'+displayBlockStatus(firstBlock)+'</span></h3>';const inside=data.blocks.some(b=>b.paragraphIds.includes(p.id));const rev=data.annotations.some(a=>a.target===p.id&&a.state==='open'&&!a.deleted);const imageBlock=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const tableBlock=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));out+='<'+(tableBlock?'div':'p')+' id="'+esc(p.id)+'" class="'+(selected.has(p.id)?'marked ':'')+(inside?'inblock ':'')+(rev?'reviewed':'')+(focusedParagraph===p.id?' focused-paragraph':'')+(tableBlock?' lb-table-container'+(active===tableBlock.id?' is-active-table':''):'')+(imageBlock?' lb-image-paragraph lb-placement-'+esc(imageBlock.image?.placement||'center')+' lb-size-'+esc(imageBlock.image?.size||'medium'):'')+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'?' unpublished-paragraph':'')+'" '+(editingText&&data.blocks.find(b=>b.id===active)?.paragraphIds.includes(p.id)?'contenteditable="true" spellcheck="true"':'')+' title="'+(editingText?'Редактирование текста':'Нажмите, чтобы отметить или снять отметку с абзаца')+'">'+(tableBlock?renderBlockTable(tableBlock):imageBlock?'<span class="lb-image"><img loading="lazy" src="'+esc(imageBlock.image?.src||'')+'" alt="'+esc(imageBlock.image?.alt||'')+'" style="max-width:100%;width:100%;height:auto"><span class="lb-image-caption">'+esc(imageBlock.image?.caption||'')+'</span></span>':p.text?formatParagraph(p.text) :'<span class="empty-paragraph-hint">[Пустой абзац — выбери блок и нажми «Текст…»]</span>')+'</'+(tableBlock?'div':'p')+'>'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'&&!readerMode?'<div class="omit-marker">'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))==='болванка'?'Лакуна':'Черновик')+' · не публикуется</div>':'');const aNotes=data.annotations.filter(a=>a.target===p.id&&a.state==='open'&&!a.deleted);if(aNotes.length){const critical=aNotes.filter(a=>a.priority==='P0').length;out+='<div class="paragraph-review-links">'+(critical?'<button class="paragraph-review-jump" data-review-kind="critical" data-review-paragraph="'+esc(p.id)+'">⚠ '+critical+'</button>':'')+'<button class="paragraph-review-jump" data-review-kind="regular" data-review-paragraph="'+esc(p.id)+'">◇ '+aNotes.length+'</button></div>'}if(showPlaceholders){for(const q of data.placeholders.filter(x=>x.placement==='inline'&&x.anchorParagraphId===p.id)){out+='<div class="placeholder-inline">◇ Болванка: '+esc(q.title)+' <span class="small">Приоритет '+(q.priority||'—')+'</span></div>'}}}}$('article').innerHTML=out;decorateAuthorParagraphs();document.querySelectorAll('[data-review-paragraph]').forEach(el=>el.onclick=()=>{
+function renderArticle(){renderBlockSelectionControls();let out='<h1>'+esc(data.title)+'</h1>';for(const sec of data.sections){if(readerMode&&isBacklogSection(data,sec.id))continue;out+='<'+(sec.parentId?'h3':'h2')+' id="'+esc(sec.id)+'" class="'+(sec.parentId?'subsection-heading':'')+'">'+esc(sec.title)+'</'+(sec.parentId?'h3':'h2')+'>';for(const p of data.paragraphs.filter(p=>p.section===sec.id)){if(readerMode&&!publishParagraph(p))continue;if(!layerVisible(p))continue;const firstBlock=data.blocks.find(b=>b.paragraphIds[0]===p.id||(readerMode&&b.paragraphIds.filter(id=>{const q=data.paragraphs.find(q=>q.id===id);return q&&publishParagraph(q)})[0]===p.id));if(firstBlock&&(firstBlock.type==='table'||firstBlock.showHeading!==false)&&(!readerMode||!firstBlock.subblock))out+='<h3 class="block-heading" data-block-heading="'+esc(firstBlock.id)+'"'+(firstBlock.showHeading===false?' hidden':'')+'>'+esc(firstBlock.name||firstBlock.id)+' <span class="block-status status-'+statusClass(firstBlock)+'">'+displayBlockStatus(firstBlock)+'</span></h3>';const inside=data.blocks.some(b=>b.paragraphIds.includes(p.id));const rev=data.annotations.some(a=>a.target===p.id&&a.state==='open'&&!a.deleted);const imageBlock=data.blocks.find(b=>b.type==='image'&&b.paragraphIds.includes(p.id));const tableBlock=data.blocks.find(b=>b.type==='table'&&b.paragraphIds.includes(p.id));out+='<'+(tableBlock?'div':'p')+' id="'+esc(p.id)+'" class="'+(selected.has(p.id)?'marked ':'')+(inside?'inblock ':'')+(rev?'reviewed':'')+(focusedParagraph===p.id?' focused-paragraph':'')+(tableBlock?' lb-table-container'+(active===tableBlock.id?' is-active-table':''):'')+(imageBlock?' lb-image-paragraph lb-placement-'+esc(imageBlock.image?.placement||'center')+' lb-size-'+esc(imageBlock.image?.size||'medium'):'')+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'?' unpublished-paragraph':'')+'" '+(editingText&&data.blocks.find(b=>b.id===active)?.paragraphIds.includes(p.id)?'contenteditable="true" spellcheck="true"':'')+' title="'+(editingText?'Редактирование текста':'Нажмите, чтобы отметить или снять отметку с абзаца')+'">'+(tableBlock?renderBlockTable(tableBlock):imageBlock?'<span class="lb-image"><img loading="lazy" src="'+esc(imageBlock.image?.src||'')+'" alt="'+esc(imageBlock.image?.alt||'')+'" style="max-width:100%;width:100%;height:auto"><span class="lb-image-caption">'+esc(imageBlock.image?.caption||'')+'</span></span>':p.text?formatParagraph(p.text) :'<span class="empty-paragraph-hint">[Пустой абзац — выбери блок и нажми «Текст…»]</span>')+'</'+(tableBlock?'div':'p')+'>'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))!=='готово'&&!readerMode?'<div class="omit-marker">'+((imageBlock?imageBlock.status:tableBlock?tableBlock.status:paragraphStatus(p))==='болванка'?'Лакуна':'Черновик')+' · не публикуется</div>':'');const aNotes=data.annotations.filter(a=>a.target===p.id&&a.state==='open'&&!a.deleted);if(aNotes.length){const critical=aNotes.filter(a=>a.priority==='P0').length;out+='<div class="paragraph-review-links">'+(critical?'<button class="paragraph-review-jump" data-review-kind="critical" data-review-paragraph="'+esc(p.id)+'">⚠ '+critical+'</button>':'')+'<button class="paragraph-review-jump" data-review-kind="regular" data-review-paragraph="'+esc(p.id)+'">◇ '+aNotes.length+'</button></div>'}if(showPlaceholders){for(const q of data.placeholders.filter(x=>x.placement==='inline'&&x.anchorParagraphId===p.id)){out+='<div class="placeholder-inline">◇ Болванка: '+esc(q.title)+' <span class="small">Приоритет '+(q.priority||'—')+'</span></div>'}}}}$('article').innerHTML=out;decorateAuthorParagraphs();document.querySelectorAll('[data-review-paragraph]').forEach(el=>el.onclick=()=>{
  const pid=el.dataset.reviewParagraph,critical=el.dataset.reviewKind==='critical';
  const notes=data.annotations.filter(a=>a.target===pid&&a.state==='open'&&!a.deleted);
  const note=(critical?notes.find(a=>a.priority==='P0'):notes.find(a=>a.priority!=='P0'))||notes[0];
@@ -2504,7 +2537,7 @@ $('dialogSave').onclick=()=>{
 };
 $('showPlaceholders').onchange=e=>{showPlaceholders=e.target.checked;document.body.classList.toggle('show-placeholders',showPlaceholders);renderTree();renderArticle()};$('layerBlocks').onchange=e=>document.body.classList.toggle('show-blocks',e.target.checked);$('layerReview').onchange=e=>document.body.classList.toggle('show-review',e.target.checked);
 $('export').onclick=async()=>{try{downloadPublication('new-npp-working.json',JSON.stringify(await portableArticle(data),null,2),'application/json')}catch(error){alert(error.message)}};
-function exportMarkdownArticle(){const lines=['# '+data.title,''];for(const sec of data.sections){lines.push((sec.parentId?'### ':'## ')+sec.title,'');const paragraphs=data.paragraphs.filter(p=>p.section===sec.id);for(const p of paragraphs){const block=data.blocks.find(b=>b.paragraphIds[0]===p.id);if(block)lines.push((sec.parentId?'#### ':'### ')+(block.name||block.id),'');lines.push(p.text,'');}}const markdown=lines.join('\n').trimEnd()+'\n';const blob=new Blob([markdown],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='new-npp-working.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportMarkdownArticle(){const lines=['# '+data.title,''];for(const sec of data.sections){if(isBacklogSection(data,sec.id))continue;lines.push((sec.parentId?'### ':'## ')+sec.title,'');const paragraphs=data.paragraphs.filter(p=>p.section===sec.id);for(const p of paragraphs){const block=data.blocks.find(b=>b.paragraphIds[0]===p.id);if(block)lines.push((sec.parentId?'#### ':'### ')+(block.name||block.id),'');lines.push(p.text,'');}}const markdown=lines.join('\n').trimEnd()+'\n';const blob=new Blob([markdown],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='new-npp-working.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('exportMarkdown').onclick=exportMarkdownArticle;
 
 
@@ -2536,11 +2569,11 @@ publicationDialog.innerHTML='<div style="display:flex;justify-content:space-betw
 document.body.appendChild(publicationDialog);
 let pendingPublication=null;
 function publishedRecords(){return Array.isArray(data.publications)?data.publications:[]}
-function readyBlocks(){return data.blocks.filter(b=>b.status==='готово'&&(b.type==='table'||b.type==='image'&&!!b.image?.src||b.paragraphIds.some(id=>{const p=data.paragraphs.find(q=>q.id===id);return p&&publishParagraph(p)&&String(p.text||'').trim()})))}
+function readyBlocks(){return data.blocks.filter(b=>!isBacklogSection(data,b.section)&&b.status==='готово'&&(b.type==='table'||b.type==='image'&&!!b.image?.src||b.paragraphIds.some(id=>{const p=data.paragraphs.find(q=>q.id===id);return p&&publishParagraph(p)&&String(p.text||'').trim()})))}
 function blockBody(b){return b.paragraphIds.map(id=>data.paragraphs.find(p=>p.id===id)).filter(p=>p&&publishParagraph(p)).map(p=>({id:p.id,text:p.text||'',layer:effectiveLayer(p,b)}))}
 function currentBlockSignature(b){return JSON.stringify({body:blockBody(b),image:b.type==='image'?b.image:null,table:b.type==='table'?b.table:null,showHeading:b.showHeading,subblock:b.subblock})}
 function latestUse(b){return [...publishedRecords()].reverse().flatMap(r=>(r.blocks||[]).filter(x=>x.id===b.id).map(x=>({record:r,block:x})))[0]}
-function publicationSnapshot(){const eligible=new Set(readyBlocks().map(b=>b.id));const blocks=[];const parts=[];for(const sec of data.sections){let sectionParts=[];for(const p of data.paragraphs.filter(p=>p.section===sec.id)){const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));if(!b||!eligible.has(b.id)||!publishParagraph(p))continue;if(!sectionParts.some(x=>x.blockId===b.id)){const item={blockId:b.id,id:b.id,name:b.name||b.id,paragraphs:blockBody(b),signature:currentBlockSignature(b),image:b.type==='image'?structuredClone(b.image||{}):null,table:b.type==='table'?structuredClone(b.table||{}):null,showHeading:b.showHeading!==false&&!b.subblock,subblock:!!b.subblock,layer:b.layer||'popular',articleOrder:data.paragraphs.findIndex(x=>x.id===p.id)};blocks.push(item);sectionParts.push(item)}}if(sectionParts.length)parts.push({sectionId:sec.id,title:sec.title,level:sec.parentId?3:2,sectionOrder:data.sections.indexOf(sec),blocks:sectionParts})}return {title:data.title,parts,blocks,createdAt:new Date().toISOString()}}
+function publicationSnapshot(){const eligible=new Set(readyBlocks().map(b=>b.id));const blocks=[];const parts=[];for(const sec of data.sections){if(isBacklogSection(data,sec.id))continue;let sectionParts=[];for(const p of data.paragraphs.filter(p=>p.section===sec.id)){const b=data.blocks.find(b=>b.paragraphIds.includes(p.id));if(!b||!eligible.has(b.id)||!publishParagraph(p))continue;if(!sectionParts.some(x=>x.blockId===b.id)){const item={blockId:b.id,id:b.id,name:b.name||b.id,paragraphs:blockBody(b),signature:currentBlockSignature(b),image:b.type==='image'?structuredClone(b.image||{}):null,table:b.type==='table'?structuredClone(b.table||{}):null,showHeading:b.showHeading!==false&&!b.subblock,subblock:!!b.subblock,layer:b.layer||'popular',articleOrder:data.paragraphs.findIndex(x=>x.id===p.id)};blocks.push(item);sectionParts.push(item)}}if(sectionParts.length)parts.push({sectionId:sec.id,title:sec.title,level:sec.parentId?3:2,sectionOrder:data.sections.indexOf(sec),blocks:sectionParts})}return {title:data.title,parts,blocks,createdAt:new Date().toISOString()}}
 function plainPublication(snap){let lines=[snap.title,''];for(const sec of snap.parts){lines.push(sec.title,'');for(const b of sec.blocks){lines.push(b.name,'');for(const p of b.paragraphs)lines.push(p.text,'')}}return lines.join('\n').trim()+'\n'}
 function htmlPublication(snap){const body=snap.parts.map(sec=>'<section><h'+sec.level+'>'+esc(sec.title)+'</h'+sec.level+'>'+sec.blocks.map(b=>'<div class="lb-content-block" data-layer="'+esc(b.layer||'popular')+'">'+(b.showHeading?'<h3 title="'+esc(b.name)+'">'+esc(b.name)+'</h3>':'')+(b.table?'<table class="lb-data-table">'+(b.table.rows||[]).map((row,i)=>'<tr>'+row.map(x=>'<'+(i===0&&b.table.header?'th':'td')+'>'+esc(x)+'</'+(i===0&&b.table.header?'th':'td')+'>').join('')+'</tr>').join('')+'</table>':b.image?'<figure class="lb-float-'+esc(b.image.placement||'center')+'"><img src="'+esc(b.image.src)+'" alt="'+esc(b.image.alt||'')+'" style="max-width:100%;height:auto"><figcaption>'+esc(b.image.caption||'')+'</figcaption></figure>':b.paragraphs.map(p=>'<p data-layer="'+esc(p.layer||b.layer||'popular')+'">'+formatParagraph(p.text)+'</p>').join(''))+'</div>').join('')+'</section>').join('');return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(snap.title)+'</title><style>body{max-width:780px;margin:3em auto;padding:0 1.3em;color:#263238;background:#faf9f5;font:19px/1.7 Georgia,serif}h1,h2,h3{line-height:1.25}h1{font-size:2.2em}h2{margin-top:2em}h3{font-size:1.15em;margin-top:1.6em}.lb-text-line,.lb-list-line{display:block}.lb-list-line{padding-left:1.4em;text-indent:-1.4em}.lb-marker{display:inline-block;min-width:1.4em}</style><h1>'+esc(snap.title)+'</h1>'+body+'</html>'}
 function downloadPublication(name,content,mime){const u=URL.createObjectURL(new Blob([content],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
@@ -3472,6 +3505,7 @@ function insertLibraryArticle(src,importFingerprint) {
   do {id=articleId();} while (inUse(id));
  }
  const copy=normalizeArticleShape(structuredClone(src));
+ ensureArticleBacklog(copy);
  mergePeople(copy.people);
  copy.id=id;
  copy.summary=copy.summary || '';
@@ -3963,6 +3997,9 @@ function canonicalImportJson(value) {
 }
 function articleImportContent(article) {
  const {id,people,...content}=normalizeArticleShape({...article});
+ content.sections=content.sections.filter(section=>!(section.workingBacklog&&
+  !content.sections.some(child=>child.parentId===section.id)&&
+  !content.paragraphs.some(row=>row.section===section.id)&&!content.blocks.some(block=>block.section===section.id)));
  content.summary=content.summary || '';
  return canonicalImportJson(content);
 }
@@ -4005,7 +4042,7 @@ function mergeLibraryBackup(backup) {
    if (identical(id) && !items.some(item=>item.id===id)) {items.push({...entry});added++;continue;}
    do {id=articleId();} while (occupied(id)!==null || items.some(item=>item.id===id));
   }
-  pending.set(id,JSON.stringify(normalizeArticleShape({...article,id})));
+  const restored=normalizeArticleShape({...article,id});ensureArticleBacklog(restored);pending.set(id,JSON.stringify(restored));
   items.push(id===entry.id ? {...entry} : {...entry,id,importedFrom:entry.id});
   added++;
  }
@@ -5071,7 +5108,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #agentEpic[hidden],#agentTuning[hidden],#agentPanels[hidden] {display:none!important}
  #agentNavigation,#agentPanels {align-items:center;gap:.35rem}
  #agentNavigation {padding:.35rem 0}
- #agentPanels {padding:0}
+ #agentPanels {padding:0}#agentPanels[hidden]{display:none!important}
 .agent-content-heading {display:flex;align-items:center;gap:.35rem}
 .agent-content-heading #agentWorkSave {margin-left:auto;padding:.2rem .45rem}
 #agentFilterSelectors {margin-left:auto;display:flex;align-items:center;gap:.35rem;padding-left:1rem}
@@ -5225,10 +5262,11 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   $('agentChecks').classList.add('primary');
   $('agentChecks').setAttribute('aria-pressed','true');
   parentSelect.hidden=true;
-  for(const id of ['agentWorkSource','agentDeferLabel','sergeyBacklog'])
+  for(const id of ['agentWorkSource','agentDeferLabel'])
    $(id).hidden=true;
+  $('sergeyBacklog').hidden=false;
   $('agentWorkHideDone').closest('label').hidden=false;
-  $('agentWorkAdd').textContent='+ Задача';
+  $('agentWorkAdd').textContent='+ Операция';
   $('agentTitleRow').hidden=false;
   $('agentWorkTitle').hidden=false;
   $('agentTitleRow').classList.add('is-check-title');
@@ -5277,7 +5315,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   }
   checksMode=true;
   checkId=id||(!selectedCheck()?.removed && selectedCheck()?.id)||articleUploadCheck.id;
-  $('sergeyLatest').checked=false;
+  $('sergeyLatest').checked=!$('sergeyLocalOnly').checked;
   renderChecks();
   draft.value=drafts.get(attachmentKey())||'';
   draw();
@@ -5543,6 +5581,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    entries.length=3;
   }
   for (const note of annotations) {
+   if(note.sergey?.backlogSection)continue;
    const scope=backlogScope(note);
    const stage=entries[scope?.stage];
    if (!stage || typeof scope.id!=='string' || stage.some(item=>item.id===scope.id)) continue;
@@ -5603,6 +5642,48 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    entries[0].push({id:'backlog-section-'+key,title,objective,body,source:null,done:false,ready:false});
   }
   return entries;
+ }
+ function migrateLegacyPlan(article){
+  if(article.agentPlanMigration)return false;
+  const raw=localStorage.getItem(workKey(article.id));
+  const hasLegacy=article.id===processorPlanOwner()&&(localStorage.getItem(legacyWorkKey)||localStorage.getItem(epicKey));
+  const hasScopes=(article.annotations||[]).some(note=>note.sergey?.request?.work||(note.sergey?.backlog&&!note.sergey?.backlogSection));
+  if(!raw&&!hasLegacy&&!hasScopes)return false;
+  const plan=readWork(article.id);
+  if(!Array.isArray(plan)||plan.some(stage=>!Array.isArray(stage)))throw Error('Не удалось прочитать старый план.');
+  const mapping={};
+  for(const [stage,items] of plan.entries()){
+   for(const item of items){
+    const substantive=[item.objective,item.body,item.rawNotes].some(value=>typeof value==='string'&&value.trim());
+    if(!substantive&&utilityIds.includes(item.id))continue;
+    const prefix=stage===0?'':(stages[stage]||'План')+' · ';
+    const title=prefix+(item.title||'Заметки')+(item.removed?' · Архив':item.done?' · Выполнено':'');
+    const parent=stage>0?plan[stage-1]?.find(entry=>entry.id===item.source):null;
+    const labels=[...(parent?['Связано с: '+parent.title]:[]),item.objective,item.body,item.rawNotes];
+    const paragraphId=appendBacklogBlock(article,title,labels,{stage,id:item.id,parentId:item.source||null,done:Boolean(item.done),removed:Boolean(item.removed)});
+    mapping[stage+':'+item.id]=paragraphId;
+   }
+  }
+  article.agentPlanMigration={schema:'living-book/agent-plan-migration.v1',plan:structuredClone(plan),mapping};
+  return true;
+ }
+ function migrateLibraryBacklogs(){
+  let failure=0;
+  for(const entry of libraryList()){
+   try{
+    const storageKey=storageKeyFor(entry.id),prior=localStorage.getItem(storageKey);
+    const article=JSON.parse(prior);
+    if(!validArticle(article))continue;
+    const before=JSON.stringify(article);
+    normalizeArticleShape(article);ensureArticleBacklog(article);
+    migrateLegacyPlan(article);
+    if(JSON.stringify(article)===before)continue;
+    const result=persistArticleSnapshot(localStorage,storageKey,prior,article);
+    if(!result.ok)throw Error(result.message||'Не удалось сохранить раздел Бэклог.');
+    if(entry.id===currentArticleId){data=article;loadedSnapshot=result.snapshot;}
+   }catch(error){failure++;console.warn('Перенос Бэклога',entry.id,error.message);}
+  }
+  if(failure)$('saveState').textContent='Не перенесены планы: '+failure+'. Исходные записи сохранены.';
  }
  function selectedWork() {
   return work[workStage].find(item=>item.id===workSelection[workStage]);
@@ -5792,9 +5873,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  }
  workForm.addEventListener('input',updateWorkSave);
  function draftWorkChanged() {
-  if (!upperWork || !work) return false;
+  if (!upperWork) return false;
   const fields=workForm.elements;
   if(checksMode){const item=selectedCheck();return Boolean(item&&(fields.title.value!==item.title||fields.objective.value!==item.objective||fields.body.value!==item.body));}
+  if(!work)return false;
   const item=selectedWork();
   return fields.title.value!==item.title || fields.objective.value!==item.objective ||
    fields.body.value!==item.body ||
@@ -5848,40 +5930,24 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  };
  function applyWorkTasks(request,items){
   if(!Array.isArray(items)||!items.length||items.some(item=>typeof item?.title!=='string'||!item.title.trim()||typeof item.body!=='string'))throw Error('Некорректный список задач.');
-  if(draftWorkChanged())throw Error('Сначала сохрани изменения содержания.');
-  const ref=request.work;
-  if(!ref||ref.stage<0||ref.stage>=stages.length-1)throw Error('Нет родительской задачи.');
-  commitWork(()=>{
-   const parent=work[ref.stage]?.find(item=>item.id===ref.id&&!item.removed);
-   if(!parent||parent.body!==ref.body)throw Error('Исходное содержание изменилось. Сверь предложение.');
-   const entries=work[ref.stage+1];
-   for(const [index,proposal] of items.entries()){
+  if(draftWorkChanged())throw Error('Сначала сохрани изменения операции.');
+  saveChange(doc=>{
+   for(const [index,item] of items.entries()){
     const origin=request.id+':'+index;
-    if(entries.some(item=>item.proposalOrigin===origin))continue;
-    entries.push({...makeWorkItem(proposal.title.trim(),proposal.body,'',parent.id),proposalOrigin:origin});
+    if(doc.blocks.some(block=>block.backlogOrigin?.proposal===origin))continue;
+    appendBacklogBlock(doc,item.title,[item.body],{proposal:origin,legacyWork:request.work});
    }
   });
-  renderWork();
  }
- function applyWorkContent(request,value) {
-  if (typeof value!=='string' || !value.trim()) throw Error('Нет предложенного содержания.');
-  if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
-  const reference=request.work;
-  commitWork(()=>{
-   const item=work[reference.stage]?.find(entry=>entry.id===reference.id);
-   if (!item || item.body!==reference.body) throw Error('Содержание уже изменилось. Сверь предложение с текущей версией.');
-   item.body=value.trim();
+ function applyWorkContent(request,value){
+  if(typeof value!=='string'||!value.trim())throw Error('Нет предложенного содержания.');
+  if(draftWorkChanged())throw Error('Сначала сохрани изменения операции.');
+  saveChange(doc=>{
+   if(doc.blocks.some(block=>block.backlogOrigin?.proposal===request.id))return;
+   appendBacklogBlock(doc,'Предложение · '+(request.work?.title||'Замысел'),[value],{proposal:request.id,legacyWork:request.work});
   });
-  renderWork();
  }
- function applyEpicSprint(request,value) {
-  const old=readAgentEpic();
-  const title=['Общий Агент','Агент в редакторе плитки'][request.epic.active];
-  const item=work[2].find(entry=>entry.title===title && entry.body===old?.sprints[request.epic.active]);
-  if (!item) throw Error('Задание изменилось. Сверь предложение с текущим содержанием.');
-  applyWorkContent({work:{stage:2,id:item.id,body:item.body}},value);
- }
-
+ function applyEpicSprint(request,value){applyWorkContent(request,value);}
  const drafts = new Map();
  const replies = new Map();
  const unreadReplies = new Set();
@@ -5973,7 +6039,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  let quote = '';
  let busy = false;
  const attachments = new Map();let previewFile,previewUrl;
- const attachmentKey = () => checksMode ? articleId+'|check|'+(checkId||'') : upperWork ? articleId+'|work|'+workStage+'|'+selectedWork().id+'|'+(selectedWork().id==='general' ? parentSelection[workStage] : '') : articleId+'|'+target;
+ const attachmentKey = () => checksMode ? articleId+'|check|'+(checkId||'')+'|'+(target||'article') : upperWork ? articleId+'|work|'+workStage+'|'+selectedWork().id+'|'+(selectedWork().id==='general' ? parentSelection[workStage] : '') : articleId+'|'+target;
  function attach(file) {
   if (!file || !['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)) {
    status.textContent = 'Выбери изображение PNG, JPEG, WebP или GIF.';
@@ -6109,7 +6175,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const item=note.sergey;
   const replied=replies.has(note.id) || Boolean(item.localReply);
   const anchor=item.request?.anchor;
-  const paragraphId=anchor && 'paragraphId' in anchor ? anchor.paragraphId : note.target;
+  const paragraphId=anchor?.paragraphId || note.target;
   if (local && (!target || paragraphId!==target)) return false;
   if (state==='all') return true;
   if (state==='open') return !item.decision && note.state!=='resolved';
@@ -6289,7 +6355,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   const scope=backlogScope(note);
   const stage=scope?.stage ?? stages.length-1;
   const item=work[stage]?.find(entry=>entry.id===scope?.id);
-  $('sergeyLatest').checked=false;
+  $('sergeyLatest').checked=!local;
+  scopeControl.value=local?'fragment':'article';
   filter.value='all';
   if (scope?.parentId && item?.id==='general') parentSelection[stage]=scope.parentId;
   switchWork(stage,item?.id ?? 'general');
@@ -6315,10 +6382,10 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   updateFolderControls();
   history.replaceChildren();
   const allNotes=annotations();
-  scopeControl.options[0].hidden=!upperWork;
+  scopeControl.options[0].hidden=true;
   const recent=scopeControl.value==='recent' && $('sergeyLatest').checked && !$('sergeyLocalOnly').checked;
-  scopeControl.value=recent?'recent':$('sergeyLocalOnly').checked?'fragment':$('sergeyLatest').checked || !upperWork?'article':'task';
-  const latest=$('sergeyLatest').checked || $('sergeyLocalOnly').checked || !upperWork;
+  scopeControl.value=recent?'recent':$('sergeyLocalOnly').checked?'fragment':'article';
+  const latest=true;
   const notes=allNotes.filter(note=>(latest || inAgentSelection(note)) &&
    noteMatches(note,filter.value,$('sergeyLocalOnly').checked)).reverse();
   if (recent) {
@@ -6417,7 +6484,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     if (upperWork && typeof reply.workContent==='string' && record.request.work) {
      addText(comparison,'strong','Предложение для содержания');
      addText(comparison,'pre',reply.workContent);
-     if (!record.decision && note.state!=='resolved') action(comparison,'Принять в содержание',()=>{
+     if (!record.decision && note.state!=='resolved') action(comparison,'В Бэклог',()=>{
       applyWorkContent(record.request,reply.workContent);
       saveChange(doc=>{
        const item=doc.annotations.find(entry=>entry.id===note.id);
@@ -6429,7 +6496,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     if (upperWork && typeof reply.epicSprint==='string' && record.request.epic) {
      addText(comparison,'strong','Предложение для текущего спринта');
      addText(comparison,'pre',reply.epicSprint);
-     if (!record.decision && note.state!=='resolved') action(comparison,'Принять задание спринта',()=>{
+     if (!record.decision && note.state!=='resolved') action(comparison,'В Бэклог',()=>{
       applyEpicSprint(record.request,reply.epicSprint);
       saveChange(doc=>{
        const item=doc.annotations.find(entry=>entry.id===note.id);
@@ -6481,58 +6548,35 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 
  function openSergey(fragment,local) {
   if (!currentArticleId) return alert('Сначала создай или открой рукопись.');
-  if (local && !annotations().some(note=>note.sergey.sent && note.sergey.request?.article?.id===currentArticleId)) {
-   alert('Для этой статьи ещё нет файла поручения. Отправь первое поручение через верхнюю кнопку «Агент».');
-   return;
-  }
   if(libraryIsTrashed(currentArticleId)) return alert('Статья в корзине. Сначала восстанови её.');
   if (editingText || editingBoundaries || $('textDialog').open) return alert('Сначала закончи текущую правку.');
   articleId=currentArticleId;
   checksMode=false;
   $('sergeyBacklog').hidden=false;
   $('agentNavigation').hidden=false;
-  $('agentChecks').hidden=local;
+  $('agentChecks').hidden=false;
   view.dataset.articleId=articleId;
   $('sergeyDocumentTitle').textContent='Агент · '+data.title+(data.processorRevision?' · '+articleId.slice(-6):'');
   ({target,quote}=fragment);
-  upperWork=!local;
-  $('agentPanels').hidden=local;
+  upperWork=true;
+  $('agentPanels').hidden=true;
   $('agentDeferLabel').hidden=true;
-  epicBox.hidden=local;
+  epicBox.hidden=false;
   let workError='';
-  if (upperWork) {
-   try {
-    if (workArticleId!==articleId && workArticleId) {
-     workPositions.set(workArticleId,{stage:workStage,items:[...workSelection],parents:[...parentSelection]});
-    }
-    work=readWork(articleId);
-    if (workArticleId!==articleId) {
-     const position=workPositions.get(articleId);
-     workStage=Math.min(position?.stage ?? 0,stages.length-1);
-     for (const [index,stage] of work.entries()) {
-      workSelection[index]=stage.some(item=>!item.removed && item.id===position?.items[index]) ? position.items[index] : 'general';
-      parentSelection[index]=work[index-1]?.some(item=>item.id===position?.parents[index]) ? position.parents[index] : '';
-     }
-     workArticleId=articleId;
-    }
-    workBaseline=JSON.stringify(work);
-    renderWork();
-   } catch(error) {
-    upperWork=false;
-    $('agentPanels').hidden=true;
-    epicBox.hidden=true;
-    workError=error.message;
-   }
-  }
+  try{
+   checks=readChecks();checksMode=true;
+   checkId=(!selectedCheck()?.removed&&selectedCheck()?.id)||articleUploadCheck.id;
+   renderChecks();
+  }catch(error){workError=error.message;epicBox.hidden=true;}
   $('sergeyLocalOnly').checked=local;
-  $('sergeyLatest').checked=false;
+  $('sergeyLatest').checked=!local;
+  scopeControl.value=local?'fragment':'article';
   filter.value='all';
   draft.value=drafts.get(attachmentKey()) || '';
   status.textContent=workError || folderStatus();
   draw();
   if (!view.open) view.show();
-  if (upperWork) $('agentPanels').children[workStage].focus({preventScroll:true});
-  else draft.focus({preventScroll:true});
+  draft.focus({preventScroll:true});
  }
  $('openSergey').onclick = () => openSergey({target:null,quote:''},false);
  $('article').addEventListener('sergey-open',event=>openSergey(event.detail,true));
@@ -6594,7 +6638,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   if (!view.open || busy || currentArticleId !== articleId || !fragment.target) return;
   if (target===fragment.target && quote===fragment.quote) return;
   ({target,quote}=fragment);
-  if (!upperWork) draft.value=drafts.get(attachmentKey()) || '';
+  draft.value=drafts.get(attachmentKey()) || '';
   draw();
  }
  $('article').addEventListener('click',event=>{
@@ -6639,43 +6683,20 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
   };
   if (article.agentInstruction?.text) request.documentInstruction=article.agentInstruction.text;
   if(checksMode){
-   if(!selectedCheck()||draftWorkChanged())throw Error('Выбери и сохрани тип проверки.');
+   if(!selectedCheck()||draftWorkChanged())throw Error('Выбери и сохрани операцию.');
    request.check={id:checkId,title:selectedCheck().title};
   }
-  if (toBacklog || (upperWork && !checksMode)) {
-   if (draftWorkChanged()) throw Error('Сначала сохрани изменения содержания.');
-   const stage=toBacklog ? 0 : workStage;
-   const item=toBacklog
-    ? {...makeWorkItem(taskTitle,request.message),id}
-    : selectedWork();
-   const {id,title,objective,body,source,done,ready}=item;
-   request.work={id,title,objective,body,source,done,stage,stageName:stages[stage],
-    parentId:toBacklog ? null : parentSelection[stage] || null};
-   const prior=work?.[stage-1]?.find(entry=>entry.id===(item.source || parentSelection[stage]));
-   if (prior) request.work.sourceContent=prior.body;
-   request.replyFormat.workContent='Необязательное полное обновление содержания выбранного пункта';
-   if(!toBacklog&&stage<stages.length-1){request.work.children=childrenFor(stage,item).map(({id,title,body,done})=>({id,title,body,done}));request.replyFormat.workTasks=[{title:'Название новой дочерней задачи',body:'Содержание задачи'}];}
-   request.replyFormat.donor={id:'Стабильный идентификатор',title:'Название материала',source:'Документ или ссылка',blocks:[{title:'Название блока',summary:'Паспорт',provenance:'Как перенесён текст',paragraphs:['Текст абзаца']}]};
-  }
+  request.replyFormat.donor={id:'Стабильный идентификатор',title:'Название материала',source:'Документ или ссылка',blocks:[{title:'Название блока',summary:'Паспорт',provenance:'Как перенесён текст',paragraphs:['Текст абзаца']}]};
   const attachment=attachments.get(attachmentKey());
   if (attachment) request.attachment=await writeScreenshot(id,attachment);
   const note={id,target:paragraph?.id ?? null,type:'Сергей',author:'author',text:request.message,state:'open',
-   sergey:{request,sent:false,backlog:toBacklog}};
-  saveChange(doc=>doc.annotations.push(note));
+   sergey:{request,sent:false,backlog:toBacklog,...(toBacklog?{backlogSection:true}:{})}};
+  saveChange(doc=>{if(toBacklog){note.target=appendBacklogBlock(doc,taskTitle,[request.message],{requestId:id});}doc.annotations.push(note);});
   attachments.delete(attachmentKey());
   drafts.delete(attachmentKey());
   draft.value='';
   if (toBacklog) {
-   filter.value='backlog';
-   if (!upperWork) openSergey({target:null,quote:''},false);
-   work=readWork(articleId);
-   workBaseline=JSON.stringify(work);
-   checksMode=false;
-   workStage=0;parentSelection[0]='';workSelection[0]=request.work.id;
-   renderWork();
-   draft.value=drafts.get(attachmentKey())||'';
-   filter.value='backlog';
-   status.textContent='Отложено в Бэклог · '+request.work.title;
+   filter.value='backlog';status.textContent='Добавлено в раздел Бэклог · '+taskTitle;
   } else {
    filter.value='all';
    await transmit(note);
@@ -6760,6 +6781,8 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
    }
   } finally {readingReplies=false;}
  }
+ migrateLibraryBacklogs();
+ if(currentArticleId)render();
  setInterval(refreshSergeyReplies,1800);
 })();
 </script>
@@ -6772,6 +6795,7 @@ function prepareLanguageWorkspace(article) {
  const working=article.languageWorkspace;
  const groups=[];
  for (const section of sections) {
+  if(isBacklogSection(article,section.id))continue;
   const owners=new Map();
   for (const block of blocks.filter(item=>item.section===section.id)) {
    for (const id of block.paragraphIds) if (!owners.has(id)) owners.set(id,block);
