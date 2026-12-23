@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Перенос Библиотеки</title>
+<style>body{max-width:760px;margin:4rem auto;padding:0 1rem;font:18px/1.55 system-ui;color:#263948}button,a{font:inherit}button{padding:.5rem 1rem;margin-right:.6rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;background:#f0f4f5}label{display:block;margin:1rem 0}a{display:inline-block;margin-top:1rem}</style>
+<h1>Перенос Библиотеки</h1>
+<p>Копия содержит статьи, Корзину, авторов, настройки и файлы Story. Файл сохраняется на компьютере.</p>
+<button id="export">Экспорт полной копии</button>
+<label id="importRow" hidden>Импорт полной копии <input id="file" type="file" accept="application/json,.json"></label>
+<pre id="status" role="status"></pre>
+<a id="editor" href="/context-processor">Открыть Процессор</a>
+<script>
+'use strict';
+const schema='living-book/full-transfer.v1';
+const sourceOrigin='https://mmshuster2-source.github.io';
+const targetOrigin='https://symbiote-living-book.bestrose8.chatgpt.site';
+const keys=['living-book-v3-0-index','living-book-v3-0-active','living-book-v3-0-workbench','living-book-people-v1','living-book-recent-articles','living-book-recent-articles-excluded','living-book-agent-checks-v1','living-book-agent-epic','living-book-agent-work-v1','living-book-agent-work-owner','lb-editor-v3-0-layers','lb-editor-v3-0-accordion'];
+const prefixes=['living-book-v3-0-article:','living-book-trash:','living-book-agent-work-v2:','lb-assembly-hidden:','lb-last-assembly:','lb-editor-issue-view:'];
+const allowed=key=>keys.includes(key)||prefixes.some(prefix=>key.startsWith(prefix));
+const status=document.getElementById('status');
+const fileInput=document.getElementById('file');
+const exportButton=document.getElementById('export');
+const indexKey='living-book-v3-0-index';
+const storyDB='living-book-story-files';
+document.getElementById('importRow').hidden=location.origin!==targetOrigin;
+if(location.origin===sourceOrigin)document.getElementById('editor').href='/living-book/editor-v4-0-rc.html';
+function readStorage(){return Object.fromEntries(Object.keys(localStorage).filter(allowed).sort().map(key=>[key,localStorage.getItem(key)]));}
+function openFiles(){return new Promise((resolve,reject)=>{const request=indexedDB.open(storyDB,1);request.onupgradeneeded=()=>request.result.createObjectStore('files');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+async function readFiles(){
+ const db=await openFiles();
+ try{return await new Promise((resolve,reject)=>{const rows=[];const tx=db.transaction('files','readonly');const cursor=tx.objectStore('files').openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){rows.push([item.key,item.value]);item.continue();}};tx.oncomplete=()=>resolve(rows);tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+}
+function base64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});}
+async function snapshot(){
+ const storage=readStorage();
+ const files=[];
+ for(const [id,blob] of await readFiles()){
+  if(typeof id!=='string'||!(blob instanceof Blob))throw Error('Неизвестный формат файла Story.');
+  files.push({id,name:blob instanceof File?blob.name:null,lastModified:blob instanceof File?blob.lastModified:null,type:blob.type,size:blob.size,base64:await base64(blob)});
+ }
+ if(JSON.stringify(storage)!==JSON.stringify(readStorage()))throw Error('Библиотека изменилась во время копирования. Повтори экспорт.');
+ return {schema,origin:location.origin,exportedAt:new Date().toISOString(),storage,files};
+}
+function describe(copy){
+ const rows=JSON.parse(copy.storage[indexKey]||'[]');
+ return `Статей: ${rows.filter(row=>!row.trashedAt).length}\nВ Корзине: ${rows.filter(row=>row.trashedAt).length}\nЗаписей: ${Object.keys(copy.storage).length}\nФайлов Story: ${copy.files.length}`;
+}
+function validate(copy){
+ if(copy?.schema!==schema||copy.origin!==sourceOrigin||!copy.storage||!Array.isArray(copy.files))throw Error('Нужна полная копия со старого адреса.');
+ if(Object.entries(copy.storage).some(([key,value])=>!allowed(key)||typeof value!=='string'))throw Error('Некорректные записи.');
+ const rows=JSON.parse(copy.storage[indexKey]||'null');
+ if(!Array.isArray(rows)||!rows.length||new Set(rows.map(row=>row.id)).size!==rows.length)throw Error('Некорректный каталог.');
+ for(const row of rows){const key=(row.trashedAt?'living-book-trash:':'living-book-v3-0-article:')+row.id;const article=JSON.parse(copy.storage[key]||'null');if(article?.id!==row.id||!Array.isArray(article?.paragraphs)||!Array.isArray(article?.blocks))throw Error('В копии отсутствует статья '+row.id);}
+ if(new Set(copy.files.map(file=>file.id)).size!==copy.files.length||copy.files.some(file=>typeof file.id!=='string'||typeof file.base64!=='string'||typeof file.size!=='number'))throw Error('Некорректные файлы Story.');
+}
+function decode(file){const bytes=Uint8Array.from(atob(file.base64),char=>char.charCodeAt(0));if(bytes.length!==file.size)throw Error('Размер файла не совпадает.');return file.name===null?new Blob([bytes],{type:file.type}):new File([bytes],file.name,{type:file.type,lastModified:file.lastModified});}
+async function writeFiles(files){
+ const db=await openFiles();
+ try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');const store=tx.objectStore('files');for(const [id,blob] of files)store.add(blob,id);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+}
+async function restore(copy){
+ validate(copy);
+ const current=readStorage();
+ for(const [key,value] of Object.entries(current))if(copy.storage[key]!==value)throw Error('На новом адресе уже есть отличающиеся данные. Импорт отменён.');
+ const files=new Map(await readFiles());
+ for(const [id,blob] of files){const row=copy.files.find(file=>file.id===id);if(!row||row.base64!==await base64(blob))throw Error('На новом адресе уже есть другой файл Story.');}
+ const incoming=copy.files.filter(file=>!files.has(file.id)).map(file=>[file.id,decode(file)]);
+ const written=[];
+ try{
+  for(const [key,value] of Object.entries(copy.storage))if(localStorage.getItem(key)===null){localStorage.setItem(key,value);written.push(key);}
+  if(JSON.stringify(readStorage())!==JSON.stringify(Object.fromEntries(Object.entries(copy.storage).sort(([a],[b])=>a<b?-1:a>b?1:0))))throw Error('Проверка записей не пройдена.');
+  await writeFiles(incoming);
+ }catch(error){for(const key of written)if(localStorage.getItem(key)===copy.storage[key])localStorage.removeItem(key);throw error;}
+ const checked=await snapshot();
+ if(checked.files.length!==copy.files.length||checked.files.some(file=>!copy.files.some(row=>row.id===file.id&&row.base64===file.base64&&row.type===file.type&&row.size===file.size)))throw Error('Проверка файлов не пройдена.');
+ return checked;
+}
+exportButton.onclick=async()=>{exportButton.disabled=true;try{status.textContent='Формируется копия…';const copy=await snapshot();const url=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));const anchor=document.createElement('a');anchor.href=url;anchor.download='living-book-full-transfer-'+new Date().toISOString().slice(0,10)+'.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Копия создана.\n'+describe(copy);}catch(error){status.textContent=error.message;}finally{exportButton.disabled=false;}};
+fileInput.onchange=async()=>{const file=fileInput.files[0];if(!file)return;fileInput.disabled=true;try{status.textContent='Проверяется и переносится копия…';const result=await restore(JSON.parse(await file.text()));status.textContent='Перенос завершён. Все записи и файлы сверены.\n'+describe(result);}catch(error){status.textContent='Импорт остановлен. '+error.message;}finally{fileInput.disabled=false;fileInput.value='';}};
+</script>
+</html>
