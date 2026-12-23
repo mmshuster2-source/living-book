@@ -5077,12 +5077,12 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
 #agentFilterSelectors {margin-left:auto;display:flex;align-items:center;gap:.35rem;padding-left:1rem}
 #agentFilterSelectors select.btn {appearance:auto;text-align:left;cursor:pointer}
 #agentWorkApply[hidden],#agentRawToggle[hidden] {display:none!important}
-#agentRawToggle {padding:0 .25rem;border:0;background:none;color:inherit;cursor:pointer}
-#agentRawDialog {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
-#agentRawDialog::backdrop {background:#182a3459}
-#agentRawDialog form {display:flex;flex-direction:column;height:100%;gap:12px}
-#agentRawDialog h2 {margin:0;cursor:move;touch-action:none;user-select:none}
-#agentRawDialog textarea {box-sizing:border-box;flex:1;min-height:0;width:100%;resize:none;font:inherit;line-height:1.5;padding:12px}
+:is(#agentRawToggle,#agentContentExpand) {padding:0 .25rem;border:0;background:none;color:inherit;cursor:pointer}
+:is(#agentRawDialog,#agentContentDialog) {box-sizing:border-box;width:min(90vw,1050px);height:min(80vh,800px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:min(360px,90vw);min-height:min(250px,80vh);resize:both;overflow:auto;padding:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+:is(#agentRawDialog,#agentContentDialog)::backdrop {background:#182a3459}
+:is(#agentRawDialog,#agentContentDialog) form {display:flex;flex-direction:column;height:100%;gap:12px}
+:is(#agentRawDialog,#agentContentDialog) h2 {margin:0;cursor:move;touch-action:none;user-select:none}
+:is(#agentRawDialog,#agentContentDialog) textarea {box-sizing:border-box;flex:1;min-height:0;width:100%;resize:none;font:inherit;line-height:1.5;padding:12px}
  #agentTitleRow.is-check-title {grid-template-columns:max-content minmax(0,1fr)}
 .processor-donor-text {white-space:pre-wrap;overflow-wrap:anywhere}
 #processorDonors details {margin:.35rem 0 .35rem .25rem}
@@ -5138,6 +5138,7 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
     <div id="agentWorkSource" hidden></div>
     <textarea name="objective" hidden></textarea>
     <div class="field"><div class="agent-content-heading"><label for="agentWorkContent">Содержание</label>
+      <button type="button" id="agentContentExpand" title="Развернуть содержание" aria-label="Развернуть содержание" aria-haspopup="dialog" aria-controls="agentContentDialog">↗</button>
       <button type="button" id="agentRawToggle" aria-label="Сырьё" title="Сырьё" aria-haspopup="dialog" aria-controls="agentRawDialog" hidden>▤</button>
       <button type="submit" class="btn agent-save-current" id="agentWorkSave" title="Сохранить задачу" aria-label="Сохранить задачу">💾</button>
      </div><textarea id="agentWorkContent" name="body" rows="4"></textarea></div>
@@ -5328,23 +5329,68 @@ body.processor-maket .maket-tile-edit {position:absolute;top:.4rem;right:2.15rem
  rawForm.onsubmit=event=>{event.preventDefault();if(saveRawNotes())rawDialog.close();};
  rawDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
  rawDialog.addEventListener('cancel',event=>{if(!saveRawNotes())event.preventDefault();});
- const rawHeading=rawDialog.querySelector('h2');
- let rawDrag;
- rawHeading.onpointerdown=event=>{
-  if(event.button!==0)return;
-  const box=rawDialog.getBoundingClientRect();
-  rawDrag={id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top};
-  Object.assign(rawDialog.style,{position:'fixed',margin:'0',right:'auto',bottom:'auto',left:box.left+'px',top:box.top+'px'});
-  rawHeading.setPointerCapture(event.pointerId);
+ function makeAgentTextDialogMovable(dialog){
+  const heading=dialog.querySelector('h2');
+  let drag;
+  heading.onpointerdown=event=>{
+   if(event.button!==0)return;
+   const box=dialog.getBoundingClientRect();
+   drag={id:event.pointerId,x:event.clientX-box.left,y:event.clientY-box.top};
+   Object.assign(dialog.style,{position:'fixed',margin:'0',right:'auto',bottom:'auto',left:box.left+'px',top:box.top+'px'});
+   heading.setPointerCapture(event.pointerId);
+   event.preventDefault();
+  };
+  heading.onpointermove=event=>{
+   if(drag?.id!==event.pointerId)return;
+   dialog.style.left=Math.max(0,Math.min(event.clientX-drag.x,innerWidth-dialog.offsetWidth))+'px';
+   dialog.style.top=Math.max(0,Math.min(event.clientY-drag.y,innerHeight-dialog.offsetHeight))+'px';
+  };
+  heading.onlostpointercapture=()=>{drag=null;};
+ }
+ makeAgentTextDialogMovable(rawDialog);
+ const contentDialog=document.createElement('dialog');
+ contentDialog.id='agentContentDialog';
+ contentDialog.setAttribute('aria-labelledby','agentContentHeading');
+ contentDialog.innerHTML='<form><h2 id="agentContentHeading">Содержание</h2>'+
+  '<textarea name="body" aria-label="Содержание"></textarea>'+
+  '<div class="actions"><button class="btn primary" type="submit">Сохранить</button>'+
+  '<button class="btn" type="button" id="agentContentClose">Закрыть</button></div><div role="status"></div></form>';
+ document.body.append(contentDialog);
+ const contentForm=contentDialog.querySelector('form');
+ const contentField=contentForm.elements.body;
+ const contentSave=contentForm.querySelector('[type="submit"]');
+ const contentStatus=contentForm.querySelector('[role="status"]');
+ $('agentContentExpand').onclick=()=>{
+  if(contentDialog.open)return;
+  const item=checksMode?selectedCheck():selectedWork();
+  if(!item)return;
+  $('agentContentHeading').textContent='Содержание · '+item.title;
+  contentStatus.textContent='';
+  contentField.value=workForm.elements.body.value;
+  contentField.readOnly=workForm.elements.body.readOnly;
+  contentSave.hidden=contentField.readOnly;
+  contentDialog.showModal();contentField.focus();
+ };
+ contentField.oninput=()=>{
+  workForm.elements.body.value=contentField.value;
+  updateWorkSave();
+  contentStatus.textContent='Черновик';
+ };
+ contentForm.onsubmit=event=>{
   event.preventDefault();
+  if(contentField.readOnly)return;
+  status.textContent='';
+  workForm.requestSubmit();
+  if(draftWorkChanged()){contentStatus.textContent=status.textContent||'Содержание не сохранено.';return;}
+  contentDialog.close();
  };
- rawHeading.onpointermove=event=>{
-  if(rawDrag?.id!==event.pointerId)return;
-  rawDialog.style.left=Math.max(0,Math.min(event.clientX-rawDrag.x,innerWidth-rawDialog.offsetWidth))+'px';
-  rawDialog.style.top=Math.max(0,Math.min(event.clientY-rawDrag.y,innerHeight-rawDialog.offsetHeight))+'px';
- };
- rawHeading.onlostpointercapture=()=>{rawDrag=null;};
- view.addEventListener('close',()=>{if(rawDialog.open)rawDialog.close();});
+ $('agentContentClose').onclick=()=>contentDialog.close();
+ contentDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+ makeAgentTextDialogMovable(contentDialog);
+ view.addEventListener('close',()=>{
+  if(rawDialog.open)rawDialog.close();
+  if(contentDialog.open)contentDialog.close();
+ });
  const workList=$('agentWorkList');
  const legacyWorkKey='living-book-agent-work-v1';
  const workKey=id=>'living-book-agent-work-v2:'+id;
